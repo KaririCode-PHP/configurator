@@ -45,7 +45,7 @@ its own, and runs the configs a component commits when `devkit.php` sets
 | Tools | `kariricode/devkit` in `require-dev`; the harness outside the package | `devkit.php`: PHPUnit 11.5.56, PHPStan 2.3.7 with phpstan-strict-rules 2.1.2, phpstan-phpunit 2.1.4 and tomasvotruba/cognitive-complexity 1.2.0, Psalm 6.19.1, PHP-CS-Fixer 3.95.27, Infection 0.35.5 |
 | `require-dev` | `kariricode/devkit` | `psr/container`, `psr/event-dispatcher` and `psr/simple-cache`: the bridges' interfaces, which the suites implement |
 | `composer.lock` | none | committed, resolved from Packagist with a clean Composer home; `export-ignore` |
-| Style | none committed | PER Coding Style 3.0 (`@PER-CS3.0`), the version php-cs-fixer implements of the 3.1 the Spec pins (E-046), on `src`, `tests` and `tools` |
+| Style | none committed | PER Coding Style 3.0 (`@PER-CS3.0`), the version php-cs-fixer implements of the 3.1 the Spec pins (E-046), on `src` and `tests` |
 | PHPStan | level max on `src`, in the harness | level max on `src` and `tests`, with the strict, PHPUnit and cognitive rules; tests call PHPUnit's assertions statically |
 | Psalm | none | error level 1 on `src`, no baseline, `#[\Override]` required; two suppressions, each with its reason in place |
 | Complexity | none | `kcode complexity` over `src`, with an empty baseline |
