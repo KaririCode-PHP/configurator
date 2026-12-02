@@ -17,6 +17,12 @@ assigned (E-006). This is the first quality record of the package: the
 (PHPStan level max on `src`, PHPUnit), recorded in
 `docs/DEEP-REVIEW-V4.2.md`.
 
+Toolchain amended 2026-12-02: the complexity check, the secret scan and
+the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
+`kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
+1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
+versions pinned in `devkit.php` do not change.
+
 ## 1. Gates (Spec V4.3.3 §29.1)
 
 Measured locally on 2026-11-28 (§2). CI reported the same tests (594,
@@ -126,7 +132,7 @@ threw them, so the codes moved before the first coded release.
 | Unsupported YAML and TOML features fail; invalid documents are rejected with the line | `YamlCorpusTest`, `YamlEdgeCasesTest`, `TomlCorpusTest`, `TomlLoaderTest` |
 | Overlays load only for their environment | `ConfigurationBuilderTest::testOverlaysDoNotLoadWithoutAnEnvironment`, `testOverlaysOfAnotherEnvironmentDoNotLoad` |
 | A failed reload keeps the last good configuration | `ReloadableConfigurationTest` |
-| No secrets committed | `tools/secret-scan.php` and its self-test |
+| No secrets committed | `kcode secret:scan` and its self-test |
 
 SECURITY.md keeps the threat model, the residual risks and the supply-chain
 controls.
