@@ -103,8 +103,8 @@ Spec V4.3.3. CHANGELOG.md and `docs/DEEP-REVIEW-V4.2.md` keep their
 record of the tarball's review, which cited the directive of its time.
 
 `CodeBlockRegistryTest` checks that `ConfigCode` is a valid code table,
-that the installed CODE-BLOCKS.md leaves 2800–2899 and the prefix CFG to
-this package (and, once it lists the block, that the row matches), and
+that the installed CODE-BLOCKS.md lists 2800–2899 under CFG for this
+package, as claimed or released, with no other row overlapping it, and
 the documented sub-ranges.
 
 ## 4. Error Model (§8)
