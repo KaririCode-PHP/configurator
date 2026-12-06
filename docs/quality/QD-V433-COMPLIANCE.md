@@ -2,7 +2,7 @@
 
 - **Status: PASS** (automated gates)
 - **Date:** 2026-11-28
-- **Component:** kariricode/configurator 4.2.0; kariricode/contract ^2.11 (2.12.1 locked); kariricode/exception ^2.0.2 (2.0.2 locked)
+- **Component:** kariricode/configurator 4.2.0; kariricode/contract ^2.11 (2.12.1 locked); kariricode/exception ^2.0.3 (2.0.3 locked)
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
@@ -64,7 +64,7 @@ development components marked `excluded`.
 | Toolchain | KaririCode Devkit 1.2.2 with the root configs (ADR-009): PHPUnit 11.5.56, PHPStan 2.3.7 with phpstan-strict-rules 2.1.2 and phpstan-phpunit 2.1.4, Psalm 6.19.1, PHP-CS-Fixer 3.95.27, Infection 0.35.5, tomasvotruba/cognitive-complexity 1.2.0 |
 | Lock | `composer.lock` resolved from Packagist with a clean Composer home; no path repository |
 | `extra.kariricode` (gate G4, errata E-044) | `arfa` 1.3 level 1, `asvs` 5.0 level 2, `spec` 4.3.3, `error-code-range` CFG 2800–2899 |
-| Error codes | `ConfigCode`, 19 codes in 2800–2860, prefix CFG; CODE-BLOCKS.md on kariricode/exception's main records the claim and the collision of the tarball's 1000–1399 (2c4f6c2); the installed 2.0.2 predates it (§8) |
+| Error codes | `ConfigCode`, 19 codes in 2800–2860, prefix CFG; the installed kariricode/exception 2.0.3, the lowest version allowed, lists the block as claimed, with its codes (§8) |
 
 ## 3. Conformance Rules (§29.2)
 
@@ -185,6 +185,6 @@ tab before a comment). The escaped mutants, by file:
 | # | Item | Closes when |
 |---|---|---|
 | 1 | G3: independent review for P0 findings | a second reviewer signs off |
-| 2 | CODE-BLOCKS.md on kariricode/exception's main records CFG 2800–2899 as claimed (2c4f6c2); the installed 2.0.2 predates the claim | a kariricode/exception release ships it |
+| 2 | Closed 2026-12-06: kariricode/exception 2.0.3 lists CFG 2800–2899 as claimed, with its codes; `composer.json` requires ^2.0.3, the lock holds 2.0.3, and `CodeBlockRegistryTest` requires the claim (the runs cited above used 2.0.2) | closed |
 | 3 | YAML: a flow collection as the whole document is not supported; blank lines inside a multi-line plain scalar fold into a space | the structural phase accepts a top-level flow collection |
 | 4 | Escaped mutants (§7) | each is killed by a test or stays documented as equivalent |
