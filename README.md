@@ -1,27 +1,38 @@
-<p align="center">
-  <a href="https://kariricode.org" target="_blank">
-    <img src="https://kariricode.org/assets/images/kariricode-logo.svg" alt="KaririCode Logo" width="200">
-  </a>
-</p>
+# KaririCode Configurator
 
-<h1 align="center">KaririCode\Configurator</h1>
+[![CI](https://github.com/KaririCode-PHP/configurator/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/configurator/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/configurator)](https://packagist.org/packages/kariricode/configurator)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
 
-<p align="center">
-  <strong>Multi-format, type-safe configuration for PHP 8.4+</strong>
-</p>
-
-<p align="center">
-  <a href="https://packagist.org/packages/kariricode/configurator"><img src="https://img.shields.io/packagist/v/kariricode/configurator.svg" alt="Latest Version"></a>
-  <a href="https://github.com/KaririCode-PHP/configurator/actions"><img src="https://img.shields.io/github/actions/workflow/status/KaririCode-PHP/configurator/ci.yml?branch=main" alt="CI Status"></a>
-  <a href="https://php.net"><img src="https://img.shields.io/badge/php-%3E%3D8.4-8892BF.svg" alt="PHP Version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License"></a>
-</p>
+Configuration from YAML, TOML, INI, JSON and PHP files, with interpolation, typed casts, schema checks and hot reload.
 
 Loads PHP, JSON, YAML, INI and TOML files, merges them with environment overlays, interpolates `${VAR}`, applies type casts and decrypts `ENC(...)` values, validates the result against a schema, and serves it through typed dot-notation reads. Once sealed, a configuration is immutable.
 
-**Version:** 4.2.0 · **PHP:** ≥ 8.4 · **Dependencies:** kariricode/contract, kariricode/exception · **ARFA 1.3:** Level 1 · **Spec:** V4.3.3 · **ASVS:** 5.0 level 2 · **License:** MIT
+## Contents
 
-## 1. Features
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Environment interpolation](#environment-interpolation)
+- [Value processors](#value-processors)
+- [Providers and schema](#providers-and-schema)
+- [Hot reload](#hot-reload)
+- [Parsers](#parsers)
+- [Bridges](#bridges)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Features
 
 - Five formats, with built-in YAML and TOML parsers (no symfony/yaml, no TOML library) that fail loudly on what they do not support.
 - Typed reads: `getString()`, `getInt()`, `getFloat()`, `getBool()`, `getArray()`; `get()` and `has()` never throw.
@@ -32,7 +43,13 @@ Loads PHP, JSON, YAML, INI and TOML files, merges them with environment overlays
 - PSR-11, PSR-14 and PSR-16 bridges; Dotenv integration through the contract's `EnvironmentResolver`.
 - Coded exceptions (`CFG_2800`–`CFG_2860`) whose messages never carry configuration values.
 
-## 2. Installation
+## Requirements
+
+- PHP ^8.4
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3
+
+## Installation
 
 ```bash
 composer require kariricode/configurator
@@ -45,7 +62,7 @@ composer require kariricode/configurator
 | `EventDispatcherBridge`, reload events | a PSR-14 dispatcher (`psr/event-dispatcher`) |
 | `.env` files | `kariricode/dotenv` 4.5 or later |
 
-## 3. Quick Start
+## Usage
 
 ```php
 use KaririCode\Configurator\ConfigurationBuilder;
@@ -75,7 +92,7 @@ Base files have no dot before the extension; `<name>.<env>.<ext>` is an overlay 
 
 **Priority** (lowest to highest): provider defaults, directory files (base, then overlays), explicit files (`withFile()`), overrides (`withOverrides()`).
 
-## 4. Environment Interpolation
+## Environment interpolation
 
 ```yaml
 # config/database.yaml
@@ -135,7 +152,7 @@ $resolver = new CompositeEnvironmentResolver(
 $config = ConfigurationBuilder::create()->withEnvInterpolation($resolver)->build();
 ```
 
-## 5. Value Processors
+## Value processors
 
 Processors run at seal time, before validation, in the order they are added; each one's output is the next one's input.
 
@@ -181,7 +198,7 @@ database:
 
 AES-256-GCM (NIST SP 800-38D); the key is 32 raw bytes or 64 hex characters and belongs in the environment or a secrets manager. A tampered value fails (`CFG_2841`); it never decrypts to garbage.
 
-## 6. Providers and Schema
+## Providers and schema
 
 Components declare their defaults and their schema through the contract's `ConfigProvider`:
 
@@ -206,7 +223,7 @@ $config = ConfigurationBuilder::create()
 
 Types are `string`, `int`, `float`, `bool`, `array`, `numeric`, `scalar` or a class name; a leading `?` makes a key optional. Provider schemas merge with `withSchema()` (the application wins on the same path) and still apply next to a custom validator. Every violation is reported in one `ValidationException` (`CFG_2850`) and in its `$violations`.
 
-## 7. Hot Reload
+## Hot reload
 
 ```php
 use KaririCode\Configurator\Integration\ReloadableConfiguration;
@@ -223,7 +240,7 @@ $config->getString('app.name'); // checks the files at most once per interval
 
 `filemtime()` polling works on every platform and on container volumes. A rebuild completes before the swap, so readers never see a partial state. When a file breaks, the last good configuration stays, `ConfigReloadFailed` is dispatched once, and reads keep working; `checkAndReload()` and `forceReload()` rethrow the failure (ADR-012).
 
-## 8. Parsers
+## Parsers
 
 All parsers fail loudly: malformed files raise `LoaderException` `CFG_2820` with the file, and unsupported features `CFG_2822` (YAML) or `CFG_2823` (TOML).
 
@@ -235,7 +252,7 @@ All parsers fail loudly: malformed files raise `LoaderException` `CFG_2820` with
 
 Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/spec/SPEC-CONFIGURATOR.md).
 
-## 9. Bridges
+## Bridges
 
 | Bridge | Requires | Purpose |
 |---|---|---|
@@ -245,7 +262,7 @@ Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/s
 | `Psr11Bridge` | — | a factory closure for any container |
 | `ConfigurationProcessor` | `Processor` (kariricode/contract) | configuration as a pipeline step |
 
-## 10. Errors
+## Errors
 
 Every exception implements `KaririCode\Configurator\Exception\ConfigurationException`, so one `catch` covers the package, extends the kariricode/exception base of the Configuration family, and carries a code from block 2800–2899 (ADR-011). Messages name files, keys, lines and types, never configuration values.
 
@@ -273,9 +290,20 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 
 *Custom* rows are never raised by built-in components; they are the vocabulary for your own `Loader`, `ConfigValidator` and `MergeStrategy`.
 
-## 11. Architecture and Quality
+## Conformance
 
-Component specification (contracts, type taxonomy, lifecycle, parsers, error codes): [SPEC-CONFIGURATOR](docs/spec/SPEC-CONFIGURATOR.md). Decisions: [docs/adr/](docs/adr/). Quality record: [QD-V433](docs/quality/QD-V433-COMPLIANCE.md). Security: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md). Review of the 4.2 tarball: [docs/DEEP-REVIEW-V4.2.md](docs/DEEP-REVIEW-V4.2.md).
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 2 |
+| Error codes | CFG 2800–2899 |
+
+The ASVS 5.0 requirements, one by one, with the tests behind them:
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map). The quality gates and their
+latest results: [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Development
 
 The quality gates of KaririCode Specification V4.3.3 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
@@ -285,8 +313,29 @@ composer check       # cs-check, phpstan, psalm, complexity, the three suites, m
 composer security    # validate, audit of both locks, secret scan
 ```
 
-## 12. License
+## Documentation
 
-MIT — see [LICENSE](LICENSE).
+- [SPEC-CONFIGURATOR: KaririCode\Configurator 4.2](docs/spec/SPEC-CONFIGURATOR.md)
+- [Architecture decision records](docs/adr) (12)
+- [QD-V433-COMPLIANCE: kariricode/configurator 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)
+- [Deep Review — KaririCode Configurator V4.2](docs/DEEP-REVIEW-V4.2.md)
 
-**Author:** Walmir Silva — [walmir.silva@kariricode.org](mailto:walmir.silva@kariricode.org) · [KaririCode Framework](https://kariricode.org)
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/configurator/issues); pull
+requests must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © KaririCode Framework
