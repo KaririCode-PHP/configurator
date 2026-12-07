@@ -52,21 +52,28 @@ config/*.toml ┘                                      └─ ENC(...) ◄──
 | A broken file taking a running worker down | `ReloadableConfiguration` keeps the last configuration that built, records the file times and reports `ConfigReloadFailed`; reads never fail because of a reload (ADR-012) | Without a dispatcher or explicit checks, a failed reload is silent | V13 Configuration |
 | Resource exhaustion by a crafted file | YAML anchors and aliases (billion laughs) are rejected, so a document cannot expand beyond its own size | Parsing time grows with the file size times its nesting depth, and recursion follows the nesting: configuration files are trusted not to nest thousands of levels | V2 Validation and Business Logic |
 
-## ASVS 5.0
+## ASVS 5.0 requirement map
 
-Level 2 is the target. The controls above map to these requirements, each
-with a test:
+The target is level 2 (`extra.kariricode.asvs`). ASVS verifies applications, so each
+row names what the package does toward a requirement and what stays with the
+application; the threat model above gives the reasoning. Requirement texts:
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0).
 
-| Control | Test |
-|---|---|
-| Encryption round-trips, uses a fresh nonce and rejects wrong keys and corrupt payloads | `EncryptedValueProcessorTest` |
-| Messages carry no configuration values and cannot forge log lines | `SecretsStayOutOfMessagesTest`, `ExceptionTest::testIdentifiersAreQuotedWithControlCharactersNeutralised` |
-| Keys stay out of stack traces | `SecretsStayOutOfMessagesTest::testKeysAndValuesStayOutOfStackTraces` |
-| Casts fail closed | `TypeCastProcessorTest::testNumericCastsRejectWhatIsNotANumber`, `testBoolCastThrowsOnInvalidValue` |
-| Unsupported YAML and TOML features fail | `YamlEdgeCasesTest`, `TomlLoaderTest` |
-| Overlays load only for their environment | `ConfigurationBuilderTest::testOverlaysDoNotLoadWithoutAnEnvironment`, `testOverlaysOfAnotherEnvironmentDoNotLoad` |
-| A failed reload keeps the last good configuration | `ReloadableConfigurationTest::testABrokenFileKeepsTheLastGoodConfigurationForReads` |
-| No secrets committed | `kcode secret:scan` and its self-test |
+| Requirement | Level | What the package does | Left to the application | Evidence |
+|---|---|---|---|---|
+| V1.5.2 safe deserialization | 2 | YAML, TOML, INI and JSON are parsed, never evaluated; YAML tags such as `!!php/object`, anchors, aliases and merge keys are rejected (CFG_2822) | treat PHP configuration files as code: they are executed | `testDetectsTypeTag`, `testDetectsAnchor`, `testDetectsAlias`, `testDetectsMergeKey`, `YamlEdgeCasesTest` |
+| V2.2.1 input validation | 1 | `SchemaValidator` checks required keys and types when the configuration is sealed; `int:`, `float:` and `bool:` reject what does not convert; strict interpolation, the default, fails on an undefined variable (CFG_2830) | declare a schema; leave interpolation strict | `testSchemaValidationAtSealTime`, `testNumericCastsRejectWhatIsNotANumber`, `testBoolCastThrowsOnInvalidValue`, `testStrictModeIsTheDefault`, `testStrictModeThrowsOnUndefinedVariable` |
+| V11.2.3, V11.3.2 approved cipher, 128-bit security | 1–2 | `ENC(...)` is AES-256-GCM with a 256-bit key (raw or hex); keys of another length are refused | — | `EncryptedValueProcessorTest::testEncryptDecryptRoundTrip`, `testInvalidKeyLengthThrows`, `testRoundTripWithHexKey` |
+| V11.3.3 authenticated encryption | 2 | the GCM tag is checked on every decryption; a wrong key or a tampered value fails (CFG_2841), never with a wrong plaintext | — | `testTamperedCiphertextThrows`, `testWrongKeyCannotDecrypt` |
+| V11.5.1 CSPRNG | 2 | each encryption takes a fresh 96-bit nonce from `random_bytes()` | generate the key with a CSPRNG | `testSamePlaintextProducesDifferentCiphertext` |
+| V13.3.1 secrets management | 2 | values can be committed as `ENC(...)` and decrypt only when the configuration is sealed | keep the key in the environment or a secrets manager, never in a configuration file | `EcosystemIntegrationTest` |
+| V14.2.2 sensitive data in caches | 2 | `CacheBridge` stores the merged tree before the processors run, so `ENC(...)` stays encrypted and `${VAR}` unresolved in the cache | protect the cache as the files, which may hold plaintext | `CacheBridge` (see its docblock), `CacheBridgeTest` |
+| V15.3.5 strict types | 2 | typed reads (`getInt()`, `getBool()`, …) reject values of another type instead of coercing them | read through the typed accessors | `testGetIntThrowsForNonNumeric`, `testGetBoolThrowsForInvalidString`, `testGetBoolRejectsAFloat`, `testGetStringThrowsForArray` |
+| V16.4.1 log injection | 2 | the exception base escapes control and bidirectional characters in identifiers, so a crafted key cannot forge a log line | — | `ExceptionTest::testIdentifiersAreQuotedWithControlCharactersNeutralised` |
+| V16.5.1 generic error messages | 2 | messages name files, keys, lines, variables and types, never values, payloads or keys; keys and plaintexts are `#[\SensitiveParameter]`, so traces show a placeholder | do not log `all()` or `get()` results that may hold credentials | `SecretsStayOutOfMessagesTest`, `testKeysAndValuesStayOutOfStackTraces` |
+| V16.5.3 fail securely | 2 | a broken file during a reload keeps the last configuration that built and reports `ConfigReloadFailed`; an overlay loads only for its environment | configure a PSR-14 dispatcher or call `checkAndReload()`, so a failed reload is seen | `ReloadableConfigurationTest::testABrokenFileKeepsTheLastGoodConfigurationForReads`, `testOverlaysDoNotLoadWithoutAnEnvironment`, `testOverlaysOfAnotherEnvironmentDoNotLoad` |
+
+No secrets are committed: `kcode secret:scan` and its self-test run in CI.
 
 ## Supply Chain
 
