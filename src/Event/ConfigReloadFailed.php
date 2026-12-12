@@ -28,6 +28,8 @@ namespace KaririCode\Configurator\Event;
  * failures.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class ConfigReloadFailed
 {

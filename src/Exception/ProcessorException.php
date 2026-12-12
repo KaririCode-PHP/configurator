@@ -36,6 +36,8 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * family), §8.3 (fail closed). ARFA 1.3 P5: coded failures.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
+ *
+ * @api
  */
 final class ProcessorException extends ConfigurationBase implements ConfigurationException
 {

@@ -21,6 +21,8 @@ namespace KaririCode\Configurator\Event;
  * References: PSR-14. ARFA 1.3 P5: observable lifecycle.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class ConfigLoaded
 {

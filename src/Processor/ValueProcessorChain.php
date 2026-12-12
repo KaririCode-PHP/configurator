@@ -29,6 +29,8 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  * composed transformations.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final class ValueProcessorChain
 {

@@ -33,6 +33,8 @@ use KaririCode\Configurator\Exception\LoaderException;
  * References: ADR-008, ADR-011. ARFA 1.3 P4: one format per loader.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class IniLoader implements Loader
 {

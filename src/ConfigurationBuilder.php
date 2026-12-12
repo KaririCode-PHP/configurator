@@ -57,6 +57,8 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  * §7. ARFA 1.3 P2: composition of sources and processors.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final class ConfigurationBuilder
 {

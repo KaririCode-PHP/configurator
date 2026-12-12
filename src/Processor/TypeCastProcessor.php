@@ -32,6 +32,8 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  * processors.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final class TypeCastProcessor implements ValueProcessor
 {

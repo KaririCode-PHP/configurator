@@ -29,6 +29,8 @@ use KaririCode\Configurator\Contract\MergeStrategy;
  * References: ADR-001. ARFA 1.3 P2: a pure combination of two trees.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class RecursiveMerge implements MergeStrategy
 {
