@@ -28,6 +28,8 @@ use KaririCode\Configurator\Exception\LoaderException;
  * implementation.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 interface Loader
 {

@@ -42,6 +42,8 @@ use KaririCode\Exception\ErrorCode;
  * coded failures.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
+ *
+ * @api
  */
 interface ConfigurationException extends ExceptionInterface
 {

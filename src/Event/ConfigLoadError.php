@@ -25,6 +25,8 @@ namespace KaririCode\Configurator\Event;
  * References: ADR-006; PSR-14. ARFA 1.3 P5: observable failures.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class ConfigLoadError
 {

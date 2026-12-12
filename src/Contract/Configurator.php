@@ -33,6 +33,8 @@ use KaririCode\Configurator\Exception\AccessException;
  * access to an immutable value.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 interface Configurator
 {

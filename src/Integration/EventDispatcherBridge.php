@@ -40,6 +40,8 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  * lifecycle.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class EventDispatcherBridge implements Configurator
 {

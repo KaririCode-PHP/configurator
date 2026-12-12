@@ -31,6 +31,8 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  * `Environment\EnvironmentResolver`.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class SystemEnvironmentResolver implements EnvironmentResolver
 {

@@ -25,6 +25,8 @@ use KaririCode\Configurator\Exception\LoaderException;
  * References: RFC 8259, ADR-011. ARFA 1.3 P4: one format per loader.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class JsonLoader implements Loader
 {

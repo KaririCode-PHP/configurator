@@ -30,6 +30,8 @@ use KaririCode\Configurator\Contract\Configurator;
  * lock-in.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final class Psr11Bridge
 {

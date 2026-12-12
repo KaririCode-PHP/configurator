@@ -26,6 +26,8 @@ use KaririCode\Configurator\Exception\MergeException;
  * trees.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 interface MergeStrategy
 {

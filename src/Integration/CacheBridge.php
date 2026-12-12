@@ -40,6 +40,8 @@ use Psr\SimpleCache\CacheInterface;
  * long-running workers.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class CacheBridge
 {

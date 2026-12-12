@@ -30,6 +30,8 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  * `Environment\EnvironmentResolver`. ARFA 1.3 P2: composition.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class CompositeEnvironmentResolver implements EnvironmentResolver
 {

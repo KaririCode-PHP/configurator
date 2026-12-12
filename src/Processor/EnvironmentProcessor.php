@@ -37,6 +37,8 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  * V4.3.3 §8.3 (fail closed).
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class EnvironmentProcessor implements ValueProcessor
 {

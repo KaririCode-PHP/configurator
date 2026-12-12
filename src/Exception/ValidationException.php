@@ -37,6 +37,8 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * (Configuration family). ARFA 1.3 P5: every failure reported in one pass.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
+ *
+ * @api
  */
 final class ValidationException extends ConfigurationBase implements ConfigurationException
 {

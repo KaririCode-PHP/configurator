@@ -31,6 +31,8 @@ use KaririCode\Contract\Processor\Processor;
  * `Processor\Processor`. ARFA 1.3 P2: configuration as a flow step.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class ConfigurationProcessor implements Processor
 {

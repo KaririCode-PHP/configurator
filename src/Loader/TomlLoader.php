@@ -37,6 +37,8 @@ use KaririCode\Configurator\Exception\LoaderException;
  * loader, no dependency.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class TomlLoader implements Loader
 {

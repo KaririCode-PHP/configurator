@@ -28,6 +28,8 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  * `Environment\EnvironmentResolver`.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final class InMemoryEnvironmentResolver implements EnvironmentResolver
 {

@@ -36,6 +36,8 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  * V11 (cryptography), V13 (configuration secrets).
  *
  * @since 4.2.0
+ *
+ * @api
  */
 final readonly class EncryptedValueProcessor implements ValueProcessor
 {

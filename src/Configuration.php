@@ -54,6 +54,8 @@ use KaririCode\Configurator\Processor\ValueProcessorChain;
  *
  * @see ConfigurationBuilder For fluent construction
  * @since 4.2.0
+ *
+ * @api
  */
 final class Configuration implements Configurator
 {

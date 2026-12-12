@@ -29,6 +29,8 @@ use KaririCode\Configurator\Exception\ValidationException;
  * violation reported in one pass.
  *
  * @since 4.2.0
+ *
+ * @api
  */
 interface ConfigValidator
 {
