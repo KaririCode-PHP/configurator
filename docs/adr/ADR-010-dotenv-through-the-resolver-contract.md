@@ -51,6 +51,8 @@ through `variables()`.
    the version that ships the resolver.
 
 ```php
+use KaririCode\Configurator\ConfigurationBuilder;
+
 $dotenv = new \KaririCode\Dotenv\Dotenv('/app');
 $dotenv->load();
 

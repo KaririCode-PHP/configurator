@@ -117,8 +117,10 @@ Strict mode is the default: an undefined variable without a default stops the bo
 kariricode/dotenv 4.5 and later implement the contract's `EnvironmentResolver` over a loaded store (ADR-010):
 
 ```php
+// illustrative — needs kariricode/dotenv and an /app/.env file
 use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\Integration\DotenvEnvironmentResolver;
+use KaririCode\Configurator\ConfigurationBuilder;
 
 $dotenv = new Dotenv('/app');
 $dotenv->load();
@@ -143,6 +145,11 @@ The store's values win; variables it does not define come from the process (`$_E
 Any `KaririCode\Contract\Environment\EnvironmentResolver` works, such as a vault client:
 
 ```php
+// illustrative — VaultResolver is a resolver of your own
+use KaririCode\Configurator\Environment\CompositeEnvironmentResolver;
+use KaririCode\Configurator\ConfigurationBuilder;
+use KaririCode\Configurator\Environment\SystemEnvironmentResolver;
+
 $resolver = new CompositeEnvironmentResolver(
     new VaultResolver($vaultClient),
     new DotenvEnvironmentResolver($dotenv),
@@ -159,6 +166,7 @@ Processors run at seal time, before validation, in the order they are added; eac
 ```php
 use KaririCode\Configurator\Processor\EncryptedValueProcessor;
 use KaririCode\Configurator\Processor\TypeCastProcessor;
+use KaririCode\Configurator\ConfigurationBuilder;
 
 $config = ConfigurationBuilder::create()
     ->withEnvInterpolation()                                    // ${VAR}
@@ -188,6 +196,8 @@ A payload that does not convert fails with `CFG_2831`, and the message never rep
 ### Encrypted values
 
 ```php
+use KaririCode\Configurator\Processor\EncryptedValueProcessor;
+
 $encrypted = EncryptedValueProcessor::encrypt('s3cr3t_password', $key); // ENC(base64...)
 ```
 
@@ -204,6 +214,7 @@ Components declare their defaults and their schema through the contract's `Confi
 
 ```php
 use KaririCode\Contract\Configuration\ConfigProvider;
+use KaririCode\Configurator\ConfigurationBuilder;
 
 final class CacheConfigProvider implements ConfigProvider
 {
@@ -216,7 +227,7 @@ final class CacheConfigProvider implements ConfigProvider
 
 $config = ConfigurationBuilder::create()
     ->withProvider(new CacheConfigProvider())
-    ->withOverrides(['cache' => ['driver' => 'redis']])
+    ->withOverrides(['cache' => ['driver' => 'redis'], 'app' => ['name' => 'shop']])
     ->withSchema(['app.name' => 'string', 'db.host' => '?string'])
     ->build();
 ```
@@ -226,7 +237,9 @@ Types are `string`, `int`, `float`, `bool`, `array`, `numeric`, `scalar` or a cl
 ## Hot reload
 
 ```php
+// illustrative — watches files under /app/config and needs your event dispatcher
 use KaririCode\Configurator\Integration\ReloadableConfiguration;
+use KaririCode\Configurator\ConfigurationBuilder;
 
 $config = new ReloadableConfiguration(
     watchFiles: ['/app/config/app.yaml', '/app/config/database.yaml'],

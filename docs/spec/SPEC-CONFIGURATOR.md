@@ -309,6 +309,9 @@ of kariricode/contract; kariricode/dotenv 4.5 and later implement it over a
 loaded store:
 
 ```php
+// illustrative — needs kariricode/dotenv
+use KaririCode\Configurator\ConfigurationBuilder;
+
 $config = ConfigurationBuilder::create()
     ->withDotenv(new DotenvEnvironmentResolver($dotenv))
     ->withDirectory('/app/config')
