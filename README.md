@@ -23,6 +23,7 @@ Loads PHP, JSON, YAML, INI and TOML files, merges them with environment overlays
 - [Hot reload](#hot-reload)
 - [Parsers](#parsers)
 - [Bridges](#bridges)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -275,6 +276,13 @@ Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/s
 | `ReloadableConfiguration` | optional PSR-14 | hot reload, `ConfigReloaded`, `ConfigReloadFailed` |
 | `Psr11Bridge` | — | a factory closure for any container |
 | `ConfigurationProcessor` | `Processor` (kariricode/contract) | configuration as a pipeline step |
+
+## Limits
+
+- The YAML loader is a subset: anchors and aliases are not supported, and an unsupported feature fails with CFG_2820 instead of being guessed ([ADR-002](docs/adr/ADR-002-zero-dependency-yaml-parser.md)).
+- A literal `${` in a value must be escaped, or it is read as interpolation ([ADR-004](docs/adr/ADR-004-env-interpolation.md)).
+- Hot reload polls file modification times (every 5 s by default) instead of inotify, so a change is seen at the next poll, not at once ([ADR-006](docs/adr/ADR-006-hot-reload-decorator.md)).
+- A reload that fails keeps the previous configuration and dispatches `ConfigReloadFailed`; the broken files are not rebuilt again until they change ([ADR-012](docs/adr/ADR-012-hot-reload-keeps-the-last-good-configuration.md)).
 
 ## Errors
 
