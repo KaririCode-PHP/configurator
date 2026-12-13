@@ -318,14 +318,13 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | V4.3.3 |
+| KaririCode Specification | 4.6.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | CFG 2800–2899 |
 
 The ASVS 5.0 requirements, one by one, with the tests behind them:
-[SECURITY.md](SECURITY.md#asvs-50-requirement-map). The quality gates and their
-latest results: [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map).
 
 ## Compatibility
 
@@ -333,7 +332,7 @@ The 39 public types tagged `@api` are covered: within 4.x, a release does not re
 
 ## Development
 
-The quality gates of KaririCode Specification V4.3.3 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
+The quality gates of KaririCode Specification 4.6.0 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ```bash
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
@@ -345,6 +344,7 @@ composer security    # validate, audit of both locks, secret scan
 
 - [SPEC-CONFIGURATOR: KaririCode\Configurator 4.2](docs/spec/SPEC-CONFIGURATOR.md)
 - [Architecture decision records](docs/adr) (12)
+- [QD-V460-COMPLIANCE: kariricode/configurator](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/configurator 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [Deep Review — KaririCode Configurator V4.2](docs/DEEP-REVIEW-V4.2.md)
 
