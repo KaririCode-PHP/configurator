@@ -6,6 +6,24 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.2.1] — 2026-12-16
+
+Declares KaririCode Specification 4.6.0. Nothing in the public API is
+added, removed or renamed.
+
+### Changed
+
+- `composer.json` declares KaririCode Specification 4.6.0
+  (`extra.kariricode.spec`), and `docs/quality/QD-V460-COMPLIANCE.md`
+  records the gates it asks for.
+- Every public type carries one tier of Specification §32.3 (`@api` or
+  `@internal`); the README gains the Compatibility and Limits sections.
+- The PHP examples of the README run in CI (`kcode docs:examples:run`).
+- CI runs KaririCode Devkit 1.8.0 with the Specification 4.6 gates
+  (`spec:check`, `perf:audit`), installs kcode with a verified checksum
+  and pins every action by commit SHA.
+- The README follows the KaririCode layout, with one license line.
+
 ## [4.2.0] — 2026-11-28
 
 The first release of the 4.x line, which was developed outside this
@@ -127,6 +145,7 @@ First release: PHP, JSON and YAML loaders (YAML through symfony/yaml), a
 tree-map storage, overwrite and strict merge strategies, and an automatic
 validator, for PHP 8.3.
 
-[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v4.2.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v4.2.1...HEAD
+[4.2.1]: https://github.com/KaririCode-PHP/configurator/compare/v4.2.0...v4.2.1
 [4.2.0]: https://github.com/KaririCode-PHP/configurator/compare/v1.0.0...v4.2.0
 [1.0.0]: https://github.com/KaririCode-PHP/configurator/releases/tag/v1.0.0
