@@ -8,6 +8,7 @@ use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigurationBuilderTest extends TestCase
@@ -19,7 +20,8 @@ final class ConfigurationBuilderTest extends TestCase
         $this->fixturesPath = dirname(__DIR__) . '/Fixture/Config';
     }
 
-    public function testBuildsFromDirectory(): void
+    #[Test]
+    public function buildsFromDirectory(): void
     {
         $config = ConfigurationBuilder::create()
             ->withDirectory($this->fixturesPath)
@@ -31,7 +33,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('smtp', $config->get('services.mailer.transport'));
     }
 
-    public function testBuildsFromSingleFile(): void
+    #[Test]
+    public function buildsFromSingleFile(): void
     {
         $config = ConfigurationBuilder::create()
             ->withFile($this->fixturesPath . '/app.php')
@@ -41,7 +44,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertNull($config->get('services'));
     }
 
-    public function testAppliesEnvironmentOverlay(): void
+    #[Test]
+    public function appliesEnvironmentOverlay(): void
     {
         $config = ConfigurationBuilder::create()
             ->withDirectory($this->fixturesPath)
@@ -54,7 +58,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('db.prod.example.com', $config->get('database.host'));
     }
 
-    public function testOverlaysDoNotLoadWithoutAnEnvironment(): void
+    #[Test]
+    public function overlaysDoNotLoadWithoutAnEnvironment(): void
     {
         $config = ConfigurationBuilder::create()
             ->withDirectory($this->fixturesPath)
@@ -64,7 +69,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('localhost', $config->get('database.host'));
     }
 
-    public function testOverlaysOfAnotherEnvironmentDoNotLoad(): void
+    #[Test]
+    public function overlaysOfAnotherEnvironmentDoNotLoad(): void
     {
         $config = ConfigurationBuilder::create()
             ->withDirectory($this->fixturesPath)
@@ -75,7 +81,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('file', $config->get('cache.driver'));
     }
 
-    public function testAGlobPatternLoadsEveryFileItMatches(): void
+    #[Test]
+    public function aGlobPatternLoadsEveryFileItMatches(): void
     {
         $config = ConfigurationBuilder::create()
             ->withDirectory($this->fixturesPath . '/app*.php')
@@ -85,7 +92,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertNull($config->get('services'));
     }
 
-    public function testAppliesOverrides(): void
+    #[Test]
+    public function appliesOverrides(): void
     {
         $config = ConfigurationBuilder::create()
             ->withFile($this->fixturesPath . '/app.php')
@@ -95,7 +103,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('OverriddenApp', $config->get('app.name'));
     }
 
-    public function testBuiltConfigIsSealedByDefault(): void
+    #[Test]
+    public function builtConfigIsSealedByDefault(): void
     {
         $config = ConfigurationBuilder::create()
             ->withFile($this->fixturesPath . '/app.php')
@@ -105,7 +114,8 @@ final class ConfigurationBuilderTest extends TestCase
         $config->merge(['new' => 'data']);
     }
 
-    public function testUnsealedBuildAllowsMutation(): void
+    #[Test]
+    public function unsealedBuildAllowsMutation(): void
     {
         $config = ConfigurationBuilder::create()
             ->withFile($this->fixturesPath . '/app.php')
@@ -116,7 +126,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('value', $config->get('extra'));
     }
 
-    public function testCustomMergeStrategy(): void
+    #[Test]
+    public function customMergeStrategy(): void
     {
         $config = ConfigurationBuilder::create()
             ->withMergeStrategy(new ReplaceMerge())
@@ -126,7 +137,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('TestApp', $config->get('app.name'));
     }
 
-    public function testSchemaValidation(): void
+    #[Test]
+    public function schemaValidation(): void
     {
         $config = ConfigurationBuilder::create()
             ->withFile($this->fixturesPath . '/app.php')
@@ -142,14 +154,16 @@ final class ConfigurationBuilderTest extends TestCase
 
     // ── Providers, validators and loaders ────────────────────────────────
 
-    public function testAProviderSchemaIsEnforced(): void
+    #[Test]
+    public function aProviderSchemaIsEnforced(): void
     {
         $this->expectException(\KaririCode\Configurator\Exception\ValidationException::class);
 
         ConfigurationBuilder::create()->withProvider(self::provider())->build();
     }
 
-    public function testAProviderSchemaMergesWithTheApplicationSchema(): void
+    #[Test]
+    public function aProviderSchemaMergesWithTheApplicationSchema(): void
     {
         try {
             ConfigurationBuilder::create()
@@ -162,7 +176,8 @@ final class ConfigurationBuilderTest extends TestCase
         }
     }
 
-    public function testTheApplicationSchemaWinsOnTheSamePath(): void
+    #[Test]
+    public function theApplicationSchemaWinsOnTheSamePath(): void
     {
         $config = ConfigurationBuilder::create()
             ->withProvider(self::provider())
@@ -172,7 +187,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('smtp', $config->getString('mailer.transport'));
     }
 
-    public function testAProviderSchemaRunsNextToACustomValidator(): void
+    #[Test]
+    public function aProviderSchemaRunsNextToACustomValidator(): void
     {
         $custom = new class implements \KaririCode\Configurator\Contract\ConfigValidator {
             #[\Override]
@@ -190,7 +206,8 @@ final class ConfigurationBuilderTest extends TestCase
         }
     }
 
-    public function testACustomLoaderIsRegisteredForItsExtensions(): void
+    #[Test]
+    public function aCustomLoaderIsRegisteredForItsExtensions(): void
     {
         $directory = sys_get_temp_dir() . '/kariricode-config-loader-' . bin2hex(random_bytes(4));
         mkdir($directory);
@@ -221,7 +238,8 @@ final class ConfigurationBuilderTest extends TestCase
         }
     }
 
-    public function testEnvInterpolationIsStrictByDefault(): void
+    #[Test]
+    public function envInterpolationIsStrictByDefault(): void
     {
         $this->expectException(\KaririCode\Configurator\Exception\ProcessorException::class);
 
@@ -231,7 +249,8 @@ final class ConfigurationBuilderTest extends TestCase
             ->build();
     }
 
-    public function testWithDotenvIsStrictAndFallsBackToTheProcessByDefault(): void
+    #[Test]
+    public function withDotenvIsStrictAndFallsBackToTheProcessByDefault(): void
     {
         $key = 'KCODE_DOTENV_DEFAULTS_' . bin2hex(random_bytes(4));
         $_ENV[$key] = 'from_process';
@@ -255,7 +274,8 @@ final class ConfigurationBuilderTest extends TestCase
             ->build();
     }
 
-    public function testFilesOfADirectoryLoadInNameOrderAcrossExtensions(): void
+    #[Test]
+    public function filesOfADirectoryLoadInNameOrderAcrossExtensions(): void
     {
         $directory = sys_get_temp_dir() . '/kariricode-config-order-' . bin2hex(random_bytes(4));
         mkdir($directory);
@@ -272,7 +292,8 @@ final class ConfigurationBuilderTest extends TestCase
         }
     }
 
-    public function testADirectoryAfterAGlobPatternStillLoads(): void
+    #[Test]
+    public function aDirectoryAfterAGlobPatternStillLoads(): void
     {
         $config = ConfigurationBuilder::create()
             ->withDirectory($this->fixturesPath . '/app.php*')
@@ -282,7 +303,8 @@ final class ConfigurationBuilderTest extends TestCase
         self::assertSame('smtp', $config->get('services.mailer.transport'));
     }
 
-    public function testAMissingDirectoryIsSkipped(): void
+    #[Test]
+    public function aMissingDirectoryIsSkipped(): void
     {
         self::assertSame([], ConfigurationBuilder::create()->withDirectory($this->fixturesPath . '/does-not-exist')->build()->all());
 
@@ -317,7 +339,8 @@ final class ConfigurationBuilderTest extends TestCase
         };
     }
 
-    public function testACustomValidatorAloneKeepsItsOwnException(): void
+    #[Test]
+    public function aCustomValidatorAloneKeepsItsOwnException(): void
     {
         $custom = new class implements \KaririCode\Configurator\Contract\ConfigValidator {
             #[\Override]

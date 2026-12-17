@@ -8,13 +8,15 @@ use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\Exception\AccessException;
 use KaririCode\Configurator\Integration\ConfigurationProcessor;
 use KaririCode\Configurator\Integration\Psr11Bridge;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ContainerAndPipelineBridgeTest extends TestCase
 {
     private const string FIXTURES = __DIR__ . '/../Fixture/Config';
 
-    public function testThePsr11FactoryBuildsASealedConfigurationWhenCalled(): void
+    #[Test]
+    public function thePsr11FactoryBuildsASealedConfigurationWhenCalled(): void
     {
         $factory = Psr11Bridge::factory(self::FIXTURES);
         $config = $factory();
@@ -28,7 +30,8 @@ final class ContainerAndPipelineBridgeTest extends TestCase
         $config->merge(['late' => true]);
     }
 
-    public function testThePsr11FactoryAppliesTheEnvironmentOverlay(): void
+    #[Test]
+    public function thePsr11FactoryAppliesTheEnvironmentOverlay(): void
     {
         $config = Psr11Bridge::factory(self::FIXTURES, 'production')();
 
@@ -37,7 +40,8 @@ final class ContainerAndPipelineBridgeTest extends TestCase
         self::assertSame('TestApp', $config->getString('app.name'));
     }
 
-    public function testThePsr11FactoryReadsTheDirectoryWhenCalled(): void
+    #[Test]
+    public function thePsr11FactoryReadsTheDirectoryWhenCalled(): void
     {
         $directory = sys_get_temp_dir() . '/kariricode-config-lazy-' . bin2hex(random_bytes(4));
         $factory = Psr11Bridge::factory($directory);
@@ -52,7 +56,8 @@ final class ContainerAndPipelineBridgeTest extends TestCase
         }
     }
 
-    public function testTheProcessorReturnsASealedConfigurationAndIgnoresItsInput(): void
+    #[Test]
+    public function theProcessorReturnsASealedConfigurationAndIgnoresItsInput(): void
     {
         $config = new ConfigurationProcessor(self::FIXTURES)->process(['ignored' => true]);
 
@@ -65,7 +70,8 @@ final class ContainerAndPipelineBridgeTest extends TestCase
         $config->merge(['late' => true]);
     }
 
-    public function testTheProcessorAppliesTheEnvironmentAndTheExtraFilesInOrder(): void
+    #[Test]
+    public function theProcessorAppliesTheEnvironmentAndTheExtraFilesInOrder(): void
     {
         $extra = sys_get_temp_dir() . '/kariricode-config-extra-' . bin2hex(random_bytes(4)) . '.json';
         file_put_contents($extra, '{"cache": {"driver": "apcu"}, "extra": {"loaded": true}}');

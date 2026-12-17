@@ -8,27 +8,31 @@ use KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver;
 use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
 use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
 use KaririCode\Contract\Environment\EnvironmentResolver;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EnvironmentResolverTest extends TestCase
 {
     // ── InMemoryEnvironmentResolver ──────────────────────────────────────
 
-    public function testInMemoryGetReturnsSetValue(): void
+    #[Test]
+    public function inMemoryGetReturnsSetValue(): void
     {
         $resolver = new InMemoryEnvironmentResolver(['KEY' => 'value']);
 
         self::assertSame('value', $resolver->get('KEY'));
     }
 
-    public function testInMemoryGetReturnsNullForMissing(): void
+    #[Test]
+    public function inMemoryGetReturnsNullForMissing(): void
     {
         $resolver = new InMemoryEnvironmentResolver();
 
         self::assertNull($resolver->get('MISSING'));
     }
 
-    public function testInMemoryHasReturnsCorrectly(): void
+    #[Test]
+    public function inMemoryHasReturnsCorrectly(): void
     {
         $resolver = new InMemoryEnvironmentResolver(['EXISTS' => 'yes']);
 
@@ -36,7 +40,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertFalse($resolver->has('NOT_EXISTS'));
     }
 
-    public function testInMemorySetAddsVariable(): void
+    #[Test]
+    public function inMemorySetAddsVariable(): void
     {
         $resolver = new InMemoryEnvironmentResolver();
         $resolver->set('NEW_KEY', 'new_value');
@@ -44,7 +49,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertSame('new_value', $resolver->get('NEW_KEY'));
     }
 
-    public function testInMemoryRemoveDeletesVariable(): void
+    #[Test]
+    public function inMemoryRemoveDeletesVariable(): void
     {
         $resolver = new InMemoryEnvironmentResolver(['KEY' => 'value']);
         $resolver->remove('KEY');
@@ -53,7 +59,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertFalse($resolver->has('KEY'));
     }
 
-    public function testInMemoryEmptyStringIsValid(): void
+    #[Test]
+    public function inMemoryEmptyStringIsValid(): void
     {
         $resolver = new InMemoryEnvironmentResolver(['EMPTY' => '']);
 
@@ -61,7 +68,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertSame('', $resolver->get('EMPTY'));
     }
 
-    public function testInMemoryAllReturnsAllVariables(): void
+    #[Test]
+    public function inMemoryAllReturnsAllVariables(): void
     {
         $vars = ['A' => '1', 'B' => '2'];
         $resolver = new InMemoryEnvironmentResolver($vars);
@@ -71,7 +79,8 @@ final class EnvironmentResolverTest extends TestCase
 
     // ── SystemEnvironmentResolver ────────────────────────────────────────
 
-    public function testSystemResolverReadsFromEnvSuperglobal(): void
+    #[Test]
+    public function systemResolverReadsFromEnvSuperglobal(): void
     {
         $_ENV['KCODE_TEST_VAR'] = 'from_env';
         $resolver = new SystemEnvironmentResolver();
@@ -84,7 +93,8 @@ final class EnvironmentResolverTest extends TestCase
         }
     }
 
-    public function testSystemResolverReadsFromServerSuperglobal(): void
+    #[Test]
+    public function systemResolverReadsFromServerSuperglobal(): void
     {
         $_SERVER['KCODE_SERVER_VAR'] = 'from_server';
         $resolver = new SystemEnvironmentResolver();
@@ -96,7 +106,8 @@ final class EnvironmentResolverTest extends TestCase
         }
     }
 
-    public function testSystemResolverReturnsNullForMissing(): void
+    #[Test]
+    public function systemResolverReturnsNullForMissing(): void
     {
         $resolver = new SystemEnvironmentResolver();
 
@@ -104,7 +115,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertFalse($resolver->has('KCODE_VERY_UNLIKELY_VAR_12345'));
     }
 
-    public function testSystemResolverPrioritizesEnvOverServer(): void
+    #[Test]
+    public function systemResolverPrioritizesEnvOverServer(): void
     {
         $_ENV['KCODE_PRIORITY_VAR'] = 'from_env';
         $_SERVER['KCODE_PRIORITY_VAR'] = 'from_server';
@@ -119,7 +131,8 @@ final class EnvironmentResolverTest extends TestCase
 
     // ── CompositeEnvironmentResolver ─────────────────────────────────────
 
-    public function testCompositeResolvesFromFirstResolver(): void
+    #[Test]
+    public function compositeResolvesFromFirstResolver(): void
     {
         $primary = new InMemoryEnvironmentResolver(['KEY' => 'primary']);
         $fallback = new InMemoryEnvironmentResolver(['KEY' => 'fallback']);
@@ -129,7 +142,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertSame('primary', $composite->get('KEY'));
     }
 
-    public function testCompositeFallsBackToSecondResolver(): void
+    #[Test]
+    public function compositeFallsBackToSecondResolver(): void
     {
         $primary = new InMemoryEnvironmentResolver([]);
         $fallback = new InMemoryEnvironmentResolver(['KEY' => 'fallback']);
@@ -139,7 +153,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertSame('fallback', $composite->get('KEY'));
     }
 
-    public function testCompositeReturnsNullWhenNoneResolves(): void
+    #[Test]
+    public function compositeReturnsNullWhenNoneResolves(): void
     {
         $r1 = new InMemoryEnvironmentResolver([]);
         $r2 = new InMemoryEnvironmentResolver([]);
@@ -150,7 +165,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertFalse($composite->has('MISSING'));
     }
 
-    public function testCompositeHasChecksAllResolvers(): void
+    #[Test]
+    public function compositeHasChecksAllResolvers(): void
     {
         $primary = new InMemoryEnvironmentResolver([]);
         $fallback = new InMemoryEnvironmentResolver(['ONLY_IN_FALLBACK' => 'yes']);
@@ -160,7 +176,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertTrue($composite->has('ONLY_IN_FALLBACK'));
     }
 
-    public function testCompositeThreeResolverChain(): void
+    #[Test]
+    public function compositeThreeResolverChain(): void
     {
         $r1 = new InMemoryEnvironmentResolver(['A' => 'from_r1']);
         $r2 = new InMemoryEnvironmentResolver(['B' => 'from_r2']);
@@ -174,7 +191,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertNull($composite->get('D'));
     }
 
-    public function testCompositeWithNoResolvers(): void
+    #[Test]
+    public function compositeWithNoResolvers(): void
     {
         $composite = new CompositeEnvironmentResolver();
 
@@ -182,7 +200,8 @@ final class EnvironmentResolverTest extends TestCase
         self::assertFalse($composite->has('ANY'));
     }
 
-    public function testSystemResolverTurnsNumbersIntoStrings(): void
+    #[Test]
+    public function systemResolverTurnsNumbersIntoStrings(): void
     {
         $int = 'KCODE_INT_' . bin2hex(random_bytes(4));
         $float = 'KCODE_FLOAT_' . bin2hex(random_bytes(4));

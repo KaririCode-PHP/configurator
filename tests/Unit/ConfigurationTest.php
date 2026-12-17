@@ -8,6 +8,7 @@ use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
 use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigurationTest extends TestCase
@@ -21,7 +22,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Loading ──────────────────────────────────────────────────────────
 
-    public function testLoadPhpFile(): void
+    #[Test]
+    public function loadPhpFile(): void
     {
         $config = new Configuration();
         $config->load($this->fixturesPath . '/app.php');
@@ -31,7 +33,8 @@ final class ConfigurationTest extends TestCase
         self::assertTrue($config->get('app.debug'));
     }
 
-    public function testLoadJsonFile(): void
+    #[Test]
+    public function loadJsonFile(): void
     {
         $config = new Configuration();
         $config->load($this->fixturesPath . '/services.json');
@@ -40,7 +43,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(587, $config->get('services.mailer.port'));
     }
 
-    public function testLoadYamlFile(): void
+    #[Test]
+    public function loadYamlFile(): void
     {
         $config = new Configuration();
         $config->load($this->fixturesPath . '/logging.yaml');
@@ -50,7 +54,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(60, $config->get('security.rate_limit.requests_per_minute'));
     }
 
-    public function testLoadMultipleFiles(): void
+    #[Test]
+    public function loadMultipleFiles(): void
     {
         $config = new Configuration();
         $config->load($this->fixturesPath . '/app.php');
@@ -62,7 +67,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Merge ────────────────────────────────────────────────────────────
 
-    public function testMergeOverridesExistingValues(): void
+    #[Test]
+    public function mergeOverridesExistingValues(): void
     {
         $config = new Configuration();
         $config->load($this->fixturesPath . '/app.php');
@@ -74,7 +80,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame('TestApp', $config->get('app.name'));
     }
 
-    public function testRecursiveMergePreservesNestedKeys(): void
+    #[Test]
+    public function recursiveMergePreservesNestedKeys(): void
     {
         $config = new Configuration(new RecursiveMerge());
         $config->load($this->fixturesPath . '/app.php');
@@ -87,7 +94,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(5432, $config->get('database.port'));
     }
 
-    public function testReplaceMergeReplacesTopLevel(): void
+    #[Test]
+    public function replaceMergeReplacesTopLevel(): void
     {
         $config = new Configuration(new ReplaceMerge());
         $config->merge(['database' => ['driver' => 'pgsql', 'host' => 'localhost']]);
@@ -100,7 +108,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Seal (Immutability) ──────────────────────────────────────────────
 
-    public function testSealPreventsLoad(): void
+    #[Test]
+    public function sealPreventsLoad(): void
     {
         $config = new Configuration();
         $config->load($this->fixturesPath . '/app.php');
@@ -111,7 +120,8 @@ final class ConfigurationTest extends TestCase
         $config->load($this->fixturesPath . '/services.json');
     }
 
-    public function testSealPreventsMerge(): void
+    #[Test]
+    public function sealPreventsMerge(): void
     {
         $config = new Configuration();
         $config->seal();
@@ -123,7 +133,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Typed Accessors ──────────────────────────────────────────────────
 
-    public function testGetStringCoercesScalars(): void
+    #[Test]
+    public function getStringCoercesScalars(): void
     {
         $config = new Configuration();
         $config->merge(['port' => 8080, 'flag' => true, 'name' => 'test']);
@@ -133,7 +144,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame('test', $config->getString('name'));
     }
 
-    public function testGetStringThrowsForArray(): void
+    #[Test]
+    public function getStringThrowsForArray(): void
     {
         $config = new Configuration();
         $config->merge(['items' => [1, 2, 3]]);
@@ -142,7 +154,8 @@ final class ConfigurationTest extends TestCase
         $config->getString('items');
     }
 
-    public function testGetIntParsesNumericStrings(): void
+    #[Test]
+    public function getIntParsesNumericStrings(): void
     {
         $config = new Configuration();
         $config->merge(['port' => '8080', 'count' => 42]);
@@ -151,7 +164,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(42, $config->getInt('count'));
     }
 
-    public function testGetIntThrowsForNonNumeric(): void
+    #[Test]
+    public function getIntThrowsForNonNumeric(): void
     {
         $config = new Configuration();
         $config->merge(['name' => 'not-a-number']);
@@ -160,7 +174,8 @@ final class ConfigurationTest extends TestCase
         $config->getInt('name');
     }
 
-    public function testGetFloatParsesNumericValues(): void
+    #[Test]
+    public function getFloatParsesNumericValues(): void
     {
         $config = new Configuration();
         $config->merge(['rate' => '1.5', 'integer' => 42, 'float' => 3.14]);
@@ -170,7 +185,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(3.14, $config->getFloat('float'));
     }
 
-    public function testGetBoolParsesStringValues(): void
+    #[Test]
+    public function getBoolParsesStringValues(): void
     {
         $config = new Configuration();
         $config->merge([
@@ -198,7 +214,8 @@ final class ConfigurationTest extends TestCase
         self::assertFalse($config->getBool('j'));
     }
 
-    public function testGetBoolThrowsForInvalidString(): void
+    #[Test]
+    public function getBoolThrowsForInvalidString(): void
     {
         $config = new Configuration();
         $config->merge(['value' => 'maybe']);
@@ -207,7 +224,8 @@ final class ConfigurationTest extends TestCase
         $config->getBool('value');
     }
 
-    public function testGetBoolRejectsAFloat(): void
+    #[Test]
+    public function getBoolRejectsAFloat(): void
     {
         $config = new Configuration();
         $config->merge(['ratio' => 0.5]);
@@ -219,7 +237,8 @@ final class ConfigurationTest extends TestCase
         $config->getBool('ratio');
     }
 
-    public function testGetArrayReturnsArray(): void
+    #[Test]
+    public function getArrayReturnsArray(): void
     {
         $config = new Configuration();
         $config->merge(['items' => ['a', 'b', 'c']]);
@@ -227,7 +246,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(['a', 'b', 'c'], $config->getArray('items'));
     }
 
-    public function testGetArrayThrowsForScalar(): void
+    #[Test]
+    public function getArrayThrowsForScalar(): void
     {
         $config = new Configuration();
         $config->merge(['name' => 'scalar']);
@@ -238,7 +258,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Defaults ─────────────────────────────────────────────────────────
 
-    public function testGetReturnsDefaultWhenMissing(): void
+    #[Test]
+    public function getReturnsDefaultWhenMissing(): void
     {
         $config = new Configuration();
 
@@ -252,7 +273,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Has ──────────────────────────────────────────────────────────────
 
-    public function testHasReturnsTrueForExistingPath(): void
+    #[Test]
+    public function hasReturnsTrueForExistingPath(): void
     {
         $config = new Configuration();
         $config->merge(['app' => ['name' => 'Test', 'debug' => false]]);
@@ -262,7 +284,8 @@ final class ConfigurationTest extends TestCase
         self::assertTrue($config->has('app.debug'));
     }
 
-    public function testHasReturnsFalseForMissingPath(): void
+    #[Test]
+    public function hasReturnsFalseForMissingPath(): void
     {
         $config = new Configuration();
 
@@ -272,7 +295,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Property Hooks ───────────────────────────────────────────────────
 
-    public function testCountPropertyHook(): void
+    #[Test]
+    public function countPropertyHook(): void
     {
         $config = new Configuration();
         self::assertSame(0, $config->count);
@@ -281,7 +305,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(3, $config->count);
     }
 
-    public function testIsEmptyPropertyHook(): void
+    #[Test]
+    public function isEmptyPropertyHook(): void
     {
         $config = new Configuration();
         self::assertTrue($config->isEmpty);
@@ -290,7 +315,8 @@ final class ConfigurationTest extends TestCase
         self::assertFalse($config->isEmpty);
     }
 
-    public function testKeysPropertyHook(): void
+    #[Test]
+    public function keysPropertyHook(): void
     {
         $config = new Configuration();
         $config->merge(['alpha' => 1, 'beta' => 2]);
@@ -300,7 +326,8 @@ final class ConfigurationTest extends TestCase
 
     // ── All ──────────────────────────────────────────────────────────────
 
-    public function testAllReturnsCompleteData(): void
+    #[Test]
+    public function allReturnsCompleteData(): void
     {
         $config = new Configuration();
         $config->merge(['a' => 1, 'b' => ['c' => 2]]);
@@ -310,7 +337,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Fluent API ───────────────────────────────────────────────────────
 
-    public function testFluentLoadChaining(): void
+    #[Test]
+    public function fluentLoadChaining(): void
     {
         $config = new Configuration();
         $result = $config
@@ -325,7 +353,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Unsupported Format ───────────────────────────────────────────────
 
-    public function testLoadThrowsForUnsupportedExtension(): void
+    #[Test]
+    public function loadThrowsForUnsupportedExtension(): void
     {
         $config = new Configuration();
 
@@ -334,7 +363,8 @@ final class ConfigurationTest extends TestCase
         $config->load('/some/file.xml');
     }
 
-    public function testIniAndTomlAreSupportedByDefault(): void
+    #[Test]
+    public function iniAndTomlAreSupportedByDefault(): void
     {
         $dir = sys_get_temp_dir() . '/kariricode_formats_' . bin2hex(random_bytes(4));
         mkdir($dir, 0o755, true);
@@ -364,7 +394,8 @@ final class ConfigurationTest extends TestCase
 
     // ── Defaults and coercions ───────────────────────────────────────────
 
-    public function testAStoredValueWinsOverTheDefault(): void
+    #[Test]
+    public function aStoredValueWinsOverTheDefault(): void
     {
         $config = new Configuration();
         $config->merge(['app' => ['name' => 'demo']])->seal();
@@ -372,7 +403,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame('demo', $config->get('app.name', 'fallback'));
     }
 
-    public function testTypedReadsOfAMissingPathReturnTheirDefaults(): void
+    #[Test]
+    public function typedReadsOfAMissingPathReturnTheirDefaults(): void
     {
         $config = new Configuration();
         $config->seal();
@@ -385,7 +417,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(['a', 'b'], $config->getArray('missing', ['a', 'b']));
     }
 
-    public function testNumericReadsCoerceNumbersAndNumericStrings(): void
+    #[Test]
+    public function numericReadsCoerceNumbersAndNumericStrings(): void
     {
         $config = new Configuration();
         $config->merge(['n' => ['int' => 7, 'float' => 2.5, 'text' => '42', 'exp' => '1e3']])->seal();
@@ -398,7 +431,8 @@ final class ConfigurationTest extends TestCase
         self::assertSame(1000.0, $config->getFloat('n.exp'));
     }
 
-    public function testBooleanWordsAreCaseInsensitiveAndTheEmptyStringIsFalse(): void
+    #[Test]
+    public function booleanWordsAreCaseInsensitiveAndTheEmptyStringIsFalse(): void
     {
         $config = new Configuration();
         $config->merge(['f' => ['upper' => 'TRUE', 'mixed' => 'Off', 'empty' => '', 'int' => 2, 'zero' => 0]])->seal();
@@ -410,7 +444,8 @@ final class ConfigurationTest extends TestCase
         self::assertFalse($config->getBool('f.zero'));
     }
 
-    public function testExtensionsAreMatchedWithoutRegardToCase(): void
+    #[Test]
+    public function extensionsAreMatchedWithoutRegardToCase(): void
     {
         $directory = sys_get_temp_dir() . '/kariricode-config-case-' . bin2hex(random_bytes(4));
         mkdir($directory);
@@ -431,7 +466,8 @@ final class ConfigurationTest extends TestCase
         }
     }
 
-    public function testAFloatReadOfTextFails(): void
+    #[Test]
+    public function aFloatReadOfTextFails(): void
     {
         $config = new Configuration();
         $config->merge(['rate' => 'fast'])->seal();

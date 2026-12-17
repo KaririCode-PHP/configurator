@@ -43,9 +43,8 @@ final readonly class PhpLoader implements Loader
         $realPath = $this->validatePath($path);
 
         // Isolated scope — prevents the included file from accessing $this
-        /** @var mixed $result a configuration file may return anything; checked below. */
         $result = (static function (string $file): mixed {
-            /** @psalm-suppress UnresolvableInclude including a caller-supplied configuration file is this loader's purpose */
+            /** @psalm-suppress UnresolvableInclude Psalm cannot resolve an include whose path is a runtime value; including the caller's file is this loader's purpose (E-077). */
             return require $file;
         })($realPath);
 

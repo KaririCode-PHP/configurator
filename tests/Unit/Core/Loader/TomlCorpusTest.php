@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\TomlLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -62,12 +63,14 @@ final class TomlCorpusTest extends TestCase
      * @param array<array-key, mixed> $expected
      */
     #[DataProvider('documents')]
-    public function testParsesTheSupportedSubset(string $toml, array $expected): void
+    #[Test]
+    public function parsesTheSupportedSubset(string $toml, array $expected): void
     {
         self::assertSame($expected, $this->load($toml));
     }
 
-    public function testSpecialFloats(): void
+    #[Test]
+    public function specialFloats(): void
     {
         $data = $this->load("a = inf\nb = +inf\nc = -inf\nd = nan\ne = +nan\nf = -nan\n");
 
@@ -84,11 +87,11 @@ final class TomlCorpusTest extends TestCase
      */
     public static function failures(): iterable
     {
-        yield 'invalid bare key' => ["  a\$b = 1\n", "invalid key 'a\$b' on line 1"];
+        yield 'invalid bare key' => ["  a\$b = 1\n", 'invalid key on line 1'];
         yield 'unterminated quoted key' => ["\"abc = 1\n", "expected 'key = value' on line 1"];
         yield 'number prefix inside text' => ["a = x0x1F\n", 'invalid value (strings must be quoted) on line 1'];
         yield 'octal prefix inside text' => ["a = x0o7\n", 'invalid value (strings must be quoted) on line 1'];
-        yield 'dotted key that starts with an invalid character' => ["?.a = 1\n", "invalid key '?.a' on line 1"];
+        yield 'dotted key that starts with an invalid character' => ["?.a = 1\n", 'invalid key on line 1'];
         yield 'text after an array' => ["a = [1, 2] x\n", 'unexpected text after a closing bracket on line 1'];
         yield 'text after an inline table' => ["t = {a = 1} x\n", 'unexpected text after a closing bracket on line 1'];
         yield 'two arrays' => ["a = [1] [2]\n", 'unexpected text after a closing bracket on line 1'];
@@ -96,19 +99,20 @@ final class TomlCorpusTest extends TestCase
         yield 'trailing comma in an inline table' => ["t = {a = 1,}\n", "unexpected ',' (empty item) on line 1"];
         yield 'unterminated array' => ["a = [1,\n2\n", 'unterminated array on line 1'];
         yield 'missing value' => ["a =\n", 'missing value on line 1'];
-        yield 'array closed by a brace' => ["a = [1, 2}\n", "mismatched closing bracket '}' on line 1"];
-        yield 'inline table closed by a square bracket' => ["t = {x = 1]\n", "mismatched closing bracket ']' on line 1"];
-        yield 'crossed nested brackets' => ["a = [{x = 1]}\n", "mismatched closing bracket ']' on line 1"];
+        yield 'array closed by a brace' => ["a = [1, 2}\n", 'mismatched closing bracket on line 1'];
+        yield 'inline table closed by a square bracket' => ["t = {x = 1]\n", 'mismatched closing bracket on line 1'];
+        yield 'crossed nested brackets' => ["a = [{x = 1]}\n", 'mismatched closing bracket on line 1'];
         yield 'unterminated inline table' => ["t = {x = 1\n", 'unbalanced brackets on line 1'];
         yield 'inline table across lines inside an array' => ["a = [\n  {x = 1,\n  y = 2}\n]\n", 'inline tables must be on a single line on line 1'];
         yield 'inline table item without an equals sign' => ["t = {a}\n", "expected 'key = value' in an inline table on line 1"];
-        yield 'malformed table header' => ["[a\nb = 1\n", "malformed table header '[a' on line 1"];
+        yield 'malformed table header' => ["[a\nb = 1\n", 'malformed table header on line 1'];
         yield 'raw control character in a string' => ["a = \"x\x01y\"\n", 'control characters must be escaped in strings on line 1'];
-        yield 'short unicode escape' => ["a = \"\\u12\"\n", "invalid escape sequence '\\u': expected 4 hexadecimal digits on line 1"];
+        yield 'short unicode escape' => ["a = \"\\u12\"\n", 'invalid escape sequence: expected 4 hexadecimal digits on line 1'];
     }
 
     #[DataProvider('failures')]
-    public function testRejectsInvalidDocumentsWithTheLine(string $toml, string $message): void
+    #[Test]
+    public function rejectsInvalidDocumentsWithTheLine(string $toml, string $message): void
     {
         try {
             $this->load($toml);
@@ -119,7 +123,8 @@ final class TomlCorpusTest extends TestCase
         }
     }
 
-    public function testADirectoryIsNotAConfigurationFile(): void
+    #[Test]
+    public function aDirectoryIsNotAConfigurationFile(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2811);

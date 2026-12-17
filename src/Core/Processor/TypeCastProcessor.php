@@ -110,7 +110,7 @@ final class TypeCastProcessor implements ValueProcessor
                 $integer = filter_var(value: $v, filter: FILTER_VALIDATE_INT);
 
                 return $integer === false
-                    ? throw ProcessorException::typeCastFailed(type: 'int', reason: 'not a decimal integer within the 64-bit range')
+                    ? throw ProcessorException::castNotAnInteger()
                     : $integer;
             },
 
@@ -118,21 +118,21 @@ final class TypeCastProcessor implements ValueProcessor
                 $float = filter_var(value: $v, filter: FILTER_VALIDATE_FLOAT);
 
                 return $float === false
-                    ? throw ProcessorException::typeCastFailed(type: 'float', reason: 'not a decimal number')
+                    ? throw ProcessorException::castNotAFloat()
                     : $float;
             },
 
             'bool' => static fn(string $v): bool => match (strtolower($v)) {
                 'true', '1', 'yes', 'on' => true,
                 'false', '0', 'no', 'off', '' => false,
-                default => throw ProcessorException::typeCastFailed('bool', 'not one of true, false, 1, 0, yes, no, on, off'),
+                default => throw ProcessorException::castNotABoolean(),
             },
 
             'json' => static function (string $v): mixed {
                 try {
                     return json_decode(json: $v, associative: true, depth: 512, flags: JSON_THROW_ON_ERROR);
                 } catch (\JsonException $e) {
-                    throw ProcessorException::typeCastFailed('json', $e->getMessage());
+                    throw ProcessorException::castNotJson($e);
                 }
             },
 
@@ -144,7 +144,7 @@ final class TypeCastProcessor implements ValueProcessor
                 $decoded = base64_decode($v, true);
 
                 if ($decoded === false) {
-                    throw ProcessorException::typeCastFailed('base64', 'invalid encoding');
+                    throw ProcessorException::castNotBase64();
                 }
 
                 return $decoded;
@@ -152,7 +152,7 @@ final class TypeCastProcessor implements ValueProcessor
 
             'file' => static function (string $v): string {
                 if (!is_file($v) || !is_readable($v)) {
-                    throw ProcessorException::typeCastFailed('file', "unreadable: {$v}");
+                    throw ProcessorException::castFileUnreadable();
                 }
 
                 $content = file_get_contents($v);

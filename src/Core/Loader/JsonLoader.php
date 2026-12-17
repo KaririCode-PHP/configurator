@@ -46,7 +46,7 @@ final readonly class JsonLoader implements Loader
         try {
             $data = json_decode(json: $content, associative: true, depth: 512, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
-            throw LoaderException::parseError($path, $exception->getMessage());
+            throw LoaderException::jsonUnparseable($path, $exception);
         }
 
         if (!is_array($data)) {

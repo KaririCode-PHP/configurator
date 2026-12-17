@@ -169,7 +169,7 @@ final class Configuration implements Configurator
     #[\Override]
     public function getString(string $path, string $default = ''): string
     {
-        /** @var mixed $value configuration leaves are untyped; narrowed below. */
+        /** @var mixed $value configuration leaves are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         $value = $this->resolve($path);
 
         if ($value === null) {
@@ -186,7 +186,7 @@ final class Configuration implements Configurator
     #[\Override]
     public function getInt(string $path, int $default = 0): int
     {
-        /** @var mixed $value configuration leaves are untyped; narrowed below. */
+        /** @var mixed $value configuration leaves are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         $value = $this->resolve($path);
 
         return match (true) {
@@ -199,7 +199,7 @@ final class Configuration implements Configurator
     #[\Override]
     public function getFloat(string $path, float $default = 0.0): float
     {
-        /** @var mixed $value configuration leaves are untyped; narrowed below. */
+        /** @var mixed $value configuration leaves are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         $value = $this->resolve($path);
 
         return match (true) {
@@ -212,7 +212,7 @@ final class Configuration implements Configurator
     #[\Override]
     public function getBool(string $path, bool $default = false): bool
     {
-        /** @var mixed $value configuration leaves are untyped; narrowed below. */
+        /** @var mixed $value configuration leaves are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         $value = $this->resolve($path);
 
         if ($value === null) {
@@ -246,7 +246,7 @@ final class Configuration implements Configurator
     #[\Override]
     public function getArray(string $path, array $default = []): array
     {
-        /** @var mixed $value configuration leaves are untyped; narrowed below. */
+        /** @var mixed $value configuration leaves are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         $value = $this->resolve($path);
 
         if ($value === null) {
@@ -310,7 +310,7 @@ final class Configuration implements Configurator
                 return null;
             }
 
-            /** @var mixed $current the tree is untyped below its root */
+            /** @var mixed $current the tree is untyped below its root; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
             $current = $current[$segment];
         }
 

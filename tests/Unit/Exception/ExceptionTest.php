@@ -13,6 +13,7 @@ use KaririCode\Configurator\Exception\ProcessorException;
 use KaririCode\Configurator\Exception\ValidationException;
 use KaririCode\Contract\Exception\Configuration;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ExceptionTest extends TestCase
@@ -35,6 +36,16 @@ final class ExceptionTest extends TestCase
         yield 'unsupported TOML feature' => [static fn(): LoaderException => LoaderException::unsupportedTomlFeature('TOML arrays of tables ([[table]]) are not supported', 7), ConfigCode::UnsupportedTomlFeature, '[CFG_2823] Unsupported TOML feature at line 7: TOML arrays of tables ([[table]]) are not supported. Use PHP format for advanced TOML features, or remove the unsupported syntax.'];
         yield 'undefined variable' => [static fn(): ProcessorException => ProcessorException::undefinedVariable('DB_HOST'), ConfigCode::UndefinedVariable, '[CFG_2830] Undefined environment variable: "DB_HOST". Provide a default value with ${DB_HOST:default} or define the variable in your environment.'];
         yield 'type cast failed' => [static fn(): ProcessorException => ProcessorException::typeCastFailed('base64', 'invalid encoding'), ConfigCode::TypeCastFailed, "[CFG_2831] Type cast to 'base64' failed: invalid encoding."];
+        yield 'unparseable' => [static fn(): LoaderException => LoaderException::unparseable('/app/config.toml', LoaderException::atLine(LoaderException::unterminatedArray(), 4)), ConfigCode::ParseError, '[CFG_2820] Failed to parse "/app/config.toml": unterminated array on line 4.'];
+        yield 'JSON unparseable' => [static fn(): LoaderException => LoaderException::jsonUnparseable('/app/config.json', new \JsonException('Syntax error')), ConfigCode::ParseError, '[CFG_2820] Failed to parse "/app/config.json": not valid JSON.'];
+        yield 'INI unparseable' => [static fn(): LoaderException => LoaderException::iniUnparseable('/app/config.ini', 2), ConfigCode::ParseError, '[CFG_2820] Failed to parse "/app/config.ini": not valid INI syntax on line 2.'];
+        yield 'INI unparseable, no line' => [static fn(): LoaderException => LoaderException::iniUnparseable('/app/config.ini', 0), ConfigCode::ParseError, '[CFG_2820] Failed to parse "/app/config.ini": not valid INI syntax.'];
+        yield 'YAML anchor' => [static fn(): LoaderException => LoaderException::yamlAnchor(3), ConfigCode::UnsupportedYamlFeature, '[CFG_2822] Unsupported YAML feature at line 3: YAML anchors (&name) are not supported. Use PHP format for advanced YAML features, or remove the unsupported syntax.'];
+        yield 'TOML array of tables' => [static fn(): LoaderException => LoaderException::tomlArrayOfTables(7), ConfigCode::UnsupportedTomlFeature, '[CFG_2823] Unsupported TOML feature at line 7: TOML arrays of tables ([[table]]) are not supported. Use PHP format for advanced TOML features, or remove the unsupported syntax.'];
+        yield 'cast to int' => [static fn(): ProcessorException => ProcessorException::castNotAnInteger(), ConfigCode::TypeCastFailed, "[CFG_2831] Type cast to 'int' failed: not a decimal integer within the 64-bit range."];
+        yield 'cast of an unreadable file' => [static fn(): ProcessorException => ProcessorException::castFileUnreadable(), ConfigCode::TypeCastFailed, "[CFG_2831] Type cast to 'file' failed: the file is not readable."];
+        yield 'ciphertext rejected' => [static fn(): ProcessorException => ProcessorException::ciphertextRejected(), ConfigCode::DecryptionFailed, '[CFG_2841] Configuration value decryption failed: invalid key, corrupted data, or tampered ciphertext.'];
+        yield 'encryption refused' => [static fn(): ProcessorException => ProcessorException::encryptionRefused(), ConfigCode::EncryptionFailed, '[CFG_2842] Configuration value encryption failed: OpenSSL could not encrypt the value.'];
         yield 'invalid encryption key' => [static fn(): ProcessorException => ProcessorException::invalidEncryptionKey(), ConfigCode::InvalidEncryptionKey, '[CFG_2840] Encryption key must be 32 bytes (256 bits). Provide raw 32 bytes or 64 hex characters.'];
         yield 'decryption failed' => [static fn(): ProcessorException => ProcessorException::decryptionFailed('ciphertext too short'), ConfigCode::DecryptionFailed, '[CFG_2841] Configuration value decryption failed: ciphertext too short.'];
         yield 'encryption failed' => [static fn(): ProcessorException => ProcessorException::encryptionFailed('OpenSSL could not encrypt the value'), ConfigCode::EncryptionFailed, '[CFG_2842] Configuration value encryption failed: OpenSSL could not encrypt the value.'];
@@ -48,7 +59,8 @@ final class ExceptionTest extends TestCase
      * @param \Closure(): ConfigurationException $build
      */
     #[DataProvider('exceptions')]
-    public function testEveryFactoryCarriesItsCodeAndMessage(\Closure $build, ConfigCode $code, string $message): void
+    #[Test]
+    public function everyFactoryCarriesItsCodeAndMessage(\Closure $build, ConfigCode $code, string $message): void
     {
         $exception = $build();
 
@@ -58,7 +70,8 @@ final class ExceptionTest extends TestCase
         self::assertInstanceOf(Configuration::class, $exception);
     }
 
-    public function testEveryCodeHasAFactory(): void
+    #[Test]
+    public function everyCodeHasAFactory(): void
     {
         $covered = array_map(static fn(array $case): ConfigCode => $case[1], iterator_to_array(self::exceptions(), false));
 
@@ -68,14 +81,16 @@ final class ExceptionTest extends TestCase
         )));
     }
 
-    public function testCodesComeFromTheRegisteredBlock(): void
+    #[Test]
+    public function codesComeFromTheRegisteredBlock(): void
     {
         self::assertSame('CFG', ConfigCode::prefix());
         self::assertSame(2800, ConfigCode::block()->first);
         self::assertSame(2899, ConfigCode::block()->last);
     }
 
-    public function testParseFailuresKeepTheirReason(): void
+    #[Test]
+    public function parseFailuresKeepTheirReason(): void
     {
         $inner = LoaderException::invalidSyntax('bad indentation on line 4');
         $outer = LoaderException::parseError('/app/config.yaml', $inner->reason, $inner);
@@ -86,7 +101,57 @@ final class ExceptionTest extends TestCase
         self::assertSame('', LoaderException::fileNotFound('/app/config.php')->reason);
     }
 
-    public function testValidationExceptionListsEveryViolation(): void
+    #[Test]
+    public function aSyntaxErrorCarriesTheFileTheLineAndTheKey(): void
+    {
+        $rule = LoaderException::duplicateKey('database.host');
+        $onLine = LoaderException::atLine($rule, 7);
+        $outer = LoaderException::unparseable('/app/config.toml', $onLine);
+
+        self::assertSame(['', 0, 'database.host'], [$rule->path, $rule->lineNumber, $rule->key]);
+        self::assertSame(['duplicate key "database.host" on line 7', 7, 'database.host', $rule], [$onLine->reason, $onLine->lineNumber, $onLine->key, $onLine->getPrevious()]);
+        self::assertSame(['/app/config.toml', 7, 'database.host', $onLine], [$outer->path, $outer->lineNumber, $outer->key, $outer->getPrevious()]);
+        self::assertSame(['/app/config.yaml', 0, null], [LoaderException::fileNotFound('/app/config.yaml')->path, LoaderException::fileNotFound('/app/config.yaml')->lineNumber, LoaderException::fileNotFound('/app/config.yaml')->key]);
+        self::assertSame(3, LoaderException::yamlAlias(3)->lineNumber);
+        self::assertSame(12, LoaderException::unterminatedFlowCollection(12)->lineNumber);
+        self::assertSame('bad indentation', LoaderException::badIndentation(null)->reason);
+        self::assertSame(['bad indentation at the key "db"', 'db'], [LoaderException::badIndentation('db')->reason, LoaderException::badIndentation('db')->key]);
+    }
+
+    #[Test]
+    public function whatAHandlerReadsIsTypedData(): void
+    {
+        $mismatch = AccessException::typeMismatch('app.port', 'int', 'array');
+        $conflict = MergeException::conflict('database.options', 'string', 'array');
+        $json = new \JsonException('Syntax error');
+
+        self::assertSame(['app.port', 'int', 'array'], [$mismatch->path, $mismatch->expected, $mismatch->actual]);
+        self::assertSame(['database.options', 'string', 'array'], [$conflict->path, $conflict->baseType, $conflict->sourceType]);
+        self::assertSame('DB_HOST', ProcessorException::undefinedVariable('DB_HOST')->variable);
+        self::assertSame(
+            ['int', 'float', 'bool', 'json', 'base64', 'file'],
+            [ProcessorException::castNotAnInteger()->type, ProcessorException::castNotAFloat()->type, ProcessorException::castNotABoolean()->type, ProcessorException::castNotJson($json)->type, ProcessorException::castNotBase64()->type, ProcessorException::castFileUnreadable()->type],
+        );
+        self::assertSame($json, ProcessorException::castNotJson($json)->getPrevious());
+        self::assertSame($json, LoaderException::jsonUnparseable('/app/config.json', $json)->getPrevious());
+    }
+
+    #[Test]
+    public function aFiveZeroCallerCanStillBuildTheThreeExceptionsWithNew(): void
+    {
+        /** @psalm-suppress DeprecatedMethod the deprecated constructors are the subject of the test (ADR-013) */
+        $built = [
+            new AccessException(ConfigCode::TypeMismatch, 'x'),
+            new MergeException(ConfigCode::MergeConflict, 'x'),
+            new ProcessorException(ConfigCode::TypeCastFailed, 'x'),
+        ];
+
+        self::assertSame([2800, 2860, 2831], array_map(static fn(\Throwable $error): int => $error->getCode(), $built));
+        self::assertNull($built[0]->path);
+    }
+
+    #[Test]
+    public function validationExceptionListsEveryViolation(): void
     {
         $violations = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
         $exception = ValidationException::schemaViolations($violations);
@@ -97,7 +162,8 @@ final class ExceptionTest extends TestCase
         self::assertSame(['Type constraint: app.port expected int, got string'], ValidationException::typeConstraint('app.port', 'int', 'string')->violations);
     }
 
-    public function testIdentifiersAreQuotedWithControlCharactersNeutralised(): void
+    #[Test]
+    public function identifiersAreQuotedWithControlCharactersNeutralised(): void
     {
         $message = AccessException::typeMismatch("app\nport", 'int', 'array')->getMessage();
 

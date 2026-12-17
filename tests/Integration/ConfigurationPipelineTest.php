@@ -9,6 +9,7 @@ use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Configurator\Contract\Loader;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigurationPipelineTest extends TestCase
@@ -22,7 +23,8 @@ final class ConfigurationPipelineTest extends TestCase
 
     // ── Multi-Format Loading ─────────────────────────────────────────────
 
-    public function testLoadsPhpJsonYamlAndMerges(): void
+    #[Test]
+    public function loadsPhpJsonYamlAndMerges(): void
     {
         $config = new Configuration();
         $config->load($this->fixturesPath . '/app.php');
@@ -47,7 +49,8 @@ final class ConfigurationPipelineTest extends TestCase
 
     // ── Environment Cascade ──────────────────────────────────────────────
 
-    public function testEnvironmentCascadeOverrides(): void
+    #[Test]
+    public function environmentCascadeOverrides(): void
     {
         $config = ConfigurationBuilder::create()
             ->withDirectory($this->fixturesPath)
@@ -66,7 +69,8 @@ final class ConfigurationPipelineTest extends TestCase
 
     // ── Schema Validation Pipeline ───────────────────────────────────────
 
-    public function testSchemaValidationAtSealTime(): void
+    #[Test]
+    public function schemaValidationAtSealTime(): void
     {
         $validator = new SchemaValidator([
             'app.name' => 'string',
@@ -84,7 +88,8 @@ final class ConfigurationPipelineTest extends TestCase
 
     // ── Immutability After Seal ──────────────────────────────────────────
 
-    public function testSealedConfigIsReadOnly(): void
+    #[Test]
+    public function sealedConfigIsReadOnly(): void
     {
         $config = ConfigurationBuilder::create()
             ->withFile($this->fixturesPath . '/app.php')
@@ -100,7 +105,8 @@ final class ConfigurationPipelineTest extends TestCase
 
     // ── Custom Loader Registration ───────────────────────────────────────
 
-    public function testCustomLoaderForNewFormat(): void
+    #[Test]
+    public function customLoaderForNewFormat(): void
     {
         $iniLoader = new class implements Loader {
             public function load(string $path): array
@@ -134,7 +140,8 @@ final class ConfigurationPipelineTest extends TestCase
 
     // ── Programmatic Overrides ───────────────────────────────────────────
 
-    public function testProgrammaticOverridesApplyLast(): void
+    #[Test]
+    public function programmaticOverridesApplyLast(): void
     {
         $config = ConfigurationBuilder::create()
             ->withFile($this->fixturesPath . '/app.php')
@@ -151,7 +158,8 @@ final class ConfigurationPipelineTest extends TestCase
 
     // ── Deep Nesting ─────────────────────────────────────────────────────
 
-    public function testDeepDotNotationAccess(): void
+    #[Test]
+    public function deepDotNotationAccess(): void
     {
         $config = new Configuration();
         $config->merge([
@@ -173,7 +181,8 @@ final class ConfigurationPipelineTest extends TestCase
 
     // ── Property Hooks After Full Pipeline ───────────────────────────────
 
-    public function testPropertyHooksAfterMultiFilePipeline(): void
+    #[Test]
+    public function propertyHooksAfterMultiFilePipeline(): void
     {
         $config = new Configuration();
         $config->load($this->fixturesPath . '/app.php');

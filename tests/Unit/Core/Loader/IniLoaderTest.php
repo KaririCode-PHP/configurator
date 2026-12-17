@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\IniLoader;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class IniLoaderTest extends TestCase
@@ -28,7 +29,8 @@ final class IniLoaderTest extends TestCase
 
     // ── Extension Support ────────────────────────────────────────────────
 
-    public function testSupportsIniExtension(): void
+    #[Test]
+    public function supportsIniExtension(): void
     {
         self::assertTrue($this->loader->supports('ini'));
         self::assertFalse($this->loader->supports('toml'));
@@ -37,7 +39,8 @@ final class IniLoaderTest extends TestCase
 
     // ── Sections and Typed Scanning ──────────────────────────────────────
 
-    public function testSectionsBecomeNestedArrays(): void
+    #[Test]
+    public function sectionsBecomeNestedArrays(): void
     {
         $result = $this->load("[database]\nhost = localhost\nport = 5432\n");
 
@@ -45,7 +48,8 @@ final class IniLoaderTest extends TestCase
         self::assertSame(5432, self::at($result, 'database', 'port'));
     }
 
-    public function testTypedScanningCastsScalars(): void
+    #[Test]
+    public function typedScanningCastsScalars(): void
     {
         $result = $this->load(
             "[app]\ndebug = true\nworkers = 4\nratio = 1.5\nname = kariri\n",
@@ -57,7 +61,8 @@ final class IniLoaderTest extends TestCase
         self::assertSame('kariri', self::at($result, 'app', 'name'));
     }
 
-    public function testBooleanKeywordsAreTyped(): void
+    #[Test]
+    public function booleanKeywordsAreTyped(): void
     {
         $result = $this->load("[flags]\na = yes\nb = no\nc = on\nd = off\n");
 
@@ -69,7 +74,8 @@ final class IniLoaderTest extends TestCase
 
     // ── Dotted-Key Expansion ─────────────────────────────────────────────
 
-    public function testTopLevelDottedKeysExpand(): void
+    #[Test]
+    public function topLevelDottedKeysExpand(): void
     {
         $result = $this->load("database.host = localhost\ndatabase.port = 5432\n");
 
@@ -77,7 +83,8 @@ final class IniLoaderTest extends TestCase
         self::assertSame(5432, self::at($result, 'database', 'port'));
     }
 
-    public function testDottedKeysInsideSectionExpand(): void
+    #[Test]
+    public function dottedKeysInsideSectionExpand(): void
     {
         $result = $this->load("[cache]\nredis.host = 127.0.0.1\nredis.db = 2\n");
 
@@ -85,7 +92,8 @@ final class IniLoaderTest extends TestCase
         self::assertSame(2, self::at($result, 'cache', 'redis', 'db'));
     }
 
-    public function testOverlappingDottedKeysMergeNotOverwrite(): void
+    #[Test]
+    public function overlappingDottedKeysMergeNotOverwrite(): void
     {
         $result = $this->load("service.host = web1\nservice.port = 80\nservice.tls = true\n");
 
@@ -94,7 +102,8 @@ final class IniLoaderTest extends TestCase
         self::assertTrue(self::at($result, 'service', 'tls'));
     }
 
-    public function testDeeplyNestedDottedKey(): void
+    #[Test]
+    public function deeplyNestedDottedKey(): void
     {
         $result = $this->load("a.b.c.d = deep\n");
 
@@ -103,14 +112,16 @@ final class IniLoaderTest extends TestCase
 
     // ── Errors ───────────────────────────────────────────────────────────
 
-    public function testThrowsForNonExistentFile(): void
+    #[Test]
+    public function throwsForNonExistentFile(): void
     {
         $this->expectException(LoaderException::class);
 
         $this->loader->load($this->fixtureDir . '/missing.ini');
     }
 
-    public function testThrowsForMalformedIni(): void
+    #[Test]
+    public function throwsForMalformedIni(): void
     {
         $this->expectException(LoaderException::class);
 
@@ -118,7 +129,8 @@ final class IniLoaderTest extends TestCase
         $this->load("[unterminated\nkey = value\n");
     }
 
-    public function testADirectoryIsNotAConfigurationFile(): void
+    #[Test]
+    public function aDirectoryIsNotAConfigurationFile(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2811);
@@ -126,19 +138,23 @@ final class IniLoaderTest extends TestCase
         $this->loader->load($this->fixtureDir);
     }
 
-    public function testNumericKeysStayKeys(): void
+    #[Test]
+    public function numericKeysStayKeys(): void
     {
         self::assertSame([1 => 'one', 'list' => ['a' => 'x']], $this->load("1 = one\n[list]\na = x\n"));
     }
 
-    public function testAParseErrorCarriesThePhpWarning(): void
+    #[Test]
+    public function aParseErrorCarriesTheLineOfThePhpWarningButNotItsText(): void
     {
         try {
             $this->load("[broken\nkey = value\n");
             self::fail('the section header is not closed');
         } catch (LoaderException $exception) {
             self::assertSame(2820, $exception->getCode());
-            self::assertStringContainsString('syntax error', $exception->reason);
+            self::assertGreaterThan(0, $exception->lineNumber);
+            self::assertSame("not valid INI syntax on line {$exception->lineNumber}", $exception->reason);
+            self::assertStringNotContainsString('syntax error', $exception->getMessage(), 'PHP\'s warning can quote the file (E-047)');
         }
     }
 

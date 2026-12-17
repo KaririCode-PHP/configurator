@@ -107,7 +107,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         $raw = base64_decode($encoded, true);
 
         if ($raw === false) {
-            throw ProcessorException::decryptionFailed('invalid base64 encoding');
+            throw ProcessorException::ciphertextNotBase64();
         }
 
         // Minimum = nonce + tag. GCM ciphertext length equals plaintext
@@ -116,7 +116,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         $minLength = self::NONCE_LENGTH + self::TAG_LENGTH;
 
         if (strlen($raw) < $minLength) {
-            throw ProcessorException::decryptionFailed('ciphertext too short');
+            throw ProcessorException::ciphertextTooShort();
         }
 
         $nonce = substr(string: $raw, offset: 0, length: self::NONCE_LENGTH);
@@ -133,9 +133,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         );
 
         if ($plaintext === false) {
-            throw ProcessorException::decryptionFailed(
-                'decryption failed — invalid key, corrupted data, or tampered ciphertext',
-            );
+            throw ProcessorException::ciphertextRejected();
         }
 
         return $plaintext;
@@ -171,7 +169,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         );
 
         if ($ciphertext === false) {
-            throw ProcessorException::encryptionFailed('OpenSSL could not encrypt the value');
+            throw ProcessorException::encryptionRefused();
         }
 
         $payload = $nonce . $ciphertext . $tag;

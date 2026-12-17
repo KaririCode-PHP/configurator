@@ -9,6 +9,7 @@ use KaririCode\Configurator\Event\ConfigReloaded;
 use KaririCode\Configurator\Event\ConfigReloadFailed;
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Integration\ReloadableConfiguration;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ReloadableConfigurationTest extends TestCase
@@ -37,7 +38,8 @@ final class ReloadableConfigurationTest extends TestCase
         rmdir($this->directory);
     }
 
-    public function testReadsServeTheBuiltConfiguration(): void
+    #[Test]
+    public function readsServeTheBuiltConfiguration(): void
     {
         $config = $this->reloadable(interval: 3600.0);
 
@@ -53,7 +55,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame(['app' => ['name' => 'first', 'port' => 8080, 'rate' => 1.5, 'debug' => true, 'tags' => ['a']]], $config->all());
     }
 
-    public function testDefaultsPassThroughTheTypedReads(): void
+    #[Test]
+    public function defaultsPassThroughTheTypedReads(): void
     {
         $config = $this->reloadable(interval: 3600.0);
 
@@ -64,7 +67,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame(['d'], $config->getArray('x', ['d']));
     }
 
-    public function testAChangedFileReloadsOnTheNextCheck(): void
+    #[Test]
+    public function aChangedFileReloadsOnTheNextCheck(): void
     {
         $config = $this->reloadable(interval: 0.0);
 
@@ -101,7 +105,8 @@ final class ReloadableConfigurationTest extends TestCase
      * @param \Closure(ReloadableConfiguration): mixed $read
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('reads')]
-    public function testEveryReadChecksForChanges(\Closure $read): void
+    #[Test]
+    public function everyReadChecksForChanges(\Closure $read): void
     {
         $config = $this->reloadable(interval: 0.0);
         $this->write($this->file, '{"app": {"name": "second", "port": 9090, "debug": false}}', time());
@@ -112,7 +117,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame('second', $config->getString('app.name'));
     }
 
-    public function testChecksWaitForTheInterval(): void
+    #[Test]
+    public function checksWaitForTheInterval(): void
     {
         $config = $this->reloadable(interval: 3600.0);
         $this->write($this->file, '{"app": {"name": "second"}}', time());
@@ -125,7 +131,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame('second', $config->getString('app.name'));
     }
 
-    public function testForceReloadIgnoresTheIntervalAndReportsEveryWatchedFile(): void
+    #[Test]
+    public function forceReloadIgnoresTheIntervalAndReportsEveryWatchedFile(): void
     {
         $config = $this->reloadable(interval: 3600.0);
         $this->write($this->file, '{"app": {"name": "second"}}', time());
@@ -136,7 +143,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame([$this->file], $this->dispatcher->of(ConfigReloaded::class)[0]->changedFiles);
     }
 
-    public function testAFileThatAppearsLaterCountsAsAChange(): void
+    #[Test]
+    public function aFileThatAppearsLaterCountsAsAChange(): void
     {
         $late = $this->directory . '/late.json';
         $builder = ConfigurationBuilder::create()->withFile($this->file);
@@ -150,7 +158,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame([$late], $this->dispatcher->of(ConfigReloaded::class)[0]->changedFiles);
     }
 
-    public function testABrokenFileKeepsTheLastGoodConfigurationForReads(): void
+    #[Test]
+    public function aBrokenFileKeepsTheLastGoodConfigurationForReads(): void
     {
         $config = $this->reloadable(interval: 0.0);
         $this->write($this->file, '{"app": ', time());
@@ -171,7 +180,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame('fixed', $config->getString('app.name'));
     }
 
-    public function testExplicitChecksRethrowAFailedRebuild(): void
+    #[Test]
+    public function explicitChecksRethrowAFailedRebuild(): void
     {
         $config = $this->reloadable(interval: 0.0);
         $this->write($this->file, '{"app": ', time());
@@ -188,7 +198,8 @@ final class ReloadableConfigurationTest extends TestCase
         $config->forceReload();
     }
 
-    public function testWithoutADispatcherAReloadStillHappens(): void
+    #[Test]
+    public function withoutADispatcherAReloadStillHappens(): void
     {
         $builder = ConfigurationBuilder::create()->withFile($this->file);
         $config = new ReloadableConfiguration([$this->file], $builder, 0.0);
@@ -198,7 +209,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame('second', $config->getString('app.name'));
     }
 
-    public function testTypedReadsWithoutADefaultUseTheContractDefaults(): void
+    #[Test]
+    public function typedReadsWithoutADefaultUseTheContractDefaults(): void
     {
         $config = $this->reloadable(interval: 3600.0);
 
@@ -207,7 +219,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertFalse($config->getBool('missing'));
     }
 
-    public function testAMissingWatchedFileDoesNotHideALaterChange(): void
+    #[Test]
+    public function aMissingWatchedFileDoesNotHideALaterChange(): void
     {
         $other = $this->directory . '/other.json';
         $this->write($other, '{"other": 1}', time() - 100);
@@ -226,7 +239,8 @@ final class ReloadableConfigurationTest extends TestCase
         self::assertSame(2, $config->getInt('other'));
     }
 
-    public function testAFailedRebuildWithoutADispatcherRethrowsTheBuilderFailure(): void
+    #[Test]
+    public function aFailedRebuildWithoutADispatcherRethrowsTheBuilderFailure(): void
     {
         $builder = ConfigurationBuilder::create()->withFile($this->file);
         $config = new ReloadableConfiguration([$this->file], $builder, 0.0);

@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\PhpLoader;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class PhpLoaderTest extends TestCase
@@ -19,7 +20,8 @@ final class PhpLoaderTest extends TestCase
         $this->fixturesPath = dirname(__DIR__, 3) . '/Fixture/Config';
     }
 
-    public function testLoadsValidPhpConfig(): void
+    #[Test]
+    public function loadsValidPhpConfig(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/app.php');
 
@@ -28,7 +30,8 @@ final class PhpLoaderTest extends TestCase
         self::assertSame('TestApp', self::at($data, 'app', 'name'));
     }
 
-    public function testThrowsForNonExistentFile(): void
+    #[Test]
+    public function throwsForNonExistentFile(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2811);
@@ -36,7 +39,8 @@ final class PhpLoaderTest extends TestCase
         $this->loader->load('/nonexistent/path/config.php');
     }
 
-    public function testThrowsForNonArrayReturn(): void
+    #[Test]
+    public function throwsForNonArrayReturn(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2821);
@@ -44,14 +48,16 @@ final class PhpLoaderTest extends TestCase
         $this->loader->load(dirname(__DIR__, 3) . '/Fixture/Invalid/invalid_return.php');
     }
 
-    public function testSupportsPhpExtension(): void
+    #[Test]
+    public function supportsPhpExtension(): void
     {
         self::assertTrue($this->loader->supports('php'));
         self::assertFalse($this->loader->supports('json'));
         self::assertFalse($this->loader->supports('yaml'));
     }
 
-    public function testIsolatedScopeCannotAccessThis(): void
+    #[Test]
+    public function isolatedScopeCannotAccessThis(): void
     {
         // The PhpLoader uses a static closure, so $this is not accessible
         // inside the included file. This test confirms isolation.

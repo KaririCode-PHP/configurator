@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Configurator\Tests\Unit\Core\MergeStrategy;
 
 use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class RecursiveMergeTest extends TestCase
@@ -16,7 +17,8 @@ final class RecursiveMergeTest extends TestCase
         $this->strategy = new RecursiveMerge();
     }
 
-    public function testMergesTopLevelKeys(): void
+    #[Test]
+    public function mergesTopLevelKeys(): void
     {
         $result = $this->strategy->merge(
             ['a' => 1, 'b' => 2],
@@ -26,7 +28,8 @@ final class RecursiveMergeTest extends TestCase
         self::assertSame(['a' => 1, 'b' => 3, 'c' => 4], $result);
     }
 
-    public function testDeepMergesNestedArrays(): void
+    #[Test]
+    public function deepMergesNestedArrays(): void
     {
         $result = $this->strategy->merge(
             ['db' => ['host' => 'localhost', 'port' => 5432]],
@@ -37,7 +40,8 @@ final class RecursiveMergeTest extends TestCase
         self::assertSame(5432, self::at($result, 'db', 'port'));
     }
 
-    public function testReplacesSequentialArrays(): void
+    #[Test]
+    public function replacesSequentialArrays(): void
     {
         $result = $this->strategy->merge(
             ['middleware' => ['auth', 'cors']],
@@ -47,7 +51,8 @@ final class RecursiveMergeTest extends TestCase
         self::assertSame(['auth', 'cors', 'rate-limiter'], $result['middleware']);
     }
 
-    public function testScalarOverwritesArray(): void
+    #[Test]
+    public function scalarOverwritesArray(): void
     {
         $result = $this->strategy->merge(
             ['key' => ['nested' => 'value']],
@@ -57,7 +62,8 @@ final class RecursiveMergeTest extends TestCase
         self::assertSame('scalar', $result['key']);
     }
 
-    public function testArrayOverwritesScalar(): void
+    #[Test]
+    public function arrayOverwritesScalar(): void
     {
         $result = $this->strategy->merge(
             ['key' => 'scalar'],
@@ -67,7 +73,8 @@ final class RecursiveMergeTest extends TestCase
         self::assertSame(['nested' => 'value'], $result['key']);
     }
 
-    public function testAnEmptyArrayReplacesANestedMap(): void
+    #[Test]
+    public function anEmptyArrayReplacesANestedMap(): void
     {
         $result = $this->strategy->merge(
             ['cache' => ['driver' => 'redis', 'ttl' => 60]],
@@ -77,19 +84,22 @@ final class RecursiveMergeTest extends TestCase
         self::assertSame(['cache' => []], $result);
     }
 
-    public function testEmptyBaseReturnSource(): void
+    #[Test]
+    public function emptyBaseReturnSource(): void
     {
         $result = $this->strategy->merge([], ['key' => 'value']);
         self::assertSame(['key' => 'value'], $result);
     }
 
-    public function testEmptySourceReturnBase(): void
+    #[Test]
+    public function emptySourceReturnBase(): void
     {
         $result = $this->strategy->merge(['key' => 'value'], []);
         self::assertSame(['key' => 'value'], $result);
     }
 
-    public function testThreeLevelsDeep(): void
+    #[Test]
+    public function threeLevelsDeep(): void
     {
         $result = $this->strategy->merge(
             ['a' => ['b' => ['c' => 1, 'd' => 2]]],

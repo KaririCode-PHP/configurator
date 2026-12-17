@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Configuration from YAML, TOML, INI, JSON and PHP files, with interpolation, typed casts, schema checks and hot reload.
 
@@ -286,7 +287,7 @@ Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/s
 
 ## Errors
 
-Every exception implements `KaririCode\Configurator\Exception\ConfigurationException`, so one `catch` covers the package, extends the kariricode/exception base of the Configuration family, and carries a code from block 2800–2899 (ADR-011). Messages name files, keys, lines and types, never configuration values.
+Every exception implements `KaririCode\Configurator\Exception\ConfigurationException`, so one `catch` covers the package, extends the kariricode/exception base of the Configuration family, and carries a code from block 2800–2899 (ADR-011). Messages name files, keys, lines and types, never configuration values. Each named constructor states one rule and takes no text from its caller; what a handler reads is typed data, such as `LoaderException::$reason`, `$path`, `$lineNumber` and `$key` or `ProcessorException::$type` (ADR-013).
 
 | Code | Named constructor | Raised by |
 |---|---|---|
@@ -296,29 +297,29 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 | `CFG_2811` | `LoaderException::fileNotFound()` | all loaders |
 | `CFG_2812` | `LoaderException::fileUnreadable()` | all loaders |
 | `CFG_2813` | `LoaderException::pathTraversal()` | *custom* loaders that confine paths |
-| `CFG_2820` | `LoaderException::parseError()` | JSON, YAML, TOML and INI loaders |
+| `CFG_2820` | `LoaderException::unparseable()`, `jsonUnparseable()`, `iniUnparseable()`, with the rule of each syntax error (`unterminatedArray()`, `badIndentation()`…) | JSON, YAML, TOML and INI loaders |
 | `CFG_2821` | `LoaderException::invalidReturnType()` | PHP and JSON loaders |
-| `CFG_2822` | `LoaderException::unsupportedYamlFeature()` | YamlLoader |
-| `CFG_2823` | `LoaderException::unsupportedTomlFeature()` | TomlLoader |
+| `CFG_2822` | `LoaderException::yamlAnchor()`, `yamlMergeKey()`, `yamlAlias()`, `yamlTypeTag()`, `yamlTabIndentation()`, `yamlMultiLineQuotedScalar()` | YamlLoader |
+| `CFG_2823` | `LoaderException::tomlArrayOfTables()`, `tomlMultiLineString()`, `tomlDateTime()` | TomlLoader |
 | `CFG_2830` | `ProcessorException::undefinedVariable()` | EnvironmentProcessor, strict mode |
-| `CFG_2831` | `ProcessorException::typeCastFailed()` | TypeCastProcessor |
+| `CFG_2831` | `ProcessorException::castNotAnInteger()`, `castNotAFloat()`, `castNotABoolean()`, `castNotJson()`, `castNotBase64()`, `castFileUnreadable()` | TypeCastProcessor |
 | `CFG_2840` | `ProcessorException::invalidEncryptionKey()` | EncryptedValueProcessor |
-| `CFG_2841` | `ProcessorException::decryptionFailed()` | EncryptedValueProcessor |
-| `CFG_2842` | `ProcessorException::encryptionFailed()` | `EncryptedValueProcessor::encrypt()` |
+| `CFG_2841` | `ProcessorException::ciphertextNotBase64()`, `ciphertextTooShort()`, `ciphertextRejected()` | EncryptedValueProcessor |
+| `CFG_2842` | `ProcessorException::encryptionRefused()` | `EncryptedValueProcessor::encrypt()` |
 | `CFG_2850` | `ValidationException::schemaViolations()` | SchemaValidator, CompositeValidator |
 | `CFG_2851` | `ValidationException::requiredMissing()` | *custom* validators |
 | `CFG_2852` | `ValidationException::typeConstraint()` | *custom* validators |
 | `CFG_2860` | `MergeException::conflict()` | *custom* merge strategies |
 
-*Custom* rows are never raised by built-in components; they are the vocabulary for your own `Loader`, `ConfigValidator` and `MergeStrategy`.
+*Custom* rows are never raised by built-in components; they are the vocabulary for your own `Loader`, `ConfigValidator` and `MergeStrategy`. `invalidSyntax()`, `parseError()`, `unsupportedYamlFeature()`, `unsupportedTomlFeature()`, `typeCastFailed()`, `decryptionFailed()` and `encryptionFailed()` take a text and are deprecated until 6.0.0.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | CFG 2800–2899 |
@@ -328,22 +329,24 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 39 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 39 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-The quality gates of KaririCode Specification 4.6.0 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
+The quality gates of KaririCode Specification 4.8.1 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ```bash
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan
+composer perf-cachegrind  # the instructions of the read lane, where Valgrind is installed (ADR-013)
 ```
 
 ## Documentation
 
 - [SPEC-CONFIGURATOR: KaririCode\Configurator 4.2](docs/spec/SPEC-CONFIGURATOR.md)
-- [Architecture decision records](docs/adr) (12)
+- [Architecture decision records](docs/adr) (13)
+- [QD-V480-COMPLIANCE: kariricode/configurator](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/configurator](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/configurator 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [Deep Review — KaririCode Configurator V4.2](docs/DEEP-REVIEW-V4.2.md)

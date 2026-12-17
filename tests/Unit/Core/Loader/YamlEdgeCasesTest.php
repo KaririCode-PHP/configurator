@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -38,7 +39,8 @@ final class YamlEdgeCasesTest extends TestCase
 
     // ── Unsupported Feature Detection ────────────────────────────────────
 
-    public function testDetectsAnchor(): void
+    #[Test]
+    public function detectsAnchor(): void
     {
         $this->writeFixture('anchor.yaml', <<<'YAML'
             defaults: &defaults
@@ -51,7 +53,8 @@ final class YamlEdgeCasesTest extends TestCase
         $this->loader->load($this->fixtureDir . '/anchor.yaml');
     }
 
-    public function testDetectsAlias(): void
+    #[Test]
+    public function detectsAlias(): void
     {
         $this->writeFixture('alias.yaml', <<<'YAML'
             production:
@@ -64,7 +67,8 @@ final class YamlEdgeCasesTest extends TestCase
         $this->loader->load($this->fixtureDir . '/alias.yaml');
     }
 
-    public function testDetectsMergeKey(): void
+    #[Test]
+    public function detectsMergeKey(): void
     {
         $this->writeFixture('merge.yaml', <<<'YAML'
             base:
@@ -80,7 +84,8 @@ final class YamlEdgeCasesTest extends TestCase
         $this->loader->load($this->fixtureDir . '/merge.yaml');
     }
 
-    public function testDetectsTypeTag(): void
+    #[Test]
+    public function detectsTypeTag(): void
     {
         $this->writeFixture('tag.yaml', <<<'YAML'
             port: !!int "8080"
@@ -92,7 +97,8 @@ final class YamlEdgeCasesTest extends TestCase
         $this->loader->load($this->fixtureDir . '/tag.yaml');
     }
 
-    public function testDetectsTabIndentation(): void
+    #[Test]
+    public function detectsTabIndentation(): void
     {
         $this->writeFixture('tabs.yaml', "database:\n\thost: localhost\n");
 
@@ -104,31 +110,36 @@ final class YamlEdgeCasesTest extends TestCase
 
     // ── Valid Edge Cases ─────────────────────────────────────────────────
 
-    public function testEmptyFileReturnsEmptyArray(): void
+    #[Test]
+    public function emptyFileReturnsEmptyArray(): void
     {
         $this->writeFixture('empty.yaml', '');
         self::assertSame([], $this->loader->load($this->fixtureDir . '/empty.yaml'));
     }
 
-    public function testCommentOnlyFileReturnsEmptyArray(): void
+    #[Test]
+    public function commentOnlyFileReturnsEmptyArray(): void
     {
         $this->writeFixture('comments.yaml', "# This is a comment\n# Another comment\n");
         self::assertSame([], $this->loader->load($this->fixtureDir . '/comments.yaml'));
     }
 
-    public function testDocumentMarkersAreSkipped(): void
+    #[Test]
+    public function documentMarkersAreSkipped(): void
     {
         $this->writeFixture('markers.yaml', "---\nkey: value\n...\n");
         self::assertSame(['key' => 'value'], $this->loader->load($this->fixtureDir . '/markers.yaml'));
     }
 
-    public function testUtf8BomIsStripped(): void
+    #[Test]
+    public function utf8BomIsStripped(): void
     {
         $this->writeFixture('bom.yaml', "\xEF\xBB\xBFkey: value\n");
         self::assertSame(['key' => 'value'], $this->loader->load($this->fixtureDir . '/bom.yaml'));
     }
 
-    public function testDeepNesting(): void
+    #[Test]
+    public function deepNesting(): void
     {
         $yaml = <<<'YAML'
             level1:
@@ -144,7 +155,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame('deep', self::at($result, 'level1', 'level2', 'level3', 'level4', 'value'));
     }
 
-    public function testMixedScalarTypes(): void
+    #[Test]
+    public function mixedScalarTypes(): void
     {
         $yaml = <<<'YAML'
             string: hello
@@ -170,7 +182,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame(255, $result['hex']);
     }
 
-    public function testQuotedStringsPreservedAsStrings(): void
+    #[Test]
+    public function quotedStringsPreservedAsStrings(): void
     {
         $yaml = <<<'YAML'
             quoted_true: "true"
@@ -188,7 +201,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame('hello world', $result['single_quoted']);
     }
 
-    public function testFlowSequence(): void
+    #[Test]
+    public function flowSequence(): void
     {
         $yaml = "items: [a, b, c, 1, true]\n";
         $this->writeFixture('flow_seq.yaml', $yaml);
@@ -197,7 +211,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame(['a', 'b', 'c', 1, true], $result['items']);
     }
 
-    public function testFlowMapping(): void
+    #[Test]
+    public function flowMapping(): void
     {
         $yaml = "config: {host: localhost, port: 3306}\n";
         $this->writeFixture('flow_map.yaml', $yaml);
@@ -206,7 +221,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame(['host' => 'localhost', 'port' => 3306], $result['config']);
     }
 
-    public function testBlockSequence(): void
+    #[Test]
+    public function blockSequence(): void
     {
         $yaml = <<<'YAML'
             middleware:
@@ -221,7 +237,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame(['auth', 'cors', 'logging'], $result['middleware']);
     }
 
-    public function testLiteralBlockScalar(): void
+    #[Test]
+    public function literalBlockScalar(): void
     {
         $yaml = "description: |\n  Line one\n  Line two\n  Line three\n";
         $this->writeFixture('literal.yaml', $yaml);
@@ -231,7 +248,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame("Line one\nLine two\nLine three\n", $result['description']);
     }
 
-    public function testFoldedBlockScalar(): void
+    #[Test]
+    public function foldedBlockScalar(): void
     {
         $yaml = "description: >\n  This is a long\n  description that\n  wraps.\n";
         $this->writeFixture('folded.yaml', $yaml);
@@ -240,7 +258,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame("This is a long description that wraps.\n", $result['description']);
     }
 
-    public function testInlineCommentStripping(): void
+    #[Test]
+    public function inlineCommentStripping(): void
     {
         $yaml = "key: value # this is a comment\nother: 42 # another\n";
         $this->writeFixture('inline_comments.yaml', $yaml);
@@ -250,7 +269,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame(42, $result['other']);
     }
 
-    public function testQuotedStringWithHash(): void
+    #[Test]
+    public function quotedStringWithHash(): void
     {
         $yaml = "color: \"#ff0000\"\n";
         $this->writeFixture('hash_in_string.yaml', $yaml);
@@ -259,7 +279,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame('#ff0000', $result['color']);
     }
 
-    public function testColonInQuotedValue(): void
+    #[Test]
+    public function colonInQuotedValue(): void
     {
         $yaml = "url: \"https://example.com:8080\"\n";
         $this->writeFixture('colon_quoted.yaml', $yaml);
@@ -268,7 +289,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame('https://example.com:8080', $result['url']);
     }
 
-    public function testNestedSequenceOfMappings(): void
+    #[Test]
+    public function nestedSequenceOfMappings(): void
     {
         $yaml = <<<'YAML'
             servers:
@@ -288,7 +310,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame(443, self::at($result, 'servers', 1, 'port'));
     }
 
-    public function testSpecialFloatValues(): void
+    #[Test]
+    public function specialFloatValues(): void
     {
         $yaml = <<<'YAML'
             pos_inf: .inf
@@ -304,7 +327,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertNan($result['not_a_number']);
     }
 
-    public function testBinaryAndOctalIntegers(): void
+    #[Test]
+    public function binaryAndOctalIntegers(): void
     {
         // Regression: intval(.., 0) does not recognize 0b/0o prefixes and
         // silently returns 0. These must convert to their real values.
@@ -327,7 +351,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame(755, $result['leading_zero']);
     }
 
-    public function testEmptyFlowCollections(): void
+    #[Test]
+    public function emptyFlowCollections(): void
     {
         $yaml = "empty_list: []\nempty_map: {}\n";
         $this->writeFixture('empty_flow.yaml', $yaml);
@@ -337,7 +362,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame([], $result['empty_map']);
     }
 
-    public function testNestedFlowCollections(): void
+    #[Test]
+    public function nestedFlowCollections(): void
     {
         $yaml = "matrix: [[1, 2], [3, 4]]\n";
         $this->writeFixture('nested_flow.yaml', $yaml);
@@ -346,7 +372,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame([[1, 2], [3, 4]], $result['matrix']);
     }
 
-    public function testAsteriskInQuotedStringDoesNotTriggerAliasDetection(): void
+    #[Test]
+    public function asteriskInQuotedStringDoesNotTriggerAliasDetection(): void
     {
         $yaml = "pattern: \"*.log\"\n";
         $this->writeFixture('glob_pattern.yaml', $yaml);
@@ -355,7 +382,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame('*.log', $result['pattern']);
     }
 
-    public function testEnvVarPlaceholderSurvivesParsing(): void
+    #[Test]
+    public function envVarPlaceholderSurvivesParsing(): void
     {
         $yaml = <<<'YAML'
             database:
@@ -374,47 +402,54 @@ final class YamlEdgeCasesTest extends TestCase
 
     // ── Structure Regressions (V4.2 deep review) ─────────────────────────
 
-    public function testSequenceOfMappingsWithInlineFirstKey(): void
+    #[Test]
+    public function sequenceOfMappingsWithInlineFirstKey(): void
     {
         $result = $this->parseYaml("servers:\n  - host: a\n    port: 1\n  - host: b\n    port: 2\n");
 
         self::assertSame([['host' => 'a', 'port' => 1], ['host' => 'b', 'port' => 2]], $result['servers']);
     }
 
-    public function testSequenceAtParentKeyIndentation(): void
+    #[Test]
+    public function sequenceAtParentKeyIndentation(): void
     {
         $result = $this->parseYaml("middleware:\n- auth\n- cors\nnext: 1\n");
 
         self::assertSame(['middleware' => ['auth', 'cors'], 'next' => 1], $result);
     }
 
-    public function testNestedSequenceInsideMappingItem(): void
+    #[Test]
+    public function nestedSequenceInsideMappingItem(): void
     {
         $result = $this->parseYaml("jobs:\n  - name: build\n    steps:\n      - checkout\n      - test\n");
 
         self::assertSame([['name' => 'build', 'steps' => ['checkout', 'test']]], $result['jobs']);
     }
 
-    public function testSequenceOfSequencesOnDashLine(): void
+    #[Test]
+    public function sequenceOfSequencesOnDashLine(): void
     {
         $result = $this->parseYaml("m:\n  - - 1\n    - 2\n  - - 3\n");
 
         self::assertSame([[1, 2], [3]], $result['m']);
     }
 
-    public function testTopLevelSequence(): void
+    #[Test]
+    public function topLevelSequence(): void
     {
         self::assertSame(['a', ['b' => 1, 'c' => 2]], $this->parseYaml("- a\n- b: 1\n  c: 2\n"));
     }
 
-    public function testIndentedCommentIsNotAKey(): void
+    #[Test]
+    public function indentedCommentIsNotAKey(): void
     {
         self::assertSame(['a' => ['b' => 1]], $this->parseYaml("a:\n  # note: not a key\n  b: 1\n"));
     }
 
     // ── Block Scalar Regressions ─────────────────────────────────────────
 
-    public function testLiteralBlockKeepsBlankLinesAndHashContent(): void
+    #[Test]
+    public function literalBlockKeepsBlankLinesAndHashContent(): void
     {
         $result = $this->parseYaml("script: |\n  #!/bin/bash\n\n  echo hi\nnext: x\n");
 
@@ -422,7 +457,8 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame('x', $result['next']);
     }
 
-    public function testStripChompingIndicators(): void
+    #[Test]
+    public function stripChompingIndicators(): void
     {
         $result = $this->parseYaml("a: |-\n  keep\n  this\nb: >-\n  one\n  two\n");
 
@@ -430,24 +466,28 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame('one two', $result['b']);
     }
 
-    public function testKeepChompingIndicator(): void
+    #[Test]
+    public function keepChompingIndicator(): void
     {
         self::assertSame("x\n\n", $this->parseYaml("a: |+\n  x\n\nb: 1\n")['a']);
     }
 
-    public function testExplicitIndentationIndicator(): void
+    #[Test]
+    public function explicitIndentationIndicator(): void
     {
         self::assertSame("  indented\nbase\n", $this->parseYaml("a: |2\n    indented\n  base\n")['a']);
     }
 
-    public function testFoldedBlockKeepsParagraphs(): void
+    #[Test]
+    public function foldedBlockKeepsParagraphs(): void
     {
         self::assertSame("p1 l1 p1 l2\np2\n", $this->parseYaml("a: >\n  p1 l1\n  p1 l2\n\n  p2\n")['a']);
     }
 
     // ── Scalar and Flow Regressions ──────────────────────────────────────
 
-    public function testEscapedBackslashBeforeClosingQuote(): void
+    #[Test]
+    public function escapedBackslashBeforeClosingQuote(): void
     {
         $result = $this->parseYaml("paths: [\"C:\\\\\", \"D:\\\\\"]\np: \"C:\\\\\" # win\n");
 
@@ -455,22 +495,26 @@ final class YamlEdgeCasesTest extends TestCase
         self::assertSame('C:\\', $result['p']);
     }
 
-    public function testDoubleQuotedUnicodeEscapes(): void
+    #[Test]
+    public function doubleQuotedUnicodeEscapes(): void
     {
         self::assertSame('café A 🔐', $this->parseYaml('a: "caf\\u00e9 \\x41 \\U0001F510"' . "\n")['a']);
     }
 
-    public function testApostropheInPlainScalarDoesNotHideComment(): void
+    #[Test]
+    public function apostropheInPlainScalarDoesNotHideComment(): void
     {
         self::assertSame("it's fine", $this->parseYaml("msg: it's fine # c\n")['msg']);
     }
 
-    public function testMultiLineFlowCollection(): void
+    #[Test]
+    public function multiLineFlowCollection(): void
     {
         self::assertSame([80, 443], $this->parseYaml("ports: [\n  80,\n  443, # https\n]\n")['ports']);
     }
 
-    public function testMultiLinePlainScalarIsFolded(): void
+    #[Test]
+    public function multiLinePlainScalarIsFolded(): void
     {
         $result = $this->parseYaml("desc: this is a long\n  description text\nnext: 1\n");
 
@@ -479,7 +523,8 @@ final class YamlEdgeCasesTest extends TestCase
 
     // ── Failing Loudly ───────────────────────────────────────────────────
 
-    public function testOrphanIndentationIsRejected(): void
+    #[Test]
+    public function orphanIndentationIsRejected(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2820);
@@ -487,7 +532,8 @@ final class YamlEdgeCasesTest extends TestCase
         $this->parseYaml("a: 1\n  b: 2\n");
     }
 
-    public function testMultiLineQuotedScalarIsUnsupported(): void
+    #[Test]
+    public function multiLineQuotedScalarIsUnsupported(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(2822);
@@ -495,7 +541,8 @@ final class YamlEdgeCasesTest extends TestCase
         $this->parseYaml("a: \"first\n  second\"\n");
     }
 
-    public function testUnsupportedFeatureKeepsItsErrorCode(): void
+    #[Test]
+    public function unsupportedFeatureKeepsItsErrorCode(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(2822);

@@ -13,6 +13,7 @@ use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
 use KaririCode\Contract\Configuration\ConfigProvider;
 use KaririCode\Contract\Configuration\ValueProcessor;
 use KaririCode\Contract\Environment\EnvironmentResolver;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -44,14 +45,16 @@ final class EcosystemIntegrationTest extends TestCase
      * @param class-string $contract
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('contractImplementations')]
-    public function testImplementationsDeclareTheEcosystemContracts(string $implementation, string $contract): void
+    #[Test]
+    public function implementationsDeclareTheEcosystemContracts(string $implementation, string $contract): void
     {
         self::assertTrue(is_subclass_of($implementation, $contract));
     }
 
     // ── withDotenv() ─────────────────────────────────────────────────────
 
-    public function testWithDotenvInterpolatesFromTheResolver(): void
+    #[Test]
+    public function withDotenvInterpolatesFromTheResolver(): void
     {
         $resolver = new InMemoryEnvironmentResolver([
             'DB_HOST' => 'db.kariricode.local',
@@ -67,7 +70,8 @@ final class EcosystemIntegrationTest extends TestCase
         self::assertSame('db.kariricode.local', $config->getString('database.host'));
     }
 
-    public function testWithDotenvPrefersTheStoreToTheProcessEnvironment(): void
+    #[Test]
+    public function withDotenvPrefersTheStoreToTheProcessEnvironment(): void
     {
         $key = 'KCODE_DOTENV_PRIORITY_' . bin2hex(random_bytes(4));
         $_ENV[$key] = 'from_system';
@@ -84,7 +88,8 @@ final class EcosystemIntegrationTest extends TestCase
         }
     }
 
-    public function testWithDotenvFallsBackToTheProcessEnvironment(): void
+    #[Test]
+    public function withDotenvFallsBackToTheProcessEnvironment(): void
     {
         $key = 'KCODE_RESOLVER_FALLBACK_' . bin2hex(random_bytes(4));
         $_ENV[$key] = 'from_system';
@@ -103,7 +108,8 @@ final class EcosystemIntegrationTest extends TestCase
         }
     }
 
-    public function testWithDotenvWithoutFallbackIgnoresTheProcessEnvironment(): void
+    #[Test]
+    public function withDotenvWithoutFallbackIgnoresTheProcessEnvironment(): void
     {
         $key = 'KCODE_RESOLVER_NOFALLBACK_' . bin2hex(random_bytes(4));
         $_ENV[$key] = 'should_not_resolve';
@@ -122,7 +128,8 @@ final class EcosystemIntegrationTest extends TestCase
         }
     }
 
-    public function testWithDotenvStrictModeThrowsOnUndefined(): void
+    #[Test]
+    public function withDotenvStrictModeThrowsOnUndefined(): void
     {
         $this->expectException(\KaririCode\Configurator\Exception\ConfigurationException::class);
 
@@ -132,7 +139,8 @@ final class EcosystemIntegrationTest extends TestCase
             ->build();
     }
 
-    public function testWithDotenvLenientModeResolvesUndefinedToEmpty(): void
+    #[Test]
+    public function withDotenvLenientModeResolvesUndefinedToEmpty(): void
     {
         $config = ConfigurationBuilder::create()
             ->withDotenv(new InMemoryEnvironmentResolver([]), strict: false, systemFallback: false)
@@ -144,7 +152,8 @@ final class EcosystemIntegrationTest extends TestCase
 
     // ── Ecosystem Provider via Canonical Interface ───────────────────────
 
-    public function testBuilderAcceptsEcosystemConfigProvider(): void
+    #[Test]
+    public function builderAcceptsEcosystemConfigProvider(): void
     {
         // Provider implementing the ECOSYSTEM interface directly
         // (not the local alias) — must still work with builder
@@ -175,7 +184,8 @@ final class EcosystemIntegrationTest extends TestCase
 
     // ── Ecosystem Processor via Canonical Interface ──────────────────────
 
-    public function testBuilderAcceptsEcosystemValueProcessor(): void
+    #[Test]
+    public function builderAcceptsEcosystemValueProcessor(): void
     {
         // Custom processor implementing the ECOSYSTEM interface directly
         $uppercaseProcessor = new class implements ValueProcessor {
@@ -200,7 +210,8 @@ final class EcosystemIntegrationTest extends TestCase
 
     // ── Full Pipeline: Dotenv + TypeCast + Encrypted ─────────────────────
 
-    public function testFullPipelineWithDotenv(): void
+    #[Test]
+    public function fullPipelineWithDotenv(): void
     {
         $encKey = str_repeat('k', 32);
         $encrypted = EncryptedValueProcessor::encrypt('s3cr3t', $encKey);

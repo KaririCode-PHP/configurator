@@ -1,0 +1,14 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "configurator-read/jit": {
+            "instructions": 2553796,
+            "ratio": null
+        },
+        "configurator-read/opcache": {
+            "instructions": 3785498,
+            "ratio": null
+        }
+    }
+}

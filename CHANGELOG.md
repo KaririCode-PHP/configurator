@@ -6,6 +6,57 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.1.0] — 2026-12-17
+
+Conformance with KaririCode Specification 4.8.1 (ADR-013). Nothing a 5.0
+caller uses is removed.
+
+### Added
+
+- One named constructor per rule: 32 syntax rules of the TOML and YAML
+  parsers (`unterminatedArray()`, `badIndentation()`, `duplicateKey()`…),
+  the unsupported features (`yamlAnchor()`, `tomlDateTime()`…),
+  `unparseable()`, `jsonUnparseable()`, `iniUnparseable()` and `atLine()`
+  on `LoaderException`; the casts (`castNotAnInteger()`…), the decryption
+  failures and `encryptionRefused()` on `ProcessorException`.
+- Typed failure data: `LoaderException::$path`, `$lineNumber` and `$key`;
+  `ProcessorException::$variable` and `$type`; `AccessException::$path`,
+  `$expected` and `$actual`; `MergeException::$path`, `$baseType` and
+  `$sourceType`.
+- Instruction lane `configurator-read`, with its baseline in
+  `tools/quality/devkit-instructions.json` and `composer perf-cachegrind`
+  (§13.4); 5.1.0 counts the same instructions as 5.0.0.
+- `ExceptionShapeTest` in the conformance suite.
+
+### Changed
+
+- No message repeats what a broken file held (E-047): the invalid key, the
+  malformed table header, the escape, the bracket and the code point that
+  broke a rule, the path a `file:` cast could not read, PHP's INI warning
+  (its line number stays) and a `JsonException`'s message, which is chained
+  as the previous exception. A YAML syntax error names the key of a badly
+  indented line and no longer describes the other lines. Messages are not
+  part of the compatibility promise (§32.3).
+- `CompositeValidator` spreads the violations once, after the loop
+  (KC-PERF-007).
+- The thirteen inline `@var mixed` tags name the Psalm limitation they work
+  around, and the `@psalm-suppress` of `PhpLoader` its own; one tag that
+  changed nothing goes (E-077).
+- Tests carry `#[Test]` and no `test` prefix (§19.8).
+- CI runs KaririCode Devkit 1.9.0 from its release PHAR, checked by SHA-256;
+  `composer.json` declares Specification 4.8.1.
+
+### Deprecated
+
+- `LoaderException::invalidSyntax()`, `parseError()`,
+  `unsupportedYamlFeature()` and `unsupportedTomlFeature()`, and
+  `ProcessorException::typeCastFailed()`, `decryptionFailed()` and
+  `encryptionFailed()`, which take a text: use the named constructor of the
+  rule. All go in 6.0.0.
+- The public constructors of `AccessException`, `MergeException` and
+  `ProcessorException`, inherited from their `kariricode/exception` base:
+  each class now declares it with `@deprecated 5.1.0 Private in 6.0.0`.
+
 ## [5.0.0] — 2026-12-16
 
 The folders of `src/` follow the project structure of the KaririCode

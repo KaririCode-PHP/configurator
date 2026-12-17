@@ -359,15 +359,15 @@ are the vocabulary for user implementations of the extension contracts
 | CFG_2811 | LoaderException::fileNotFound()              | all loaders                         |
 | CFG_2812 | LoaderException::fileUnreadable()            | all loaders                         |
 | CFG_2813 | LoaderException::pathTraversal()             | *custom* loaders that confine paths |
-| CFG_2820 | LoaderException::parseError()                | JSON, YAML, TOML and INI loaders    |
+| CFG_2820 | LoaderException::unparseable(), jsonUnparseable(), iniUnparseable(), one constructor per syntax rule | JSON, YAML, TOML and INI loaders    |
 | CFG_2821 | LoaderException::invalidReturnType()         | PHP and JSON loaders                |
-| CFG_2822 | LoaderException::unsupportedYamlFeature()    | YamlLoader                          |
-| CFG_2823 | LoaderException::unsupportedTomlFeature()    | TomlLoader                          |
+| CFG_2822 | LoaderException::yamlAnchor() and one constructor per feature | YamlLoader                          |
+| CFG_2823 | LoaderException::tomlArrayOfTables() and one constructor per feature | TomlLoader                          |
 | CFG_2830 | ProcessorException::undefinedVariable()      | EnvironmentProcessor (strict mode)  |
-| CFG_2831 | ProcessorException::typeCastFailed()         | TypeCastProcessor                   |
+| CFG_2831 | ProcessorException::castNotAnInteger() and one constructor per cast | TypeCastProcessor                   |
 | CFG_2840 | ProcessorException::invalidEncryptionKey()   | EncryptedValueProcessor             |
-| CFG_2841 | ProcessorException::decryptionFailed()       | EncryptedValueProcessor             |
-| CFG_2842 | ProcessorException::encryptionFailed()       | EncryptedValueProcessor::encrypt()  |
+| CFG_2841 | ProcessorException::ciphertextNotBase64(), ciphertextTooShort(), ciphertextRejected() | EncryptedValueProcessor             |
+| CFG_2842 | ProcessorException::encryptionRefused() | EncryptedValueProcessor::encrypt()  |
 | CFG_2850 | ValidationException::schemaViolations()      | SchemaValidator                     |
 | CFG_2851 | ValidationException::requiredMissing()       | *custom* validators                 |
 | CFG_2852 | ValidationException::typeConstraint()        | *custom* validators                 |
