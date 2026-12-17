@@ -11,7 +11,7 @@ use KaririCode\Configurator\Contract\MergeStrategy;
 use KaririCode\Configurator\Event\ConfigLoaded;
 use KaririCode\Configurator\Event\ConfigLoadError;
 use KaririCode\Configurator\Event\ConfigSealed;
-use KaririCode\Configurator\MergeStrategy\RecursiveMerge;
+use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**

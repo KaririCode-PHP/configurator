@@ -6,7 +6,7 @@ namespace KaririCode\Configurator\Integration;
 
 use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\Contract\MergeStrategy;
-use KaririCode\Configurator\MergeStrategy\RecursiveMerge;
+use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
 use Psr\SimpleCache\CacheInterface;
 
 /**

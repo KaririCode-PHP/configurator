@@ -12,8 +12,8 @@ use KaririCode\Configurator\Exception\AccessException;
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Exception\ValidationException;
 use KaririCode\Configurator\Integration\EventDispatcherBridge;
-use KaririCode\Configurator\MergeStrategy\ReplaceMerge;
-use KaririCode\Configurator\Validator\SchemaValidator;
+use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
+use KaririCode\Configurator\Core\Validator\SchemaValidator;
 use PHPUnit\Framework\TestCase;
 
 final class EventDispatcherBridgeTest extends TestCase

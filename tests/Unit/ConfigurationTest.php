@@ -6,8 +6,8 @@ namespace KaririCode\Configurator\Tests\Unit;
 
 use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\Exception\ConfigurationException;
-use KaririCode\Configurator\MergeStrategy\RecursiveMerge;
-use KaririCode\Configurator\MergeStrategy\ReplaceMerge;
+use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
+use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigurationTest extends TestCase
@@ -418,7 +418,7 @@ final class ConfigurationTest extends TestCase
 
         try {
             $config = new Configuration();
-            $config->registerLoader(new \KaririCode\Configurator\Loader\JsonLoader(), 'CONF');
+            $config->registerLoader(new \KaririCode\Configurator\Core\Loader\JsonLoader(), 'CONF');
             file_put_contents($directory . '/extra.conf', '{"extra": true}');
 
             $config->load($directory . '/APP.JSON')->load($directory . '/extra.conf')->seal();

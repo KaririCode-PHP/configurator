@@ -304,7 +304,7 @@ forceReload() rethrow the failure (ADR-012).
 
 ### 12.2 Dotenv Integration (ADR-010)
 
-The builder reads a `.env` store through `Environment\EnvironmentResolver`
+The builder reads a `.env` store through `Core\Environment\EnvironmentResolver`
 of kariricode/contract; kariricode/dotenv 4.5 and later implement it over a
 loaded store:
 

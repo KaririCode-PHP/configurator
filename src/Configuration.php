@@ -10,13 +10,13 @@ use KaririCode\Configurator\Contract\Loader;
 use KaririCode\Configurator\Contract\MergeStrategy;
 use KaririCode\Configurator\Exception\AccessException;
 use KaririCode\Configurator\Exception\LoaderException;
-use KaririCode\Configurator\Loader\IniLoader;
-use KaririCode\Configurator\Loader\JsonLoader;
-use KaririCode\Configurator\Loader\PhpLoader;
-use KaririCode\Configurator\Loader\TomlLoader;
-use KaririCode\Configurator\Loader\YamlLoader;
-use KaririCode\Configurator\MergeStrategy\RecursiveMerge;
-use KaririCode\Configurator\Processor\ValueProcessorChain;
+use KaririCode\Configurator\Core\Loader\IniLoader;
+use KaririCode\Configurator\Core\Loader\JsonLoader;
+use KaririCode\Configurator\Core\Loader\PhpLoader;
+use KaririCode\Configurator\Core\Loader\TomlLoader;
+use KaririCode\Configurator\Core\Loader\YamlLoader;
+use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
+use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
 
 /**
  * Holds the configuration of an application: it loads PHP, JSON, YAML,

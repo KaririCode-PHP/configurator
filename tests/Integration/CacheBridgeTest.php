@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Configurator\Tests\Integration;
 
 use KaririCode\Configurator\Integration\CacheBridge;
-use KaririCode\Configurator\MergeStrategy\ReplaceMerge;
+use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
 use PHPUnit\Framework\TestCase;
 use Psr\SimpleCache\CacheInterface;
 
@@ -35,7 +35,7 @@ final class CacheBridgeTest extends TestCase
         new CacheBridge($this->cache)->load($files);
         new CacheBridge($this->cache, ttl: 60)->load($files, new ReplaceMerge());
 
-        $default = 'kariricode.config.' . hash('xxh128', \KaririCode\Configurator\MergeStrategy\RecursiveMerge::class . "\0" . implode("\0", $files));
+        $default = 'kariricode.config.' . hash('xxh128', \KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge::class . "\0" . implode("\0", $files));
         $replace = 'kariricode.config.' . hash('xxh128', ReplaceMerge::class . "\0" . implode("\0", $files));
 
         self::assertSame([$default => 3600, $replace => 60], $this->cache->ttls);

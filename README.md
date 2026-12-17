@@ -120,9 +120,9 @@ kariricode/dotenv 4.5 and later implement the contract's `EnvironmentResolver` o
 
 ```php
 // illustrative — needs kariricode/dotenv and an /app/.env file
+use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\Integration\DotenvEnvironmentResolver;
-use KaririCode\Configurator\ConfigurationBuilder;
 
 $dotenv = new Dotenv('/app');
 $dotenv->load();
@@ -148,9 +148,9 @@ Any `KaririCode\Contract\Environment\EnvironmentResolver` works, such as a vault
 
 ```php
 // illustrative — VaultResolver is a resolver of your own
-use KaririCode\Configurator\Environment\CompositeEnvironmentResolver;
 use KaririCode\Configurator\ConfigurationBuilder;
-use KaririCode\Configurator\Environment\SystemEnvironmentResolver;
+use KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver;
+use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
 
 $resolver = new CompositeEnvironmentResolver(
     new VaultResolver($vaultClient),
@@ -166,9 +166,9 @@ $config = ConfigurationBuilder::create()->withEnvInterpolation($resolver)->build
 Processors run at seal time, before validation, in the order they are added; each one's output is the next one's input.
 
 ```php
-use KaririCode\Configurator\Processor\EncryptedValueProcessor;
-use KaririCode\Configurator\Processor\TypeCastProcessor;
 use KaririCode\Configurator\ConfigurationBuilder;
+use KaririCode\Configurator\Core\Processor\EncryptedValueProcessor;
+use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
 
 $config = ConfigurationBuilder::create()
     ->withEnvInterpolation()                                    // ${VAR}
@@ -198,7 +198,7 @@ A payload that does not convert fails with `CFG_2831`, and the message never rep
 ### Encrypted values
 
 ```php
-use KaririCode\Configurator\Processor\EncryptedValueProcessor;
+use KaririCode\Configurator\Core\Processor\EncryptedValueProcessor;
 
 $encrypted = EncryptedValueProcessor::encrypt('s3cr3t_password', $key); // ENC(base64...)
 ```
@@ -215,8 +215,8 @@ AES-256-GCM (NIST SP 800-38D); the key is 32 raw bytes or 64 hex characters and 
 Components declare their defaults and their schema through the contract's `ConfigProvider`:
 
 ```php
-use KaririCode\Contract\Configuration\ConfigProvider;
 use KaririCode\Configurator\ConfigurationBuilder;
+use KaririCode\Contract\Configuration\ConfigProvider;
 
 final class CacheConfigProvider implements ConfigProvider
 {
@@ -240,8 +240,8 @@ Types are `string`, `int`, `float`, `bool`, `array`, `numeric`, `scalar` or a cl
 
 ```php
 // illustrative — watches files under /app/config and needs your event dispatcher
-use KaririCode\Configurator\Integration\ReloadableConfiguration;
 use KaririCode\Configurator\ConfigurationBuilder;
+use KaririCode\Configurator\Integration\ReloadableConfiguration;
 
 $config = new ReloadableConfiguration(
     watchFiles: ['/app/config/app.yaml', '/app/config/database.yaml'],
@@ -328,7 +328,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 39 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 39 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

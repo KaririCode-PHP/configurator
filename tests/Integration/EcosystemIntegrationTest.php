@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace KaririCode\Configurator\Tests\Integration;
 
 use KaririCode\Configurator\ConfigurationBuilder;
-use KaririCode\Configurator\Environment\InMemoryEnvironmentResolver;
-use KaririCode\Configurator\Environment\SystemEnvironmentResolver;
-use KaririCode\Configurator\Processor\EncryptedValueProcessor;
-use KaririCode\Configurator\Processor\EnvironmentProcessor;
-use KaririCode\Configurator\Processor\TypeCastProcessor;
+use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
+use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
+use KaririCode\Configurator\Core\Processor\EncryptedValueProcessor;
+use KaririCode\Configurator\Core\Processor\EnvironmentProcessor;
+use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
 use KaririCode\Contract\Configuration\ConfigProvider;
 use KaririCode\Contract\Configuration\ValueProcessor;
 use KaririCode\Contract\Environment\EnvironmentResolver;
@@ -33,7 +33,7 @@ final class EcosystemIntegrationTest extends TestCase
     {
         yield 'system resolver' => [SystemEnvironmentResolver::class, EnvironmentResolver::class];
         yield 'in-memory resolver' => [InMemoryEnvironmentResolver::class, EnvironmentResolver::class];
-        yield 'composite resolver' => [\KaririCode\Configurator\Environment\CompositeEnvironmentResolver::class, EnvironmentResolver::class];
+        yield 'composite resolver' => [\KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver::class, EnvironmentResolver::class];
         yield 'environment processor' => [EnvironmentProcessor::class, ValueProcessor::class];
         yield 'type-cast processor' => [TypeCastProcessor::class, ValueProcessor::class];
         yield 'encrypted value processor' => [EncryptedValueProcessor::class, ValueProcessor::class];
