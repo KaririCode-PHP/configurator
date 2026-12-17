@@ -6,6 +6,37 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.0.0] — 2026-12-16
+
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31). No behaviour changes: the moved classes keep their
+names and their code, and only their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 4.x | 5.0 |
+  |---|---|
+  | `KaririCode\Configurator\Environment\` | `KaririCode\Configurator\Core\Environment\` |
+  | `KaririCode\Configurator\Loader\` | `KaririCode\Configurator\Core\Loader\` |
+  | `KaririCode\Configurator\MergeStrategy\` | `KaririCode\Configurator\Core\MergeStrategy\` |
+  | `KaririCode\Configurator\Processor\` | `KaririCode\Configurator\Core\Processor\` |
+  | `KaririCode\Configurator\Validator\` | `KaririCode\Configurator\Core\Validator\` |
+
+- The tests mirror the new folders.
+- The lock moves to kariricode/contract 2.16.0 and kariricode/exception
+  2.1.10.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [4.2.1] — 2026-12-16
 
 Declares KaririCode Specification 4.6.0. Nothing in the public API is
@@ -145,7 +176,8 @@ First release: PHP, JSON and YAML loaders (YAML through symfony/yaml), a
 tree-map storage, overwrite and strict merge strategies, and an automatic
 validator, for PHP 8.3.
 
-[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v4.2.1...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v4.2.1...v5.0.0
 [4.2.1]: https://github.com/KaririCode-PHP/configurator/compare/v4.2.0...v4.2.1
 [4.2.0]: https://github.com/KaririCode-PHP/configurator/compare/v1.0.0...v4.2.0
 [1.0.0]: https://github.com/KaririCode-PHP/configurator/releases/tag/v1.0.0

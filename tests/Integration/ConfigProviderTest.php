@@ -6,7 +6,7 @@ namespace KaririCode\Configurator\Tests\Integration;
 
 use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Contract\Configuration\ConfigProvider;
-use KaririCode\Configurator\Environment\InMemoryEnvironmentResolver;
+use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigProviderTest extends TestCase

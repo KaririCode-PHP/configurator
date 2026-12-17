@@ -6,9 +6,9 @@ namespace KaririCode\Configurator\Tests\Integration;
 
 use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\Exception\ConfigurationException;
-use KaririCode\Configurator\Loader\TomlLoader;
-use KaririCode\Configurator\Loader\YamlLoader;
-use KaririCode\Configurator\Processor\TypeCastProcessor;
+use KaririCode\Configurator\Core\Loader\TomlLoader;
+use KaririCode\Configurator\Core\Loader\YamlLoader;
+use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -88,7 +88,7 @@ final class SecretsStayOutOfMessagesTest extends TestCase
         $previous = ini_set('zend.exception_ignore_args', '0');
 
         try {
-            new \KaririCode\Configurator\Processor\EncryptedValueProcessor(self::SECRET);
+            new \KaririCode\Configurator\Core\Processor\EncryptedValueProcessor(self::SECRET);
             self::fail('the key is too short');
         } catch (ConfigurationException $exception) {
             self::assertStringNotContainsString(self::SECRET, $exception->getTraceAsString());

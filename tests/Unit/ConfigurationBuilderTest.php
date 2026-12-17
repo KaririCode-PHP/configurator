@@ -7,7 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit;
 use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Configurator\Exception\ConfigurationException;
-use KaririCode\Configurator\MergeStrategy\ReplaceMerge;
+use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigurationBuilderTest extends TestCase
@@ -226,7 +226,7 @@ final class ConfigurationBuilderTest extends TestCase
         $this->expectException(\KaririCode\Configurator\Exception\ProcessorException::class);
 
         ConfigurationBuilder::create()
-            ->withEnvInterpolation(new \KaririCode\Configurator\Environment\InMemoryEnvironmentResolver())
+            ->withEnvInterpolation(new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver())
             ->withOverrides(['value' => '${KCODE_SURELY_UNDEFINED_' . bin2hex(random_bytes(4)) . '}'])
             ->build();
     }
@@ -238,7 +238,7 @@ final class ConfigurationBuilderTest extends TestCase
 
         try {
             $config = ConfigurationBuilder::create()
-                ->withDotenv(new \KaririCode\Configurator\Environment\InMemoryEnvironmentResolver())
+                ->withDotenv(new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver())
                 ->withOverrides(['value' => '${' . $key . '}'])
                 ->build();
 
@@ -250,7 +250,7 @@ final class ConfigurationBuilderTest extends TestCase
         $this->expectException(\KaririCode\Configurator\Exception\ProcessorException::class);
 
         ConfigurationBuilder::create()
-            ->withDotenv(new \KaririCode\Configurator\Environment\InMemoryEnvironmentResolver())
+            ->withDotenv(new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver())
             ->withOverrides(['value' => '${' . $key . '}'])
             ->build();
     }

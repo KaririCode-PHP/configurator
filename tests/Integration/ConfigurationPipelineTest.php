@@ -8,7 +8,7 @@ use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Configurator\Contract\Loader;
 use KaririCode\Configurator\Exception\ConfigurationException;
-use KaririCode\Configurator\Validator\SchemaValidator;
+use KaririCode\Configurator\Core\Validator\SchemaValidator;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigurationPipelineTest extends TestCase
