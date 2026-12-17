@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.2.0
+Accepted — V4.2.0; decisions 6 and 7 amended by ADR-013 (V5.1.0)
 
 ## Date
 

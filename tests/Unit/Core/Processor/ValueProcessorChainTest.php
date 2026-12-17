@@ -8,11 +8,13 @@ use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
 use KaririCode\Configurator\Core\Processor\EnvironmentProcessor;
 use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
 use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ValueProcessorChainTest extends TestCase
 {
-    public function testEmptyChainReturnsDataUnchanged(): void
+    #[Test]
+    public function emptyChainReturnsDataUnchanged(): void
     {
         $chain = new ValueProcessorChain();
         $data = ['key' => 'value', 'nested' => ['a' => 1]];
@@ -20,7 +22,8 @@ final class ValueProcessorChainTest extends TestCase
         self::assertSame($data, $chain->processArray($data));
     }
 
-    public function testIsEmptyReflectsState(): void
+    #[Test]
+    public function isEmptyReflectsState(): void
     {
         $chain = new ValueProcessorChain();
         self::assertTrue($chain->isEmpty());
@@ -29,7 +32,8 @@ final class ValueProcessorChainTest extends TestCase
         self::assertFalse($chain->isEmpty());
     }
 
-    public function testProcessesNestedArrayRecursively(): void
+    #[Test]
+    public function processesNestedArrayRecursively(): void
     {
         $resolver = new InMemoryEnvironmentResolver(['DB_HOST' => 'prod-db']);
         $chain = new ValueProcessorChain();
@@ -52,7 +56,8 @@ final class ValueProcessorChainTest extends TestCase
         self::assertSame('prod-db', self::at($result, 'database', 'options', 'host_override'));
     }
 
-    public function testChainedProcessors(): void
+    #[Test]
+    public function chainedProcessors(): void
     {
         // Env resolves ${VAR} to "int:8080", then TypeCast converts to int
         $resolver = new InMemoryEnvironmentResolver(['PORT' => 'int:8080']);
@@ -66,7 +71,8 @@ final class ValueProcessorChainTest extends TestCase
         self::assertSame(8080, $result);
     }
 
-    public function testProcessValueSkipsUnsupportedProcessors(): void
+    #[Test]
+    public function processValueSkipsUnsupportedProcessors(): void
     {
         $chain = new ValueProcessorChain();
         $chain->add(new TypeCastProcessor());
@@ -76,7 +82,8 @@ final class ValueProcessorChainTest extends TestCase
         self::assertSame(42, $chain->processValue(42));
     }
 
-    public function testPreservesNonScalarValues(): void
+    #[Test]
+    public function preservesNonScalarValues(): void
     {
         $chain = new ValueProcessorChain();
         $chain->add(new TypeCastProcessor());

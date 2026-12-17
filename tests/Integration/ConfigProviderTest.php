@@ -7,11 +7,13 @@ namespace KaririCode\Configurator\Tests\Integration;
 use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Contract\Configuration\ConfigProvider;
 use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigProviderTest extends TestCase
 {
-    public function testProviderDefaultsMergedBeforeUserConfig(): void
+    #[Test]
+    public function providerDefaultsMergedBeforeUserConfig(): void
     {
         $provider = new class implements ConfigProvider {
             public function namespace(): string
@@ -42,7 +44,8 @@ final class ConfigProviderTest extends TestCase
         self::assertSame('kc_', $config->getString('cache.prefix'));
     }
 
-    public function testMultipleProvidersComposed(): void
+    #[Test]
+    public function multipleProvidersComposed(): void
     {
         $cacheProvider = new class implements ConfigProvider {
             public function namespace(): string
@@ -88,7 +91,8 @@ final class ConfigProviderTest extends TestCase
         self::assertSame('stderr', $config->getString('logging.channel'));
     }
 
-    public function testProviderSchemaValidation(): void
+    #[Test]
+    public function providerSchemaValidation(): void
     {
         $provider = new class implements ConfigProvider {
             public function namespace(): string
@@ -115,7 +119,8 @@ final class ConfigProviderTest extends TestCase
         self::assertSame('KaririCode', $config->getString('app.name'));
     }
 
-    public function testEnvInterpolationInProviderOverrides(): void
+    #[Test]
+    public function envInterpolationInProviderOverrides(): void
     {
         $resolver = new InMemoryEnvironmentResolver([
             'CACHE_DRIVER' => 'redis',

@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -126,12 +127,14 @@ final class YamlCorpusTest extends TestCase
      * @param array<array-key, mixed> $expected
      */
     #[DataProvider('documents')]
-    public function testParsesTheSupportedSubset(string $yaml, array $expected): void
+    #[Test]
+    public function parsesTheSupportedSubset(string $yaml, array $expected): void
     {
         self::assertSame($expected, $this->load($yaml));
     }
 
-    public function testSpecialFloats(): void
+    #[Test]
+    public function specialFloats(): void
     {
         $data = $this->load("a: .inf\nb: +.inf\nc: -.inf\nd: .INF\ne: .nan\n");
 
@@ -156,28 +159,29 @@ final class YamlCorpusTest extends TestCase
         yield 'tab indentation' => ["a:\n\tb: 1\n", 2822, 'at line 2: Tab indentation is not allowed'];
         yield 'quoted scalar across lines' => ["a: 1\nb: \"open\n  more\"\n", 2822, 'at line 2: quoted scalars spanning several lines'];
         yield 'unterminated flow collection' => ["a: 1\nb: [x,\n  y\n", 2820, 'unterminated flow collection starting on line 2'];
-        yield 'bad indentation' => ["a:\n    b: 1\n  c: 2\n", 2820, "bad indentation at the key 'c'"];
-        yield 'unknown escape' => ["a: \"\\q\"\n", 2820, "invalid escape sequence '\\q'"];
-        yield 'short hexadecimal escape' => ["a: \"\\x4\"\n", 2820, "invalid escape sequence '\\x': expected 2 hexadecimal digits"];
-        yield 'short unicode escape' => ["a: \"\\u12G4\"\n", 2820, "invalid escape sequence '\\u': expected 4 hexadecimal digits"];
-        yield 'surrogate escape' => ["a: \"\\uD800\"\n", 2820, 'invalid Unicode scalar value U+D800'];
+        yield 'bad indentation' => ["a:\n    b: 1\n  c: 2\n", 2820, 'bad indentation at the key "c"'];
+        yield 'unknown escape' => ["a: \"\\q\"\n", 2820, 'invalid escape sequence.'];
+        yield 'short hexadecimal escape' => ["a: \"\\x4\"\n", 2820, 'invalid escape sequence: expected 2 hexadecimal digits'];
+        yield 'short unicode escape' => ["a: \"\\u12G4\"\n", 2820, 'invalid escape sequence: expected 4 hexadecimal digits'];
+        yield 'surrogate escape' => ["a: \"\\uD800\"\n", 2820, 'invalid Unicode scalar value'];
         yield 'text after a flow collection' => ["a: [1, 2] x\n", 2820, 'unexpected text after a flow collection'];
-        yield 'flow mapping closed by a square bracket' => ["a: {x: 1]\n", 2820, "mismatched closing bracket ']' in a flow collection"];
-        yield 'flow sequence closed by a brace' => ["a: [1, 2}\n", 2820, "mismatched closing bracket '}' in a flow collection"];
-        yield 'crossed nested flow collections' => ["a: [1, {b: 2]}\n", 2820, "mismatched closing bracket ']' in a flow collection"];
-        yield 'mismatch across lines' => ["a: [1,\n  2}\n", 2820, "mismatched closing bracket '}' in a flow collection"];
+        yield 'flow mapping closed by a square bracket' => ["a: {x: 1]\n", 2820, 'mismatched closing bracket in a flow collection'];
+        yield 'flow sequence closed by a brace' => ["a: [1, 2}\n", 2820, 'mismatched closing bracket in a flow collection'];
+        yield 'crossed nested flow collections' => ["a: [1, {b: 2]}\n", 2820, 'mismatched closing bracket in a flow collection'];
+        yield 'mismatch across lines' => ["a: [1,\n  2}\n", 2820, 'mismatched closing bracket in a flow collection'];
         yield 'continuation after a flow collection' => ["a: [1]\n  b\n", 2820, 'cannot follow a flow collection or a quoted scalar'];
         yield 'continuation after a single-quoted scalar' => ["a: 'x'\n  b\n", 2820, 'cannot follow a flow collection or a quoted scalar'];
-        yield 'colon inside a comment' => ["a #b: 1\n", 2820, "expected 'key: value' at indentation 0, got a line that is neither a key nor a sequence item"];
+        yield 'colon inside a comment' => ["a #b: 1\n", 2820, "expected 'key: value' at indentation 0"];
         yield 'leading blank line indented past the block' => ["a: |\n   \n  x\n", 2820, 'a blank line before the first line of a block scalar is indented past it'];
-        yield 'line between the key and the block indentation' => ["a: |\n    x\n  y\n", 2820, 'a line that is neither a key nor a sequence item cannot follow a flow collection or a quoted scalar'];
-        yield 'key inside a plain scalar' => ["a: first\n  b: c\n", 2820, "the key 'b' cannot continue a multi-line plain scalar"];
-        yield 'key where an item belongs' => ["x:\n  - a\n  b: 1\n", 2820, "expected a sequence item '- ' at indentation 2, got the key 'b'"];
-        yield 'item where a key belongs' => ["a: 1\n- b\n", 2820, "expected 'key: value' at indentation 0, got a sequence item"];
+        yield 'line between the key and the block indentation' => ["a: |\n    x\n  y\n", 2820, 'a continuation line cannot follow a flow collection or a quoted scalar'];
+        yield 'key inside a plain scalar' => ["a: first\n  b: c\n", 2820, 'a key or a sequence item cannot continue a multi-line plain scalar'];
+        yield 'key where an item belongs' => ["x:\n  - a\n  b: 1\n", 2820, "expected a sequence item '- ' at indentation 2"];
+        yield 'item where a key belongs' => ["a: 1\n- b\n", 2820, "expected 'key: value' at indentation 0."];
     }
 
     #[DataProvider('failures')]
-    public function testRejectsWhatTheSubsetExcludes(string $yaml, int $code, string $message): void
+    #[Test]
+    public function rejectsWhatTheSubsetExcludes(string $yaml, int $code, string $message): void
     {
         try {
             $this->load($yaml);
@@ -188,7 +192,8 @@ final class YamlCorpusTest extends TestCase
         }
     }
 
-    public function testADirectoryIsNotAConfigurationFile(): void
+    #[Test]
+    public function aDirectoryIsNotAConfigurationFile(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2811);

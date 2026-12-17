@@ -36,7 +36,7 @@ trait Utf8Encoding
     private function encodeCodePoint(int $codePoint): string
     {
         if ($codePoint < 0 || $codePoint > 0x10FFFF || ($codePoint >= 0xD800 && $codePoint <= 0xDFFF)) {
-            throw LoaderException::invalidSyntax(sprintf('invalid Unicode scalar value U+%04X', $codePoint));
+            throw LoaderException::invalidCodePoint();
         }
 
         if ($codePoint < 0x80) {

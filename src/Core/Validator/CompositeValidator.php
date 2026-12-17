@@ -46,15 +46,18 @@ final readonly class CompositeValidator implements ConfigValidator
     #[\Override]
     public function validate(array $data): void
     {
-        $violations = [];
+        $reports = [];
 
         foreach ($this->validators as $validator) {
             try {
                 $validator->validate($data);
             } catch (ValidationException $exception) {
-                $violations = [...$violations, ...$exception->violations];
+                $reports[] = $exception->violations;
             }
         }
+
+        // One spread after the loop: spreading into the list on each failure would copy it every time (KC-PERF-007).
+        $violations = array_merge(...$reports);
 
         if ($violations !== []) {
             throw ValidationException::schemaViolations($violations);

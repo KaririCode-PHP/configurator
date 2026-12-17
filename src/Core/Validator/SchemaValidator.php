@@ -62,7 +62,7 @@ final readonly class SchemaValidator implements ConfigValidator
             $nullable = str_starts_with($typeDescriptor, '?');
             $type = $nullable ? substr($typeDescriptor, 1) : $typeDescriptor;
 
-            /** @var mixed $value configuration leaves are untyped; checked below. */
+            /** @var mixed $value configuration leaves are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
             $value = $this->resolve($data, $path);
 
             // Required check (non-nullable keys must exist)
@@ -101,7 +101,7 @@ final readonly class SchemaValidator implements ConfigValidator
                 return null;
             }
 
-            /** @var mixed $current the tree is untyped below its root */
+            /** @var mixed $current the tree is untyped below its root; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
             $current = $current[$segment];
         }
 
@@ -121,7 +121,7 @@ final readonly class SchemaValidator implements ConfigValidator
                 return false;
             }
 
-            /** @var mixed $current the tree is untyped below its root */
+            /** @var mixed $current the tree is untyped below its root; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
             $current = $current[$segment];
         }
 

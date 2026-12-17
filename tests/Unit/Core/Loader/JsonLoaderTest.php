@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\JsonLoader;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class JsonLoaderTest extends TestCase
@@ -19,7 +20,8 @@ final class JsonLoaderTest extends TestCase
         $this->fixturesPath = dirname(__DIR__, 3) . '/Fixture/Config';
     }
 
-    public function testLoadsValidJsonConfig(): void
+    #[Test]
+    public function loadsValidJsonConfig(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/services.json');
 
@@ -28,7 +30,8 @@ final class JsonLoaderTest extends TestCase
         self::assertSame(587, self::at($data, 'services', 'mailer', 'port'));
     }
 
-    public function testThrowsForNonExistentFile(): void
+    #[Test]
+    public function throwsForNonExistentFile(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2811);
@@ -36,7 +39,8 @@ final class JsonLoaderTest extends TestCase
         $this->loader->load('/nonexistent/file.json');
     }
 
-    public function testThrowsForInvalidJson(): void
+    #[Test]
+    public function throwsForInvalidJson(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2820);
@@ -44,7 +48,8 @@ final class JsonLoaderTest extends TestCase
         $this->loader->load(dirname(__DIR__, 3) . '/Fixture/Invalid/invalid.json');
     }
 
-    public function testSupportsJsonExtension(): void
+    #[Test]
+    public function supportsJsonExtension(): void
     {
         self::assertTrue($this->loader->supports('json'));
         self::assertFalse($this->loader->supports('php'));
@@ -62,7 +67,8 @@ final class JsonLoaderTest extends TestCase
         return $data;
     }
 
-    public function testADirectoryIsNotAConfigurationFile(): void
+    #[Test]
+    public function aDirectoryIsNotAConfigurationFile(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2811);
@@ -70,7 +76,8 @@ final class JsonLoaderTest extends TestCase
         $this->loader->load($this->fixturesPath);
     }
 
-    public function testADocumentThatIsNotAnObjectOrArrayIsRejected(): void
+    #[Test]
+    public function aDocumentThatIsNotAnObjectOrArrayIsRejected(): void
     {
         $path = sys_get_temp_dir() . '/kariricode-config-scalar-' . bin2hex(random_bytes(4)) . '.json';
         file_put_contents($path, '"only a string"');
@@ -87,7 +94,8 @@ final class JsonLoaderTest extends TestCase
         }
     }
 
-    public function testDocumentsDecodeUpToTheDepthLimit(): void
+    #[Test]
+    public function documentsDecodeUpToTheDepthLimit(): void
     {
         $path = sys_get_temp_dir() . '/kariricode-config-depth-' . bin2hex(random_bytes(4)) . '.json';
 

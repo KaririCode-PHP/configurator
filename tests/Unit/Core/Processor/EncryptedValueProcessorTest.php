@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Processor;
 
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Processor\EncryptedValueProcessor;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EncryptedValueProcessorTest extends TestCase
@@ -21,7 +22,8 @@ final class EncryptedValueProcessorTest extends TestCase
 
     // ── supports() ───────────────────────────────────────────────────────
 
-    public function testSupportsEncEnvelope(): void
+    #[Test]
+    public function supportsEncEnvelope(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
 
@@ -29,7 +31,8 @@ final class EncryptedValueProcessorTest extends TestCase
         self::assertTrue($processor->supports('ENC(abc123)'));
     }
 
-    public function testDoesNotSupportPlainStrings(): void
+    #[Test]
+    public function doesNotSupportPlainStrings(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
 
@@ -41,7 +44,8 @@ final class EncryptedValueProcessorTest extends TestCase
 
     // ── Round-trip ───────────────────────────────────────────────────────
 
-    public function testEncryptDecryptRoundTrip(): void
+    #[Test]
+    public function encryptDecryptRoundTrip(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
         $plaintext = 's3cr3t_p@ssw0rd!';
@@ -54,7 +58,8 @@ final class EncryptedValueProcessorTest extends TestCase
         self::assertSame($plaintext, $decrypted);
     }
 
-    public function testEmptyPlaintextRoundTrip(): void
+    #[Test]
+    public function emptyPlaintextRoundTrip(): void
     {
         // Regression: GCM produces 0-byte ciphertext for empty input,
         // so the payload is exactly nonce + tag. Must still decrypt.
@@ -64,7 +69,8 @@ final class EncryptedValueProcessorTest extends TestCase
         self::assertSame('', $processor->process($encrypted));
     }
 
-    public function testUnicodePlaintextRoundTrip(): void
+    #[Test]
+    public function unicodePlaintextRoundTrip(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
         $plaintext = 'senha_çãõ_日本語_🔐';
@@ -73,7 +79,8 @@ final class EncryptedValueProcessorTest extends TestCase
         self::assertSame($plaintext, $processor->process($encrypted));
     }
 
-    public function testRoundTripWithHexKey(): void
+    #[Test]
+    public function roundTripWithHexKey(): void
     {
         $processor = new EncryptedValueProcessor($this->hexKey);
         $plaintext = 'database_password';
@@ -84,7 +91,8 @@ final class EncryptedValueProcessorTest extends TestCase
         self::assertSame($plaintext, $decrypted);
     }
 
-    public function testDifferentPlaintextsProduceDifferentCiphertext(): void
+    #[Test]
+    public function differentPlaintextsProduceDifferentCiphertext(): void
     {
         $enc1 = EncryptedValueProcessor::encrypt('password1', $this->rawKey);
         $enc2 = EncryptedValueProcessor::encrypt('password2', $this->rawKey);
@@ -92,7 +100,8 @@ final class EncryptedValueProcessorTest extends TestCase
         self::assertNotSame($enc1, $enc2);
     }
 
-    public function testSamePlaintextProducesDifferentCiphertext(): void
+    #[Test]
+    public function samePlaintextProducesDifferentCiphertext(): void
     {
         // Different nonces should produce different ciphertext
         $enc1 = EncryptedValueProcessor::encrypt('same', $this->rawKey);
@@ -103,7 +112,8 @@ final class EncryptedValueProcessorTest extends TestCase
 
     // ── Error cases ──────────────────────────────────────────────────────
 
-    public function testInvalidKeyLengthThrows(): void
+    #[Test]
+    public function invalidKeyLengthThrows(): void
     {
         $this->expectException(\KaririCode\Configurator\Exception\ProcessorException::class);
         $this->expectExceptionCode(2840);
@@ -111,7 +121,8 @@ final class EncryptedValueProcessorTest extends TestCase
         new EncryptedValueProcessor('too_short');
     }
 
-    public function testInvalidBase64Throws(): void
+    #[Test]
+    public function invalidBase64Throws(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
 
@@ -121,7 +132,8 @@ final class EncryptedValueProcessorTest extends TestCase
         $processor->process('ENC(!!!not-base64!!!)');
     }
 
-    public function testTamperedCiphertextThrows(): void
+    #[Test]
+    public function tamperedCiphertextThrows(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
         $encrypted = EncryptedValueProcessor::encrypt('test', $this->rawKey);
@@ -134,7 +146,8 @@ final class EncryptedValueProcessorTest extends TestCase
         $processor->process($tampered);
     }
 
-    public function testWrongKeyCannotDecrypt(): void
+    #[Test]
+    public function wrongKeyCannotDecrypt(): void
     {
         $processor = new EncryptedValueProcessor(random_bytes(32));
         $encrypted = EncryptedValueProcessor::encrypt('test', $this->rawKey);
@@ -145,7 +158,8 @@ final class EncryptedValueProcessorTest extends TestCase
         $processor->process($encrypted);
     }
 
-    public function testCiphertextTooShortThrows(): void
+    #[Test]
+    public function ciphertextTooShortThrows(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
 
@@ -157,14 +171,16 @@ final class EncryptedValueProcessorTest extends TestCase
 
     // ── Non-string pass-through ──────────────────────────────────────────
 
-    public function testNonStringPassesThrough(): void
+    #[Test]
+    public function nonStringPassesThrough(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
 
         self::assertSame(42, $processor->process(42));
     }
 
-    public function testAKeyIsHexOnlyWhenAllOfItIs(): void
+    #[Test]
+    public function aKeyIsHexOnlyWhenAllOfItIs(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(2840);

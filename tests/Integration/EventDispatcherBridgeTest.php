@@ -14,6 +14,7 @@ use KaririCode\Configurator\Exception\ValidationException;
 use KaririCode\Configurator\Integration\EventDispatcherBridge;
 use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EventDispatcherBridgeTest extends TestCase
@@ -28,7 +29,8 @@ final class EventDispatcherBridgeTest extends TestCase
         $this->dispatcher = new RecordingDispatcher();
     }
 
-    public function testLoadDispatchesConfigLoadedForEachFile(): void
+    #[Test]
+    public function loadDispatchesConfigLoadedForEachFile(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher);
 
@@ -40,7 +42,8 @@ final class EventDispatcherBridgeTest extends TestCase
         );
     }
 
-    public function testAFailedLoadDispatchesConfigLoadErrorAndRethrows(): void
+    #[Test]
+    public function aFailedLoadDispatchesConfigLoadErrorAndRethrows(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher);
         $missing = self::FIXTURES . '/missing.yaml';
@@ -58,7 +61,8 @@ final class EventDispatcherBridgeTest extends TestCase
         }
     }
 
-    public function testSealDispatchesTheTopLevelKeysAsStrings(): void
+    #[Test]
+    public function sealDispatchesTheTopLevelKeysAsStrings(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher);
         $bridge->inner->merge(['app' => ['name' => 'demo'], 7 => 'seven']);
@@ -70,7 +74,8 @@ final class EventDispatcherBridgeTest extends TestCase
         self::assertSame(['app', '7'], $sealed[0]->keys);
     }
 
-    public function testReadsDelegateToTheDecoratedConfiguration(): void
+    #[Test]
+    public function readsDelegateToTheDecoratedConfiguration(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher);
         $bridge->load(self::FIXTURES . '/app.php')->seal();
@@ -87,7 +92,8 @@ final class EventDispatcherBridgeTest extends TestCase
         self::assertSame($bridge->inner->all(), $bridge->all());
     }
 
-    public function testDefaultsPassThroughTheTypedReads(): void
+    #[Test]
+    public function defaultsPassThroughTheTypedReads(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher);
         $bridge->seal();
@@ -99,7 +105,8 @@ final class EventDispatcherBridgeTest extends TestCase
         self::assertSame(['d'], $bridge->getArray('a', ['d']));
     }
 
-    public function testTheMergeStrategyAndTheValidatorReachTheConfiguration(): void
+    #[Test]
+    public function theMergeStrategyAndTheValidatorReachTheConfiguration(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher, new ReplaceMerge(), new SchemaValidator(['app.missing' => 'string']));
         $bridge->load(self::FIXTURES . '/app.php')->load(self::FIXTURES . '/app.production.php');
@@ -111,7 +118,8 @@ final class EventDispatcherBridgeTest extends TestCase
         $bridge->seal();
     }
 
-    public function testTheInnerConfigurationTakesLoadersTheBridgeDoesNotWrap(): void
+    #[Test]
+    public function theInnerConfigurationTakesLoadersTheBridgeDoesNotWrap(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher);
         $bridge->inner->registerLoader(new class implements Loader {
@@ -133,7 +141,8 @@ final class EventDispatcherBridgeTest extends TestCase
         self::assertSame('settings.custom', $bridge->getString('loaded'));
     }
 
-    public function testASealedBridgeRejectsLoads(): void
+    #[Test]
+    public function aSealedBridgeRejectsLoads(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher);
         $bridge->seal();
@@ -143,7 +152,8 @@ final class EventDispatcherBridgeTest extends TestCase
         $bridge->load(self::FIXTURES . '/app.php');
     }
 
-    public function testTypedReadsWithoutADefaultUseTheContractDefaults(): void
+    #[Test]
+    public function typedReadsWithoutADefaultUseTheContractDefaults(): void
     {
         $bridge = new EventDispatcherBridge($this->dispatcher);
         $bridge->seal();

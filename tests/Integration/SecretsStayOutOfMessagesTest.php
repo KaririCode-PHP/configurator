@@ -10,6 +10,7 @@ use KaririCode\Configurator\Core\Loader\TomlLoader;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
 use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -45,15 +46,16 @@ final class SecretsStayOutOfMessagesTest extends TestCase
      */
     public static function brokenFiles(): iterable
     {
-        yield 'YAML key at a bad indentation' => ['bad.yaml', "database:\n  host: localhost\n password: " . self::SECRET . "\n", "the key 'password'"];
-        yield 'YAML line without a key' => ['bare.yaml', "app:\n  name: demo\n" . self::SECRET . "\n", 'neither a key nor a sequence item'];
+        yield 'YAML key at a bad indentation' => ['bad.yaml', "database:\n  host: localhost\n password: " . self::SECRET . "\n", 'the key "password"'];
+        yield 'YAML line without a key' => ['bare.yaml', "app:\n  name: demo\n" . self::SECRET . "\n", "expected 'key: value' at indentation 0"];
         yield 'YAML flow collection with trailing text' => ['flow.yaml', 'tokens: [a, b] ' . self::SECRET . "\n", 'unexpected text after a flow collection'];
         yield 'TOML unquoted string' => ['bare.toml', "[database]\npassword = " . self::SECRET . "\n", 'invalid value (strings must be quoted) on line 2'];
         yield 'TOML string with trailing text' => ['tail.toml', 'password = "' . self::SECRET . '" x' . "\n", 'on line 1'];
     }
 
     #[DataProvider('brokenFiles')]
-    public function testParseErrorsDescribeTheLineWithoutItsValue(string $name, string $content, string $expected): void
+    #[Test]
+    public function parseErrorsDescribeTheLineWithoutItsValue(string $name, string $content, string $expected): void
     {
         $path = $this->directory . '/' . $name;
         file_put_contents($path, $content);
@@ -69,7 +71,8 @@ final class SecretsStayOutOfMessagesTest extends TestCase
         }
     }
 
-    public function testFailedCastsDoNotRepeatTheirPayload(): void
+    #[Test]
+    public function failedCastsDoNotRepeatTheirPayload(): void
     {
         $processor = new TypeCastProcessor();
 
@@ -83,7 +86,8 @@ final class SecretsStayOutOfMessagesTest extends TestCase
         }
     }
 
-    public function testKeysAndValuesStayOutOfStackTraces(): void
+    #[Test]
+    public function keysAndValuesStayOutOfStackTraces(): void
     {
         $previous = ini_set('zend.exception_ignore_args', '0');
 
@@ -98,7 +102,8 @@ final class SecretsStayOutOfMessagesTest extends TestCase
         }
     }
 
-    public function testTypedAccessorsDescribeTheRejectedString(): void
+    #[Test]
+    public function typedAccessorsDescribeTheRejectedString(): void
     {
         $config = new Configuration();
         $config->merge(['feature' => ['enabled' => self::SECRET]])->seal();

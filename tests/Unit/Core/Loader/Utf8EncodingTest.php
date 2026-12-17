@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\Utf8Encoding;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class Utf8EncodingTest extends TestCase
@@ -33,7 +34,8 @@ final class Utf8EncodingTest extends TestCase
     }
 
     #[DataProvider('scalars')]
-    public function testEncodesEveryLengthOfUtf8(int $codePoint, string $utf8): void
+    #[Test]
+    public function encodesEveryLengthOfUtf8(int $codePoint, string $utf8): void
     {
         self::assertSame(bin2hex($utf8), bin2hex(self::encoder()->encode($codePoint)));
     }
@@ -50,7 +52,8 @@ final class Utf8EncodingTest extends TestCase
     }
 
     #[DataProvider('nonScalars')]
-    public function testRejectsWhatIsNotAUnicodeScalarValue(int $codePoint): void
+    #[Test]
+    public function rejectsWhatIsNotAUnicodeScalarValue(int $codePoint): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2820);

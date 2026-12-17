@@ -65,7 +65,7 @@ final readonly class CacheBridge
         ?MergeStrategy $merge = null,
     ): Configuration {
         $cacheKey = $this->buildCacheKey($files, $merge);
-        /** @var mixed $cached PSR-16 get() returns mixed; checked below. */
+        /** @var mixed $cached PSR-16 get() returns mixed; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         $cached = $this->cache->get($cacheKey);
 
         if (is_array($cached)) {

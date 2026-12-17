@@ -94,7 +94,7 @@ final readonly class YamlLoader implements Loader
             return $this->parse($content);
         } catch (LoaderException $exception) {
             throw $exception->errorCode === ConfigCode::ParseError
-                ? LoaderException::parseError(path: $path, reason: $exception->reason, previous: $exception)
+                ? LoaderException::unparseable($path, $exception)
                 : $exception;
         }
     }
@@ -173,10 +173,7 @@ final readonly class YamlLoader implements Loader
             }
 
             if ($this->hasUnterminatedQuote($line)) {
-                throw LoaderException::unsupportedYamlFeature(
-                    'quoted scalars spanning several lines are not supported — use a block scalar (| or >)',
-                    $index + 1,
-                );
+                throw LoaderException::yamlMultiLineQuotedScalar($index + 1);
             }
 
             $lines[] = $line;
@@ -200,37 +197,36 @@ final readonly class YamlLoader implements Loader
     }
 
     /**
-     * Detects YAML features outside the configuration subset.
+     * Detects YAML features outside the configuration subset and throws the
+     * first one the line uses, where it finds it (E-074).
      *
      * @throws LoaderException
      */
     private function detectUnsupportedFeatures(string $line, int $lineNumber): void
     {
-        $feature = $this->unsupportedFeature($line);
-
-        if ($feature !== null) {
-            throw LoaderException::unsupportedYamlFeature($feature, $lineNumber);
-        }
-    }
-
-    /**
-     * The message for the first feature outside the subset that the line
-     * uses, or null.
-     */
-    private function unsupportedFeature(string $line): ?string
-    {
         $stripped = ltrim($line);
         $indentation = substr(string: $line, offset: 0, length: strlen($line) - strlen($stripped));
 
-        return match (true) {
-            $this->hasAnchor($stripped) => 'YAML anchors (&name) are not supported',
-            // Checked before aliases: a merge line always contains an alias.
-            preg_match('/^<< ?:/', $stripped) === 1 => 'YAML merge keys (<<:) are not supported',
-            $this->hasAlias($stripped) => 'YAML aliases (*name) are not supported',
-            preg_match('/!!\w+/', $stripped) === 1 => 'YAML type tags (!!type) are not supported',
-            str_contains($indentation, "\t") => 'Tab indentation is not allowed — use spaces only',
-            default => null,
-        };
+        if ($this->hasAnchor($stripped)) {
+            throw LoaderException::yamlAnchor($lineNumber);
+        }
+
+        // Checked before aliases: a merge line always contains an alias.
+        if (preg_match('/^<< ?:/', $stripped) === 1) {
+            throw LoaderException::yamlMergeKey($lineNumber);
+        }
+
+        if ($this->hasAlias($stripped)) {
+            throw LoaderException::yamlAlias($lineNumber);
+        }
+
+        if (preg_match('/!!\w+/', $stripped) === 1) {
+            throw LoaderException::yamlTypeTag($lineNumber);
+        }
+
+        if (str_contains($indentation, "\t")) {
+            throw LoaderException::yamlTabIndentation($lineNumber);
+        }
     }
 
     /**
@@ -379,7 +375,7 @@ final readonly class YamlLoader implements Loader
             }
 
             if ($contentIndent === null && $leadingWidth > $lineIndent) {
-                throw LoaderException::invalidSyntax('a blank line before the first line of a block scalar is indented past it');
+                throw LoaderException::overIndentedBlankLine();
             }
 
             $contentIndent ??= $lineIndent;
@@ -461,7 +457,7 @@ final readonly class YamlLoader implements Loader
 
         while ($this->flowDepth($joined) > 0) {
             if (++$index >= $count) {
-                throw LoaderException::invalidSyntax(sprintf('unterminated flow collection starting on line %d', $start));
+                throw LoaderException::unterminatedFlowCollection($start);
             }
 
             $next = trim($raw[$index]);
@@ -505,7 +501,7 @@ final readonly class YamlLoader implements Loader
     {
         foreach ($lines as $line) {
             if ($this->indentLevel($line) < $indent) {
-                throw LoaderException::invalidSyntax(sprintf('bad indentation at %s', $this->describe($line)));
+                throw LoaderException::badIndentation($this->keyOf($line));
             }
         }
 
@@ -532,7 +528,7 @@ final readonly class YamlLoader implements Loader
             $colon = $this->findKeyColon($stripped);
 
             if ($colon === false || $this->indentLevel($line) !== $indent || $this->isSequenceItem($stripped)) {
-                throw LoaderException::invalidSyntax(sprintf("expected 'key: value' at indentation %d, got %s", $indent, $this->describe($stripped)));
+                throw LoaderException::expectedMappingEntry($indent);
             }
 
             $key = $this->parseKey(substr(string: $stripped, offset: 0, length: $colon));
@@ -601,7 +597,7 @@ final readonly class YamlLoader implements Loader
             $line = $lines[$index];
 
             if ($this->indentLevel($line) !== $indent || !$this->isSequenceItem(ltrim($line))) {
-                throw LoaderException::invalidSyntax(sprintf("expected a sequence item '- ' at indentation %d, got %s", $indent, $this->describe($line)));
+                throw LoaderException::expectedSequenceItem($indent);
             }
 
             $itemEnd = $this->findBlockEnd(lines: $lines, from: $index + 1, end: $end, minIndent: $indent + 1);
@@ -655,7 +651,7 @@ final readonly class YamlLoader implements Loader
 
         if ($first === '[' || $first === '{' || $first === '"' || $first === "'") {
             if ($continuation !== []) {
-                throw LoaderException::invalidSyntax(sprintf('%s cannot follow a flow collection or a quoted scalar', $this->describe($continuation[0])));
+                throw LoaderException::continuationAfterFlowOrQuoted();
             }
 
             return match ($first) {
@@ -683,7 +679,7 @@ final readonly class YamlLoader implements Loader
             $part = $this->stripInlineComment(trim($line));
 
             if ($this->isSequenceItem($part) || $this->findKeyColon($part) !== false) {
-                throw LoaderException::invalidSyntax(sprintf('%s cannot continue a multi-line plain scalar', $this->describe($part)));
+                throw LoaderException::keyInPlainScalar();
             }
 
             $parts[] = $part;
@@ -811,13 +807,13 @@ final readonly class YamlLoader implements Loader
                 'x' => 2,
                 'u' => 4,
                 'U' => 8,
-                default => throw LoaderException::invalidSyntax(sprintf("invalid escape sequence '\\%s'", $escape)),
+                default => throw LoaderException::invalidEscape(),
             };
 
             $hex = substr(string: $value, offset: $i + 1, length: $width);
 
             if (preg_match('/^[0-9a-fA-F]{' . $width . '}\z/', $hex) !== 1) {
-                throw LoaderException::invalidSyntax(sprintf("invalid escape sequence '\\%s': expected %d hexadecimal digits", $escape, $width));
+                throw LoaderException::shortUnicodeEscape($width);
             }
 
             $result .= $this->encodeCodePoint((int) hexdec($hex));
@@ -882,16 +878,16 @@ final readonly class YamlLoader implements Loader
             if (isset(self::FLOW_CLOSERS[$char])) {
                 $expected[] = self::FLOW_CLOSERS[$char];
             } elseif (in_array(needle: $char, haystack: self::FLOW_CLOSERS, strict: true) && array_pop($expected) !== $char) {
-                throw LoaderException::invalidSyntax(sprintf("mismatched closing bracket '%s' in a flow collection", $char));
+                throw LoaderException::mismatchedFlowBracket();
             }
 
             if ($expected === [] && $i < $last) {
-                throw LoaderException::invalidSyntax('unexpected text after a flow collection');
+                throw LoaderException::textAfterFlowCollection();
             }
         }
 
         if ($expected !== []) {
-            throw LoaderException::invalidSyntax('unbalanced flow collection');
+            throw LoaderException::unbalancedFlowCollection();
         }
     }
 
@@ -933,19 +929,17 @@ final readonly class YamlLoader implements Loader
     // ── Utility ──────────────────────────────────────────────────────────
 
     /**
-     * Names a line for an error message without repeating its value: the
-     * key of a "key:" line, or the kind of line it is.
+     * The key the line holds, or null when it holds none; a syntax error
+     * names a key, never the rest of the line (E-047).
      */
-    private function describe(string $line): string
+    private function keyOf(string $line): ?string
     {
         $stripped = ltrim($line);
         $colon = $this->findKeyColon($stripped);
 
-        return match (true) {
-            $this->isSequenceItem($stripped) => 'a sequence item',
-            $colon !== false => sprintf("the key '%s'", $this->parseKey(substr(string: $stripped, offset: 0, length: $colon))),
-            default => 'a line that is neither a key nor a sequence item',
-        };
+        return $this->isSequenceItem($stripped) || $colon === false
+            ? null
+            : $this->parseKey(substr(string: $stripped, offset: 0, length: $colon));
     }
 
     /**

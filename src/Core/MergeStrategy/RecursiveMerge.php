@@ -39,7 +39,7 @@ final readonly class RecursiveMerge implements MergeStrategy
     {
         $nested = [];
 
-        /** @var mixed $value configuration values are untyped; only maps merge */
+        /** @var mixed $value configuration values are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         foreach ($source as $key => $value) {
             if (
                 is_string($key)

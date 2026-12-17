@@ -78,7 +78,7 @@ final readonly class TomlLoader implements Loader
             return $this->parse($content);
         } catch (LoaderException $exception) {
             throw $exception->errorCode === ConfigCode::ParseError
-                ? LoaderException::parseError(path: $path, reason: $exception->reason, previous: $exception)
+                ? LoaderException::unparseable($path, $exception)
                 : $exception;
         }
     }
@@ -128,7 +128,7 @@ final readonly class TomlLoader implements Loader
                 $equals = strpos($this->maskStrings($line), '=');
 
                 if ($equals === false) {
-                    throw LoaderException::invalidSyntax("expected 'key = value'");
+                    throw LoaderException::expectedKeyValue();
                 }
 
                 $key = $this->parseKey(substr(string: $line, offset: 0, length: $equals));
@@ -136,7 +136,7 @@ final readonly class TomlLoader implements Loader
                 $document->assign(table: $table, key: $key, value: $this->parseValue($valueText, $lineNumber));
             } catch (LoaderException $exception) {
                 throw $exception->errorCode === ConfigCode::ParseError
-                    ? LoaderException::invalidSyntax(sprintf('%s on line %d', $exception->reason, $lineNumber))
+                    ? LoaderException::atLine($exception, $lineNumber)
                     : $exception;
             }
         }
@@ -150,17 +150,11 @@ final readonly class TomlLoader implements Loader
     private function detectUnsupportedSyntax(string $line, int $lineNumber): void
     {
         if (str_starts_with($line, '[[')) {
-            throw LoaderException::unsupportedTomlFeature(
-                'TOML arrays of tables ([[table]]) are not supported',
-                $lineNumber,
-            );
+            throw LoaderException::tomlArrayOfTables($lineNumber);
         }
 
         if (str_contains($line, '"""') || str_contains($line, "'''")) {
-            throw LoaderException::unsupportedTomlFeature(
-                'TOML multi-line strings (""" or \'\'\') are not supported',
-                $lineNumber,
-            );
+            throw LoaderException::tomlMultiLineString($lineNumber);
         }
     }
 
@@ -183,7 +177,7 @@ final readonly class TomlLoader implements Loader
 
         while ($this->bracketDepth($value) > 0) {
             if (++$index >= $count) {
-                throw LoaderException::invalidSyntax('unterminated array');
+                throw LoaderException::unterminatedArray();
             }
 
             $value .= "\n" . trim($this->stripComment($lines[$index]));
@@ -202,7 +196,7 @@ final readonly class TomlLoader implements Loader
     private function parseTableHeader(string $line): array
     {
         if (!str_ends_with($line, ']')) {
-            throw LoaderException::invalidSyntax(sprintf("malformed table header '%s'", $line));
+            throw LoaderException::malformedTableHeader();
         }
 
         return $this->parseKey(substr(string: $line, offset: 1, length: -1));
@@ -231,7 +225,7 @@ final readonly class TomlLoader implements Loader
                 $close = $this->closingQuote($key, $position);
 
                 if ($close === -1) {
-                    throw LoaderException::invalidSyntax(sprintf("unterminated quoted key '%s'", trim($key)));
+                    throw LoaderException::unterminatedQuotedKey();
                 }
 
                 $segments[] = $this->decodeString(substr(string: $key, offset: $position, length: $close - $position + 1));
@@ -240,7 +234,7 @@ final readonly class TomlLoader implements Loader
                 $segments[] = $match[0];
                 $position += strlen($match[0]);
             } else {
-                throw LoaderException::invalidSyntax(sprintf("invalid key '%s'", trim($key)));
+                throw LoaderException::invalidKey();
             }
 
             $position = $this->skipWhitespace($key, $position);
@@ -250,7 +244,7 @@ final readonly class TomlLoader implements Loader
             }
 
             if ($key[$position] !== '.') {
-                throw LoaderException::invalidSyntax(sprintf("invalid key '%s'", trim($key)));
+                throw LoaderException::invalidKey();
             }
 
             ++$position;
@@ -270,12 +264,12 @@ final readonly class TomlLoader implements Loader
         $first = $value[0] ?? '';
 
         if ($first === '') {
-            throw LoaderException::invalidSyntax('missing value');
+            throw LoaderException::missingValue();
         }
 
         if ($first === '"' || $first === "'") {
             if ($this->closingQuote($value, 0) !== strlen($value) - 1) {
-                throw LoaderException::invalidSyntax('invalid string (unterminated, or text after the closing quote)');
+                throw LoaderException::invalidString();
             }
 
             return $this->decodeString($value);
@@ -290,10 +284,7 @@ final readonly class TomlLoader implements Loader
         }
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}|^\d{2}:\d{2}:\d{2}/', $value) === 1) {
-            throw LoaderException::unsupportedTomlFeature(
-                'TOML date/time values are not supported — quote them as strings',
-                $lineNumber,
-            );
+            throw LoaderException::tomlDateTime($lineNumber);
         }
 
         return match ($value) {
@@ -338,7 +329,7 @@ final readonly class TomlLoader implements Loader
             return (float) str_replace(search: '_', replace: '', subject: $value);
         }
 
-        throw LoaderException::invalidSyntax('invalid value (strings must be quoted)');
+        throw LoaderException::unquotedString();
     }
 
     /**
@@ -347,7 +338,7 @@ final readonly class TomlLoader implements Loader
     private function toInteger(int|float $number, string $source): int
     {
         if (!is_int($number)) {
-            throw LoaderException::invalidSyntax('integer does not fit in 64 bits');
+            throw LoaderException::integerOverflow();
         }
 
         return $number;
@@ -363,7 +354,7 @@ final readonly class TomlLoader implements Loader
         $body = substr(string: $token, offset: 1, length: -1);
 
         if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $body) === 1) {
-            throw LoaderException::invalidSyntax('control characters must be escaped in strings');
+            throw LoaderException::unescapedControlCharacter();
         }
 
         if ($token[0] === "'") {
@@ -391,13 +382,13 @@ final readonly class TomlLoader implements Loader
             $width = match ($escape) {
                 'u' => 4,
                 'U' => 8,
-                default => throw LoaderException::invalidSyntax(sprintf("invalid escape sequence '\\%s'", $escape)),
+                default => throw LoaderException::invalidEscape(),
             };
 
             $hex = substr(string: $body, offset: $i + 1, length: $width);
 
             if (preg_match('/^[0-9A-Fa-f]{' . $width . '}\z/', $hex) !== 1) {
-                throw LoaderException::invalidSyntax(sprintf("invalid escape sequence '\\%s': expected %d hexadecimal digits", $escape, $width));
+                throw LoaderException::shortUnicodeEscape($width);
             }
 
             $result .= $this->encodeCodePoint((int) hexdec($hex));
@@ -432,7 +423,7 @@ final readonly class TomlLoader implements Loader
         $this->assertClosesAtEnd($value);
 
         if (str_contains($value, "\n")) {
-            throw LoaderException::invalidSyntax('inline tables must be on a single line');
+            throw LoaderException::multiLineInlineTable();
         }
 
         $table = new TomlDocument();
@@ -441,7 +432,7 @@ final readonly class TomlLoader implements Loader
             $equals = strpos($this->maskStrings($entry), '=');
 
             if ($equals === false) {
-                throw LoaderException::invalidSyntax("expected 'key = value' in an inline table");
+                throw LoaderException::expectedInlineKeyValue();
             }
 
             $key = $this->parseKey(substr(string: $entry, offset: 0, length: $equals));
@@ -493,7 +484,7 @@ final readonly class TomlLoader implements Loader
         }
 
         if (in_array(needle: '', haystack: $pieces, strict: true)) {
-            throw LoaderException::invalidSyntax("unexpected ',' (empty item)");
+            throw LoaderException::emptyItem();
         }
 
         return $pieces;
@@ -516,16 +507,16 @@ final readonly class TomlLoader implements Loader
             if (isset(self::CLOSERS[$char])) {
                 $expected[] = self::CLOSERS[$char];
             } elseif (in_array(needle: $char, haystack: self::CLOSERS, strict: true) && array_pop($expected) !== $char) {
-                throw LoaderException::invalidSyntax(sprintf("mismatched closing bracket '%s'", $char));
+                throw LoaderException::mismatchedBracket();
             }
 
             if ($expected === [] && $i < $last) {
-                throw LoaderException::invalidSyntax('unexpected text after a closing bracket');
+                throw LoaderException::textAfterBracket();
             }
         }
 
         if ($expected !== []) {
-            throw LoaderException::invalidSyntax('unbalanced brackets');
+            throw LoaderException::unbalancedBrackets();
         }
     }
 

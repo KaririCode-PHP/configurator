@@ -7,18 +7,21 @@ namespace KaririCode\Configurator\Tests\Unit\Event;
 use KaririCode\Configurator\Event\ConfigLoaded;
 use KaririCode\Configurator\Event\ConfigLoadError;
 use KaririCode\Configurator\Event\ConfigSealed;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EventTest extends TestCase
 {
-    public function testConfigLoadedCarriesFilePath(): void
+    #[Test]
+    public function configLoadedCarriesFilePath(): void
     {
         $event = new ConfigLoaded('/app/config/database.php');
 
         self::assertSame('/app/config/database.php', $event->filePath);
     }
 
-    public function testConfigLoadErrorCarriesPathAndException(): void
+    #[Test]
+    public function configLoadErrorCarriesPathAndException(): void
     {
         $exception = new \RuntimeException('parse failed');
         $event = new ConfigLoadError('/app/config/broken.yaml', $exception);
@@ -27,14 +30,16 @@ final class EventTest extends TestCase
         self::assertSame($exception, $event->exception);
     }
 
-    public function testConfigSealedCarriesKeys(): void
+    #[Test]
+    public function configSealedCarriesKeys(): void
     {
         $event = new ConfigSealed(['app', 'database', 'cache']);
 
         self::assertSame(['app', 'database', 'cache'], $event->keys);
     }
 
-    public function testEventsAreReadonly(): void
+    #[Test]
+    public function eventsAreReadonly(): void
     {
         $loaded = new ConfigLoaded('/path');
         $sealed = new ConfigSealed(['key']);

@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class YamlLoaderTest extends TestCase
@@ -21,7 +22,8 @@ final class YamlLoaderTest extends TestCase
 
     // ── Basic Loading ────────────────────────────────────────────────────
 
-    public function testLoadsValidYamlConfig(): void
+    #[Test]
+    public function loadsValidYamlConfig(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -30,7 +32,8 @@ final class YamlLoaderTest extends TestCase
         self::assertSame('json', self::at($data, 'logging', 'format'));
     }
 
-    public function testThrowsForNonExistentFile(): void
+    #[Test]
+    public function throwsForNonExistentFile(): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2811);
@@ -38,7 +41,8 @@ final class YamlLoaderTest extends TestCase
         $this->loader->load('/nonexistent/file.yaml');
     }
 
-    public function testSupportsYamlExtensions(): void
+    #[Test]
+    public function supportsYamlExtensions(): void
     {
         self::assertTrue($this->loader->supports('yaml'));
         self::assertTrue($this->loader->supports('yml'));
@@ -48,7 +52,8 @@ final class YamlLoaderTest extends TestCase
 
     // ── Nested Structures ────────────────────────────────────────────────
 
-    public function testParsesNestedMappings(): void
+    #[Test]
+    public function parsesNestedMappings(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -59,7 +64,8 @@ final class YamlLoaderTest extends TestCase
 
     // ── Sequences ────────────────────────────────────────────────────────
 
-    public function testParsesBlockSequences(): void
+    #[Test]
+    public function parsesBlockSequences(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -71,14 +77,16 @@ final class YamlLoaderTest extends TestCase
 
     // ── Type Casting ─────────────────────────────────────────────────────
 
-    public function testCastsNullValues(): void
+    #[Test]
+    public function castsNullValues(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
         self::assertNull(self::at($data, 'types', 'null_value'));
     }
 
-    public function testCastsBooleanValues(): void
+    #[Test]
+    public function castsBooleanValues(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -86,7 +94,8 @@ final class YamlLoaderTest extends TestCase
         self::assertFalse(self::at($data, 'types', 'bool_false'));
     }
 
-    public function testCastsIntegerValues(): void
+    #[Test]
+    public function castsIntegerValues(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -94,28 +103,32 @@ final class YamlLoaderTest extends TestCase
         self::assertSame(-17, self::at($data, 'types', 'negative'));
     }
 
-    public function testCastsFloatValues(): void
+    #[Test]
+    public function castsFloatValues(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
         self::assertSame(3.14, self::at($data, 'types', 'float_val'));
     }
 
-    public function testCastsHexValues(): void
+    #[Test]
+    public function castsHexValues(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
         self::assertSame(255, self::at($data, 'types', 'hex'));
     }
 
-    public function testCastsInfinity(): void
+    #[Test]
+    public function castsInfinity(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
         self::assertSame(INF, self::at($data, 'types', 'infinity'));
     }
 
-    public function testPreservesQuotedStrings(): void
+    #[Test]
+    public function preservesQuotedStrings(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -124,7 +137,8 @@ final class YamlLoaderTest extends TestCase
 
     // ── Block Scalars ────────────────────────────────────────────────────
 
-    public function testParsesLiteralBlockScalar(): void
+    #[Test]
+    public function parsesLiteralBlockScalar(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -134,7 +148,8 @@ final class YamlLoaderTest extends TestCase
         self::assertStringContainsString("preserved with newlines", $description);
     }
 
-    public function testParsesFoldedBlockScalar(): void
+    #[Test]
+    public function parsesFoldedBlockScalar(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -148,14 +163,16 @@ final class YamlLoaderTest extends TestCase
 
     // ── Flow Collections ─────────────────────────────────────────────────
 
-    public function testParsesFlowSequence(): void
+    #[Test]
+    public function parsesFlowSequence(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
         self::assertSame(['alpha', 'beta', 'gamma'], $data['flow_seq']);
     }
 
-    public function testParsesFlowMapping(): void
+    #[Test]
+    public function parsesFlowMapping(): void
     {
         $data = $this->loader->load($this->fixturesPath . '/logging.yaml');
 
@@ -165,7 +182,8 @@ final class YamlLoaderTest extends TestCase
 
     // ── Edge Cases ───────────────────────────────────────────────────────
 
-    public function testEmptyFileReturnsEmptyArray(): void
+    #[Test]
+    public function emptyFileReturnsEmptyArray(): void
     {
         $yamlFile = sys_get_temp_dir() . '/yaml_' . bin2hex(random_bytes(4)) . '.yaml';
         file_put_contents($yamlFile, '');
@@ -178,7 +196,8 @@ final class YamlLoaderTest extends TestCase
         }
     }
 
-    public function testCommentsAreIgnored(): void
+    #[Test]
+    public function commentsAreIgnored(): void
     {
         $tempFile = sys_get_temp_dir() . '/yaml_' . bin2hex(random_bytes(4)) . '.yaml';
         file_put_contents($tempFile, "# Full line comment\nkey: value # inline comment\n");
@@ -191,7 +210,8 @@ final class YamlLoaderTest extends TestCase
         }
     }
 
-    public function testDocumentMarkersAreIgnored(): void
+    #[Test]
+    public function documentMarkersAreIgnored(): void
     {
         $tempFile = sys_get_temp_dir() . '/yaml_' . bin2hex(random_bytes(4)) . '.yaml';
         file_put_contents($tempFile, "---\nkey: value\n...\n");

@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\TomlLoader;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class TomlLoaderTest extends TestCase
@@ -29,7 +30,8 @@ final class TomlLoaderTest extends TestCase
 
     // ── Extension Support ────────────────────────────────────────────────
 
-    public function testSupportsTomlExtension(): void
+    #[Test]
+    public function supportsTomlExtension(): void
     {
         self::assertTrue($this->loader->supports('toml'));
         self::assertFalse($this->loader->supports('ini'));
@@ -37,7 +39,8 @@ final class TomlLoaderTest extends TestCase
 
     // ── Scalars ──────────────────────────────────────────────────────────
 
-    public function testStringIntFloatBool(): void
+    #[Test]
+    public function stringIntFloatBool(): void
     {
         $result = $this->load("name = \"KaririCode\"\nport = 8080\nratio = 3.14\ndebug = true\n");
 
@@ -47,7 +50,8 @@ final class TomlLoaderTest extends TestCase
         self::assertTrue($result['debug']);
     }
 
-    public function testIntegerRadixes(): void
+    #[Test]
+    public function integerRadixes(): void
     {
         $result = $this->load("h = 0xff\no = 0o17\nb = 0b1010\nsep = 1_000_000\n");
 
@@ -57,28 +61,32 @@ final class TomlLoaderTest extends TestCase
         self::assertSame(1000000, $result['sep']);
     }
 
-    public function testLiteralStringHasNoEscapes(): void
+    #[Test]
+    public function literalStringHasNoEscapes(): void
     {
         $result = $this->load("path = 'C:\\Users\\raw'\n");
 
         self::assertSame('C:\\Users\\raw', $result['path']);
     }
 
-    public function testBasicStringEscapes(): void
+    #[Test]
+    public function basicStringEscapes(): void
     {
         $result = $this->load('msg = "line1\nline2\ttab"' . "\n");
 
         self::assertSame("line1\nline2\ttab", $result['msg']);
     }
 
-    public function testUnicodeEscape(): void
+    #[Test]
+    public function unicodeEscape(): void
     {
         $result = $this->load('emoji = "caf\u00e9 \u20ac \U0001F510"' . "\n");
 
         self::assertSame('café € 🔐', $result['emoji']);
     }
 
-    public function testInfinityAndNan(): void
+    #[Test]
+    public function infinityAndNan(): void
     {
         $result = $this->load("a = inf\nb = -inf\nc = nan\n");
 
@@ -89,7 +97,8 @@ final class TomlLoaderTest extends TestCase
 
     // ── Tables and Keys ──────────────────────────────────────────────────
 
-    public function testTable(): void
+    #[Test]
+    public function table(): void
     {
         $result = $this->load("[database]\nhost = \"localhost\"\nport = 5432\n");
 
@@ -97,14 +106,16 @@ final class TomlLoaderTest extends TestCase
         self::assertSame(5432, self::at($result, 'database', 'port'));
     }
 
-    public function testDottedTable(): void
+    #[Test]
+    public function dottedTable(): void
     {
         $result = $this->load("[a.b.c]\nvalue = 1\n");
 
         self::assertSame(1, self::at($result, 'a', 'b', 'c', 'value'));
     }
 
-    public function testDottedKeys(): void
+    #[Test]
+    public function dottedKeys(): void
     {
         $result = $this->load("server.host = \"web1\"\nserver.port = 80\n");
 
@@ -112,7 +123,8 @@ final class TomlLoaderTest extends TestCase
         self::assertSame(80, self::at($result, 'server', 'port'));
     }
 
-    public function testTwoTables(): void
+    #[Test]
+    public function twoTables(): void
     {
         $result = $this->load("[app]\nname = \"x\"\n\n[db]\nname = \"y\"\n");
 
@@ -122,7 +134,8 @@ final class TomlLoaderTest extends TestCase
 
     // ── Arrays and Inline Tables ─────────────────────────────────────────
 
-    public function testArrays(): void
+    #[Test]
+    public function arrays(): void
     {
         $result = $this->load("ports = [80, 443, 8080]\nhosts = [\"a\", \"b\"]\n");
 
@@ -130,28 +143,32 @@ final class TomlLoaderTest extends TestCase
         self::assertSame(['a', 'b'], $result['hosts']);
     }
 
-    public function testNestedArray(): void
+    #[Test]
+    public function nestedArray(): void
     {
         $result = $this->load("matrix = [[1, 2], [3, 4]]\n");
 
         self::assertSame([[1, 2], [3, 4]], $result['matrix']);
     }
 
-    public function testMultiLineArray(): void
+    #[Test]
+    public function multiLineArray(): void
     {
         $result = $this->load("items = [\n  1,\n  2,\n  3,\n]\n");
 
         self::assertSame([1, 2, 3], $result['items']);
     }
 
-    public function testInlineTable(): void
+    #[Test]
+    public function inlineTable(): void
     {
         $result = $this->load("point = { x = 1, y = 2 }\n");
 
         self::assertSame(['x' => 1, 'y' => 2], $result['point']);
     }
 
-    public function testEmptyCollections(): void
+    #[Test]
+    public function emptyCollections(): void
     {
         $result = $this->load("a = []\nb = {}\n");
 
@@ -161,14 +178,16 @@ final class TomlLoaderTest extends TestCase
 
     // ── Comments ─────────────────────────────────────────────────────────
 
-    public function testCommentsStripped(): void
+    #[Test]
+    public function commentsStripped(): void
     {
         $result = $this->load("# full line\nkey = \"val\"  # trailing\n");
 
         self::assertSame('val', $result['key']);
     }
 
-    public function testHashInsideStringPreserved(): void
+    #[Test]
+    public function hashInsideStringPreserved(): void
     {
         $result = $this->load("url = \"http://example.com#frag\"\n");
 
@@ -177,7 +196,8 @@ final class TomlLoaderTest extends TestCase
 
     // ── Unsupported Feature Detection ────────────────────────────────────
 
-    public function testDetectsArrayOfTables(): void
+    #[Test]
+    public function detectsArrayOfTables(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionMessage('arrays of tables');
@@ -185,7 +205,8 @@ final class TomlLoaderTest extends TestCase
         $this->load("[[products]]\nname = \"x\"\n");
     }
 
-    public function testDetectsMultiLineString(): void
+    #[Test]
+    public function detectsMultiLineString(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionMessage('multi-line strings');
@@ -193,7 +214,8 @@ final class TomlLoaderTest extends TestCase
         $this->load("desc = \"\"\"\nmany\nlines\n\"\"\"\n");
     }
 
-    public function testDetectsDateTime(): void
+    #[Test]
+    public function detectsDateTime(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionMessage('date/time');
@@ -203,7 +225,8 @@ final class TomlLoaderTest extends TestCase
 
     // ── Errors ───────────────────────────────────────────────────────────
 
-    public function testThrowsForNonExistentFile(): void
+    #[Test]
+    public function throwsForNonExistentFile(): void
     {
         $this->expectException(LoaderException::class);
 
@@ -239,7 +262,8 @@ final class TomlLoaderTest extends TestCase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('invalidDocuments')]
-    public function testRejectsInvalidDocument(string $toml): void
+    #[Test]
+    public function rejectsInvalidDocument(string $toml): void
     {
         $this->expectException(LoaderException::class);
         $this->expectExceptionCode(2820);
@@ -247,7 +271,8 @@ final class TomlLoaderTest extends TestCase
         $this->load($toml);
     }
 
-    public function testEscapedBackslashBeforeClosingQuote(): void
+    #[Test]
+    public function escapedBackslashBeforeClosingQuote(): void
     {
         $data = $this->load("paths = [\"C:\\\\\", \"D:\\\\\"]\np = \"C:\\\\\" # win\n");
 
@@ -255,19 +280,22 @@ final class TomlLoaderTest extends TestCase
         self::assertSame('C:\\', $data['p']);
     }
 
-    public function testQuotedEmptyAndDottedKeySegments(): void
+    #[Test]
+    public function quotedEmptyAndDottedKeySegments(): void
     {
         self::assertSame(['' => 1, 'a' => ['b.c' => 2]], $this->load("\"\" = 1\na.\"b.c\" = 2\n"));
     }
 
-    public function testSubTableOfDottedTableIsAllowed(): void
+    #[Test]
+    public function subTableOfDottedTableIsAllowed(): void
     {
         $data = $this->load("[fruit]\napple.color = \"red\"\n[fruit.apple.texture]\nsmooth = true\n");
 
         self::assertSame(['color' => 'red', 'texture' => ['smooth' => true]], self::at($data, 'fruit', 'apple'));
     }
 
-    public function testErrorReportsRealPathAndLineAfterMultiLineArray(): void
+    #[Test]
+    public function errorReportsRealPathAndLineAfterMultiLineArray(): void
     {
         $path = $this->fixtureDir . '/diag.toml';
         file_put_contents($path, "items = [\n  1,\n  2,\n]\nport = 80a\n");
@@ -281,7 +309,8 @@ final class TomlLoaderTest extends TestCase
         }
     }
 
-    public function testUnsupportedFeatureKeepsItsErrorCode(): void
+    #[Test]
+    public function unsupportedFeatureKeepsItsErrorCode(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(2823);
@@ -291,45 +320,51 @@ final class TomlLoaderTest extends TestCase
 
     // ── Definition rules ─────────────────────────────────────────────────
 
-    public function testAValueCannotBecomeATable(): void
+    #[Test]
+    public function aValueCannotBecomeATable(): void
     {
         foreach (["a = 1\na.b = 2\n", "a = 1\n[a.b]\n"] as $document) {
             try {
                 $this->load($document);
                 self::fail('a value cannot be extended: ' . $document);
             } catch (LoaderException $exception) {
-                self::assertStringContainsString("key 'a' is not a table", $exception->getMessage());
+                self::assertStringContainsString('key "a" is not a table', $exception->getMessage());
             }
         }
     }
 
-    public function testAHeaderTableKeepsItsOriginBelowAChild(): void
+    #[Test]
+    public function aHeaderTableKeepsItsOriginBelowAChild(): void
     {
         $this->expectException(LoaderException::class);
-        $this->expectExceptionMessage("table 'a' is already defined");
+        $this->expectExceptionMessage('table "a" is already defined');
 
         $this->load("[a]\n[a.b]\n[a]\n");
     }
 
-    public function testAParentDeclaredAfterItsChildIsAllowedOnce(): void
+    #[Test]
+    public function aParentDeclaredAfterItsChildIsAllowedOnce(): void
     {
         self::assertSame(['a' => ['b' => ['x' => 1], 'y' => 2]], $this->load("[a.b]\nx = 1\n[a]\ny = 2\n"));
     }
 
-    public function testADottedKeyBelowAHeaderCreatesItsTables(): void
+    #[Test]
+    public function aDottedKeyBelowAHeaderCreatesItsTables(): void
     {
         self::assertSame(['a' => ['b' => ['c' => 1], 'd' => 2]], $this->load("[a]\nb.c = 1\nd = 2\n"));
     }
 
-    public function testQuotedKeysThatLookLikePathsAreDistinct(): void
+    #[Test]
+    public function quotedKeysThatLookLikePathsAreDistinct(): void
     {
         self::assertSame(['ab' => 1, 'a:b' => 2, 'a' => ['b' => 3]], $this->load("\"ab\" = 1\n\"a:b\" = 2\na.b = 3\n"));
     }
 
-    public function testADuplicateDottedKeyIsNamedInFull(): void
+    #[Test]
+    public function aDuplicateDottedKeyIsNamedInFull(): void
     {
         $this->expectException(LoaderException::class);
-        $this->expectExceptionMessage("duplicate key 'a.b' on line 2");
+        $this->expectExceptionMessage('duplicate key "a.b" on line 2');
 
         $this->load("a.b = 1\na.b = 2\n");
     }

@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Processor;
 use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Processor\EnvironmentProcessor;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EnvironmentProcessorTest extends TestCase
@@ -26,7 +27,8 @@ final class EnvironmentProcessorTest extends TestCase
 
     // ── supports() ───────────────────────────────────────────────────────
 
-    public function testSupportsStringWithDollarBrace(): void
+    #[Test]
+    public function supportsStringWithDollarBrace(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -34,7 +36,8 @@ final class EnvironmentProcessorTest extends TestCase
         self::assertTrue($processor->supports('host: ${DB_HOST}'));
     }
 
-    public function testDoesNotSupportNonStrings(): void
+    #[Test]
+    public function doesNotSupportNonStrings(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -44,7 +47,8 @@ final class EnvironmentProcessorTest extends TestCase
         self::assertFalse($processor->supports([]));
     }
 
-    public function testDoesNotSupportStringWithoutPlaceholder(): void
+    #[Test]
+    public function doesNotSupportStringWithoutPlaceholder(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -55,14 +59,16 @@ final class EnvironmentProcessorTest extends TestCase
 
     // ── Simple interpolation ─────────────────────────────────────────────
 
-    public function testResolvesSingleVariable(): void
+    #[Test]
+    public function resolvesSingleVariable(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
         self::assertSame('db.prod.example.com', $processor->process('${DB_HOST}'));
     }
 
-    public function testResolvesMultipleVariablesInString(): void
+    #[Test]
+    public function resolvesMultipleVariablesInString(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -72,7 +78,8 @@ final class EnvironmentProcessorTest extends TestCase
         );
     }
 
-    public function testPreservesTextAroundVariable(): void
+    #[Test]
+    public function preservesTextAroundVariable(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -84,28 +91,32 @@ final class EnvironmentProcessorTest extends TestCase
 
     // ── Default values ───────────────────────────────────────────────────
 
-    public function testUsesDefaultWhenVariableUndefined(): void
+    #[Test]
+    public function usesDefaultWhenVariableUndefined(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
         self::assertSame('localhost', $processor->process('${UNDEFINED_VAR:localhost}'));
     }
 
-    public function testBashStyleDefaultWithDash(): void
+    #[Test]
+    public function bashStyleDefaultWithDash(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
         self::assertSame('fallback', $processor->process('${UNDEFINED_VAR:-fallback}'));
     }
 
-    public function testDefinedVariableIgnoresDefault(): void
+    #[Test]
+    public function definedVariableIgnoresDefault(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
         self::assertSame('db.prod.example.com', $processor->process('${DB_HOST:localhost}'));
     }
 
-    public function testEmptyDefaultIsValid(): void
+    #[Test]
+    public function emptyDefaultIsValid(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -114,7 +125,8 @@ final class EnvironmentProcessorTest extends TestCase
 
     // ── Strict mode ──────────────────────────────────────────────────────
 
-    public function testStrictModeThrowsOnUndefinedVariable(): void
+    #[Test]
+    public function strictModeThrowsOnUndefinedVariable(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: true);
 
@@ -124,14 +136,16 @@ final class EnvironmentProcessorTest extends TestCase
         $processor->process('${UNDEFINED_VAR}');
     }
 
-    public function testStrictModeAllowsDefaultValues(): void
+    #[Test]
+    public function strictModeAllowsDefaultValues(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: true);
 
         self::assertSame('fallback', $processor->process('${UNDEFINED_VAR:fallback}'));
     }
 
-    public function testNonStrictReturnsEmptyForUndefined(): void
+    #[Test]
+    public function nonStrictReturnsEmptyForUndefined(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -140,7 +154,8 @@ final class EnvironmentProcessorTest extends TestCase
 
     // ── Nested defaults ──────────────────────────────────────────────────
 
-    public function testNestedDefaultFallback(): void
+    #[Test]
+    public function nestedDefaultFallback(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -151,7 +166,8 @@ final class EnvironmentProcessorTest extends TestCase
         );
     }
 
-    public function testNestedDefaultResolvesFirstAvailable(): void
+    #[Test]
+    public function nestedDefaultResolvesFirstAvailable(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -162,7 +178,8 @@ final class EnvironmentProcessorTest extends TestCase
         );
     }
 
-    public function testTripleNestedDefault(): void
+    #[Test]
+    public function tripleNestedDefault(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -173,7 +190,8 @@ final class EnvironmentProcessorTest extends TestCase
         );
     }
 
-    public function testTripleNestedResolvesMiddle(): void
+    #[Test]
+    public function tripleNestedResolvesMiddle(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -184,7 +202,8 @@ final class EnvironmentProcessorTest extends TestCase
         );
     }
 
-    public function testNestedWithTextAround(): void
+    #[Test]
+    public function nestedWithTextAround(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -194,7 +213,8 @@ final class EnvironmentProcessorTest extends TestCase
         );
     }
 
-    public function testNestedDefaultWithSurroundingText(): void
+    #[Test]
+    public function nestedDefaultWithSurroundingText(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -206,21 +226,24 @@ final class EnvironmentProcessorTest extends TestCase
 
     // ── Edge cases ───────────────────────────────────────────────────────
 
-    public function testEmptyVariableReturnsEmptyString(): void
+    #[Test]
+    public function emptyVariableReturnsEmptyString(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
         self::assertSame('', $processor->process('${EMPTY_VAR}'));
     }
 
-    public function testNonStringInputPassesThrough(): void
+    #[Test]
+    public function nonStringInputPassesThrough(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
         self::assertSame(42, $processor->process(42));
     }
 
-    public function testDefaultsToSystemEnvironment(): void
+    #[Test]
+    public function defaultsToSystemEnvironment(): void
     {
         // Constructor without resolver should create SystemEnvironmentResolver
         $processor = new EnvironmentProcessor(strict: false);
@@ -230,7 +253,8 @@ final class EnvironmentProcessorTest extends TestCase
         self::assertSame('', $result);
     }
 
-    public function testAdjacentPlaceholders(): void
+    #[Test]
+    public function adjacentPlaceholders(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -240,7 +264,8 @@ final class EnvironmentProcessorTest extends TestCase
         );
     }
 
-    public function testUnbalancedBraceOutputsLiteral(): void
+    #[Test]
+    public function unbalancedBraceOutputsLiteral(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -248,14 +273,16 @@ final class EnvironmentProcessorTest extends TestCase
         self::assertSame('${UNCLOSED', $processor->process('${UNCLOSED'));
     }
 
-    public function testDollarSignWithoutBraceIsLiteral(): void
+    #[Test]
+    public function dollarSignWithoutBraceIsLiteral(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
         self::assertSame('price is $5', $processor->process('price is $5'));
     }
 
-    public function testEmptyPlaceholderNonStrict(): void
+    #[Test]
+    public function emptyPlaceholderNonStrict(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -263,7 +290,8 @@ final class EnvironmentProcessorTest extends TestCase
         self::assertSame('', $processor->process('${}'));
     }
 
-    public function testResolvedValueContainingColon(): void
+    #[Test]
+    public function resolvedValueContainingColon(): void
     {
         $resolver = new InMemoryEnvironmentResolver([
             'DSN' => 'pgsql:host=localhost:5432',
@@ -278,7 +306,8 @@ final class EnvironmentProcessorTest extends TestCase
 
     // ── Boundaries ───────────────────────────────────────────────────────
 
-    public function testADollarOrAnOpenReferenceAtTheEndStaysLiteral(): void
+    #[Test]
+    public function aDollarOrAnOpenReferenceAtTheEndStaysLiteral(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -287,7 +316,8 @@ final class EnvironmentProcessorTest extends TestCase
         self::assertSame('open ${DB_HOST', $processor->process('open ${DB_HOST'));
     }
 
-    public function testAnEmptyNestedReferenceInADefaultResolvesLeniently(): void
+    #[Test]
+    public function anEmptyNestedReferenceInADefaultResolvesLeniently(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: false);
 
@@ -295,7 +325,8 @@ final class EnvironmentProcessorTest extends TestCase
         self::assertSame('db.prod.example.com:5432', $processor->process('${DB_HOST}:${DB_PORT}'));
     }
 
-    public function testTheNameEndsAtTheFirstColon(): void
+    #[Test]
+    public function theNameEndsAtTheFirstColon(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);
 
@@ -303,7 +334,8 @@ final class EnvironmentProcessorTest extends TestCase
         self::assertSame('-x', $processor->process('${UNDEFINED_A:--x}'));
     }
 
-    public function testStrictModeIsTheDefault(): void
+    #[Test]
+    public function strictModeIsTheDefault(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionCode(2830);

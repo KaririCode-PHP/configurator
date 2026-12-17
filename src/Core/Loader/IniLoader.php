@@ -65,7 +65,7 @@ final readonly class IniLoader implements Loader
         restore_error_handler();
 
         if ($parsed === false) {
-            throw LoaderException::parseError($path, $warning ?? 'malformed INI syntax');
+            throw LoaderException::iniUnparseable($path, self::lineOf($warning));
         }
 
         return $this->expandDottedKeys($parsed);
@@ -94,7 +94,7 @@ final readonly class IniLoader implements Loader
     {
         $trees = [];
 
-        /** @var mixed $value INI values are untyped; sections arrive as arrays */
+        /** @var mixed $value INI values are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         foreach ($data as $key => $value) {
             $path = is_string($key) ? explode('.', $key) : [$key];
             $trees[] = $this->nest($path, is_array($value) ? $this->expandDottedKeys($value) : $value);
@@ -119,5 +119,15 @@ final readonly class IniLoader implements Loader
         }
 
         return $tree;
+    }
+
+    /**
+     * The line PHP's INI scanner names in its warning ("… on line 3"), or 0;
+     * the rest of the warning stays out of the exception, since it can quote
+     * the file (E-047).
+     */
+    private static function lineOf(?string $warning): int
+    {
+        return $warning !== null && preg_match(pattern: '/\bon line (\d+)/', subject: $warning, matches: $match) === 1 ? (int) $match[1] : 0;
     }
 }

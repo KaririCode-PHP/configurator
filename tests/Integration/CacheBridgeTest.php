@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Integration;
 
 use KaririCode\Configurator\Integration\CacheBridge;
 use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\SimpleCache\CacheInterface;
 
@@ -29,7 +30,8 @@ final class CacheBridgeTest extends TestCase
         rmdir($this->dir);
     }
 
-    public function testTheKeyNamesTheStrategyAndTheOrderedFiles(): void
+    #[Test]
+    public function theKeyNamesTheStrategyAndTheOrderedFiles(): void
     {
         $files = [$this->dir . '/a.php', $this->dir . '/b.php'];
         new CacheBridge($this->cache)->load($files);
@@ -43,7 +45,8 @@ final class CacheBridgeTest extends TestCase
         self::assertSame(['v' => 'b', 'db' => ['host' => 'b']], $this->cache->items[$replace]);
     }
 
-    public function testBuiltAndCachedConfigurationsAreSealed(): void
+    #[Test]
+    public function builtAndCachedConfigurationsAreSealed(): void
     {
         $bridge = new CacheBridge($this->cache);
         $files = [$this->dir . '/a.php'];
@@ -58,7 +61,8 @@ final class CacheBridgeTest extends TestCase
         }
     }
 
-    public function testSecondLoadIsServedFromCache(): void
+    #[Test]
+    public function secondLoadIsServedFromCache(): void
     {
         $bridge = new CacheBridge($this->cache);
         $files = [$this->dir . '/a.php'];
@@ -70,7 +74,8 @@ final class CacheBridgeTest extends TestCase
         self::assertSame('a', $bridge->load($files)->get('v'));
     }
 
-    public function testFileOrderIsPartOfTheCacheKey(): void
+    #[Test]
+    public function fileOrderIsPartOfTheCacheKey(): void
     {
         $bridge = new CacheBridge($this->cache);
         $a = $this->dir . '/a.php';
@@ -80,7 +85,8 @@ final class CacheBridgeTest extends TestCase
         self::assertSame('a', $bridge->load([$b, $a])->get('v'));
     }
 
-    public function testMergeStrategyIsPartOfTheCacheKey(): void
+    #[Test]
+    public function mergeStrategyIsPartOfTheCacheKey(): void
     {
         $bridge = new CacheBridge($this->cache);
         $files = [$this->dir . '/a.php', $this->dir . '/b.php'];
@@ -89,7 +95,8 @@ final class CacheBridgeTest extends TestCase
         self::assertNull($bridge->load($files, new ReplaceMerge())->get('db.port'));
     }
 
-    public function testInvalidateForcesReload(): void
+    #[Test]
+    public function invalidateForcesReload(): void
     {
         $bridge = new CacheBridge($this->cache);
         $files = [$this->dir . '/a.php'];

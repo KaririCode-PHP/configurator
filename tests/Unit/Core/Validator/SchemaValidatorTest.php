@@ -6,11 +6,13 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Validator;
 
 use KaririCode\Configurator\Exception\ValidationException;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class SchemaValidatorTest extends TestCase
 {
-    public function testPassesValidData(): void
+    #[Test]
+    public function passesValidData(): void
     {
         $validator = new SchemaValidator([
             'app.name' => 'string',
@@ -26,7 +28,8 @@ final class SchemaValidatorTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testFailsOnMissingRequiredKey(): void
+    #[Test]
+    public function failsOnMissingRequiredKey(): void
     {
         $validator = new SchemaValidator([
             'app.name' => 'string',
@@ -41,7 +44,8 @@ final class SchemaValidatorTest extends TestCase
         ]);
     }
 
-    public function testPassesOptionalMissingKey(): void
+    #[Test]
+    public function passesOptionalMissingKey(): void
     {
         $validator = new SchemaValidator([
             'app.name' => 'string',
@@ -55,7 +59,8 @@ final class SchemaValidatorTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testFailsOnTypeMismatch(): void
+    #[Test]
+    public function failsOnTypeMismatch(): void
     {
         $validator = new SchemaValidator([
             'app.port' => 'int',
@@ -68,7 +73,8 @@ final class SchemaValidatorTest extends TestCase
         ]);
     }
 
-    public function testValidatesMultipleTypes(): void
+    #[Test]
+    public function validatesMultipleTypes(): void
     {
         $validator = new SchemaValidator([
             'name' => 'string',
@@ -89,7 +95,8 @@ final class SchemaValidatorTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testCollectsMultipleViolations(): void
+    #[Test]
+    public function collectsMultipleViolations(): void
     {
         $validator = new SchemaValidator([
             'name' => 'string',
@@ -110,7 +117,8 @@ final class SchemaValidatorTest extends TestCase
         }
     }
 
-    public function testSupportsNumericType(): void
+    #[Test]
+    public function supportsNumericType(): void
     {
         $validator = new SchemaValidator([
             'value' => 'numeric',
@@ -120,7 +128,8 @@ final class SchemaValidatorTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testSupportsScalarType(): void
+    #[Test]
+    public function supportsScalarType(): void
     {
         $validator = new SchemaValidator([
             'a' => 'scalar',
@@ -132,7 +141,8 @@ final class SchemaValidatorTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testANullableTypeIsCheckedWithoutItsMarker(): void
+    #[Test]
+    public function aNullableTypeIsCheckedWithoutItsMarker(): void
     {
         try {
             new SchemaValidator(['app.port' => '?int'])->validate(['app' => ['port' => 'abc']]);
@@ -142,7 +152,8 @@ final class SchemaValidatorTest extends TestCase
         }
     }
 
-    public function testEveryViolationIsReportedAfterAnAbsentOptionalKey(): void
+    #[Test]
+    public function everyViolationIsReportedAfterAnAbsentOptionalKey(): void
     {
         try {
             new SchemaValidator(['app.missing' => '?string', 'app.port' => 'int'])->validate(['app' => ['port' => 'abc']]);
@@ -152,7 +163,8 @@ final class SchemaValidatorTest extends TestCase
         }
     }
 
-    public function testAPresentNullKeySatisfiesARequiredEntry(): void
+    #[Test]
+    public function aPresentNullKeySatisfiesARequiredEntry(): void
     {
         new SchemaValidator(['app.name' => 'string'])->validate(['app' => ['name' => null]]);
 
@@ -161,7 +173,8 @@ final class SchemaValidatorTest extends TestCase
         new SchemaValidator(['app.name.first' => 'string'])->validate(['app' => ['name' => 'scalar']]);
     }
 
-    public function testTypeAliasesAndClassNames(): void
+    #[Test]
+    public function typeAliasesAndClassNames(): void
     {
         new SchemaValidator([
             'a.int' => 'integer',
@@ -178,7 +191,8 @@ final class SchemaValidatorTest extends TestCase
         }
     }
 
-    public function testACompositeReportsEveryViolationOfEveryValidator(): void
+    #[Test]
+    public function aCompositeReportsEveryViolationOfEveryValidator(): void
     {
         $validator = new \KaririCode\Configurator\Core\Validator\CompositeValidator(
             new SchemaValidator(['a' => 'string', 'b' => 'string']),

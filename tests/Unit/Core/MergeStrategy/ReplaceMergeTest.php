@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Configurator\Tests\Unit\Core\MergeStrategy;
 
 use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ReplaceMergeTest extends TestCase
@@ -16,7 +17,8 @@ final class ReplaceMergeTest extends TestCase
         $this->strategy = new ReplaceMerge();
     }
 
-    public function testReplacesTopLevelKeys(): void
+    #[Test]
+    public function replacesTopLevelKeys(): void
     {
         $result = $this->strategy->merge(
             ['a' => 1, 'b' => 2],
@@ -26,7 +28,8 @@ final class ReplaceMergeTest extends TestCase
         self::assertSame(['a' => 1, 'b' => 3, 'c' => 4], $result);
     }
 
-    public function testReplacesNestedArrayEntirely(): void
+    #[Test]
+    public function replacesNestedArrayEntirely(): void
     {
         $result = $this->strategy->merge(
             ['db' => ['host' => 'localhost', 'port' => 5432]],
@@ -37,7 +40,8 @@ final class ReplaceMergeTest extends TestCase
         self::assertSame(['host' => 'prod.db.com'], $result['db']);
     }
 
-    public function testEmptySourcePreservesBase(): void
+    #[Test]
+    public function emptySourcePreservesBase(): void
     {
         $result = $this->strategy->merge(['a' => 1], []);
         self::assertSame(['a' => 1], $result);

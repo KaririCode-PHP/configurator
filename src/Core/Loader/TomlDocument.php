@@ -14,7 +14,7 @@ use KaririCode\Configurator\Exception\LoaderException;
  *
  * Preconditions: one instance per document or inline table; keys and
  * tables arrive as parsed segment lists. Rule violations raise
- * LoaderException::invalidSyntax(), which TomlLoader reports with the
+ * the named constructor of the rule on LoaderException, which TomlLoader reports with the
  * line.
  *
  * Thread-safety: mutable while one parse runs; never shared.
@@ -59,12 +59,12 @@ final class TomlDocument
 
             if ($depth === $last) {
                 if ($origin !== null && $origin !== TomlDefinition::ImplicitTable) {
-                    throw LoaderException::invalidSyntax(sprintf("table '%s' is already defined", implode('.', $table)));
+                    throw LoaderException::tableRedefined(implode('.', $table));
                 }
 
                 $this->defined[$id] = TomlDefinition::HeaderTable;
             } elseif ($origin === TomlDefinition::Value) {
-                throw LoaderException::invalidSyntax(sprintf("key '%s' is not a table", $segment));
+                throw LoaderException::keyNotATable($segment);
             } else {
                 $this->defined[$id] = $origin ?? TomlDefinition::ImplicitTable;
             }
@@ -110,7 +110,7 @@ final class TomlDocument
         $id = $this->pathId([...$path, $leaf]);
 
         if (isset($this->defined[$id])) {
-            throw LoaderException::invalidSyntax(sprintf("duplicate key '%s'", implode('.', [...$path, $leaf])));
+            throw LoaderException::duplicateKey(implode('.', [...$path, $leaf]));
         }
 
         $this->defined[$id] = TomlDefinition::Value;
@@ -134,7 +134,7 @@ final class TomlDocument
         $origin = $this->defined[$id] ?? null;
 
         if ($origin === TomlDefinition::Value) {
-            throw LoaderException::invalidSyntax(sprintf("key '%s' is not a table", $segment));
+            throw LoaderException::keyNotATable($segment);
         }
 
         if (!$dotted) {
@@ -142,7 +142,7 @@ final class TomlDocument
         }
 
         if ($origin === TomlDefinition::HeaderTable || $origin === TomlDefinition::ImplicitTable) {
-            throw LoaderException::invalidSyntax(sprintf("table '%s' is already defined", $segment));
+            throw LoaderException::tableRedefined($segment);
         }
 
         $this->defined[$id] = TomlDefinition::DottedTable;

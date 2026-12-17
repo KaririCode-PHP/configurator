@@ -56,7 +56,7 @@ final class ValueProcessorChain
     {
         foreach ($this->processors as $processor) {
             if ($processor->supports($value)) {
-                /** @var mixed $value a processor may return any value */
+                /** @var mixed $value a processor may return any value; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
                 $value = $processor->process($value);
             }
         }
