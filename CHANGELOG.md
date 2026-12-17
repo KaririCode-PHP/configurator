@@ -42,7 +42,8 @@ caller uses is removed.
 - The thirteen inline `@var mixed` tags name the Psalm limitation they work
   around, and the `@psalm-suppress` of `PhpLoader` its own; one tag that
   changed nothing goes (E-077).
-- Tests carry `#[Test]` and no `test` prefix (§19.8).
+- Tests carry `#[Test]` and no `test` prefix (§19.8); the PER-CS rule set
+  takes its canonical name, `@PER-CS3x0`.
 - CI runs KaririCode Devkit 1.9.0 from its release PHAR, checked by SHA-256;
   `composer.json` declares Specification 4.8.1.
 
