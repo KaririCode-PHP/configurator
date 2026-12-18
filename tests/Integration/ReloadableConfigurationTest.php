@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Integration;
 
+use KaririCode\Configurator\Exception\ParseErrorException;
 use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Configurator\Event\ConfigReloaded;
 use KaririCode\Configurator\Event\ConfigReloadFailed;
-use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Integration\ReloadableConfiguration;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -169,7 +169,7 @@ final class ReloadableConfigurationTest extends TestCase
         $failures = $this->dispatcher->of(ConfigReloadFailed::class);
         self::assertCount(1, $failures);
         self::assertSame([$this->file], $failures[0]->changedFiles);
-        self::assertInstanceOf(LoaderException::class, $failures[0]->exception);
+        self::assertInstanceOf(ParseErrorException::class, $failures[0]->exception);
         self::assertSame([], $this->dispatcher->of(ConfigReloaded::class));
 
         self::assertFalse($config->checkAndReload(), 'the same broken file is not rebuilt again');
@@ -189,11 +189,11 @@ final class ReloadableConfigurationTest extends TestCase
         try {
             $config->checkAndReload();
             self::fail('the rebuild must fail');
-        } catch (LoaderException) {
+        } catch (ParseErrorException) {
             self::assertCount(1, $this->dispatcher->of(ConfigReloadFailed::class));
         }
 
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
 
         $config->forceReload();
     }
@@ -248,7 +248,7 @@ final class ReloadableConfigurationTest extends TestCase
 
         self::assertSame('first', $config->getString('app.name'));
 
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
 
         $config->forceReload();
     }

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Loader;
 
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\InvalidReturnTypeException;
+use KaririCode\Configurator\Exception\FileUnreadableException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Contract\Loader;
-use KaririCode\Configurator\Exception\LoaderException;
 
 /**
  * Loads JSON files (RFC 8259) with `json_decode` in strict mode: objects
@@ -34,23 +37,23 @@ final readonly class JsonLoader implements Loader
     public function load(string $path): array
     {
         if (!is_file($path) || !is_readable($path)) {
-            throw LoaderException::fileNotFound($path);
+            throw FileNotFoundException::atPath($path);
         }
 
         $content = file_get_contents($path);
 
         if ($content === false) {
-            throw LoaderException::fileUnreadable($path);
+            throw FileUnreadableException::atPath($path);
         }
 
         try {
             $data = json_decode(json: $content, associative: true, depth: 512, flags: JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
-            throw LoaderException::jsonUnparseable($path, $exception);
+            throw ParseErrorException::jsonUnparseable($path, $exception);
         }
 
         if (!is_array($data)) {
-            throw LoaderException::invalidReturnType($path, get_debug_type($data));
+            throw InvalidReturnTypeException::notAnArray($path, get_debug_type($data));
         }
 
         return $data;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Loader;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\ParseErrorException;
 
 /**
  * Encodes a Unicode scalar value as UTF-8 for the escape sequences of
@@ -31,12 +31,12 @@ use KaririCode\Configurator\Exception\LoaderException;
 trait Utf8Encoding
 {
     /**
-     * @throws LoaderException When $codePoint is not a Unicode scalar value
+     * @throws ParseErrorException When $codePoint is not a Unicode scalar value
      */
     private function encodeCodePoint(int $codePoint): string
     {
         if ($codePoint < 0 || $codePoint > 0x10FFFF || ($codePoint >= 0xD800 && $codePoint <= 0xDFFF)) {
-            throw LoaderException::invalidCodePoint();
+            throw ParseErrorException::invalidCodePoint();
         }
 
         if ($codePoint < 0x80) {

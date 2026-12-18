@@ -235,7 +235,7 @@ $config = ConfigurationBuilder::create()
     ->build();
 ```
 
-Types are `string`, `int`, `float`, `bool`, `array`, `numeric`, `scalar` or a class name; a leading `?` makes a key optional. Provider schemas merge with `withSchema()` (the application wins on the same path) and still apply next to a custom validator. Every violation is reported in one `ValidationException` (`CFG_2850`) and in its `$violations`.
+Types are `string`, `int`, `float`, `bool`, `array`, `numeric`, `scalar` or a class name; a leading `?` makes a key optional. Provider schemas merge with `withSchema()` (the application wins on the same path) and still apply next to a custom validator. Every violation is reported in one `SchemaViolationsException` (`CFG_2850`) and in its `$violations`.
 
 ## Hot reload
 
@@ -258,7 +258,7 @@ $config->getString('app.name'); // checks the files at most once per interval
 
 ## Parsers
 
-All parsers fail loudly: malformed files raise `LoaderException` `CFG_2820` with the file, and unsupported features `CFG_2822` (YAML) or `CFG_2823` (TOML).
+All parsers fail loudly: malformed files raise `ParseErrorException` (`CFG_2820`) with the file, and unsupported features `UnsupportedYamlFeatureException` (`CFG_2822`) or `UnsupportedTomlFeatureException` (`CFG_2823`).
 
 **YAML** (subset of 1.2): block and flow collections, lists of objects, sequences at the parent key's indentation, multi-line flow collections; plain, single- and double-quoted scalars with the escape set; block scalars `|` and `>` with chomping and indentation indicators; integers in four radixes, `.inf`, `.nan`. Unsupported: anchors, aliases, merge keys, type tags, tab indentation, quoted scalars spanning lines, a flow collection as the whole document.
 
@@ -275,7 +275,7 @@ Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/s
 | `CacheBridge` | PSR-16 | caches the merged tree before processing, so no decrypted value reaches the cache |
 | `EventDispatcherBridge` | PSR-14 | `ConfigLoaded`, `ConfigLoadError`, `ConfigSealed` |
 | `ReloadableConfiguration` | optional PSR-14 | hot reload, `ConfigReloaded`, `ConfigReloadFailed` |
-| `Psr11Bridge` | — | a factory closure for any container |
+| `ContainerBridge` | — | a factory closure for any container |
 | `ConfigurationProcessor` | `Processor` (kariricode/contract) | configuration as a pipeline step |
 
 ## Limits
@@ -287,31 +287,31 @@ Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/s
 
 ## Errors
 
-Every exception implements `KaririCode\Configurator\Exception\ConfigurationException`, so one `catch` covers the package, extends the kariricode/exception base of the Configuration family, and carries a code from block 2800–2899 (ADR-011). Messages name files, keys, lines and types, never configuration values. Each named constructor states one rule and takes no text from its caller; what a handler reads is typed data, such as `LoaderException::$reason`, `$path`, `$lineNumber` and `$key` or `ProcessorException::$type` (ADR-013).
+Every exception implements `KaririCode\Configurator\Exception\ConfigurationException`, so one `catch` covers the package, extends the kariricode/exception base of the Configuration family, and carries one code from block 2800–2899 (ADR-011): each code has its own final class, whose private constructor fixes it (ADR-014). Messages name files, keys, lines and types, never configuration values. Each named constructor states one rule and takes no text from its caller; what a handler reads is typed data, such as `ParseErrorException::$reason`, `$path`, `$lineNumber` and `$key` or `TypeCastFailedException::$type` (ADR-013).
 
-| Code | Named constructor | Raised by |
+| Code | Class and named constructors | Raised by |
 |---|---|---|
-| `CFG_2800` | `AccessException::typeMismatch()` | typed reads |
-| `CFG_2801` | `AccessException::immutableViolation()` | changes after `seal()` |
-| `CFG_2810` | `LoaderException::unsupportedFormat()` | `Configuration::load()` |
-| `CFG_2811` | `LoaderException::fileNotFound()` | all loaders |
-| `CFG_2812` | `LoaderException::fileUnreadable()` | all loaders |
-| `CFG_2813` | `LoaderException::pathTraversal()` | *custom* loaders that confine paths |
-| `CFG_2820` | `LoaderException::unparseable()`, `jsonUnparseable()`, `iniUnparseable()`, with the rule of each syntax error (`unterminatedArray()`, `badIndentation()`…) | JSON, YAML, TOML and INI loaders |
-| `CFG_2821` | `LoaderException::invalidReturnType()` | PHP and JSON loaders |
-| `CFG_2822` | `LoaderException::yamlAnchor()`, `yamlMergeKey()`, `yamlAlias()`, `yamlTypeTag()`, `yamlTabIndentation()`, `yamlMultiLineQuotedScalar()` | YamlLoader |
-| `CFG_2823` | `LoaderException::tomlArrayOfTables()`, `tomlMultiLineString()`, `tomlDateTime()` | TomlLoader |
-| `CFG_2830` | `ProcessorException::undefinedVariable()` | EnvironmentProcessor, strict mode |
-| `CFG_2831` | `ProcessorException::castNotAnInteger()`, `castNotAFloat()`, `castNotABoolean()`, `castNotJson()`, `castNotBase64()`, `castFileUnreadable()` | TypeCastProcessor |
-| `CFG_2840` | `ProcessorException::invalidEncryptionKey()` | EncryptedValueProcessor |
-| `CFG_2841` | `ProcessorException::ciphertextNotBase64()`, `ciphertextTooShort()`, `ciphertextRejected()` | EncryptedValueProcessor |
-| `CFG_2842` | `ProcessorException::encryptionRefused()` | `EncryptedValueProcessor::encrypt()` |
-| `CFG_2850` | `ValidationException::schemaViolations()` | SchemaValidator, CompositeValidator |
-| `CFG_2851` | `ValidationException::requiredMissing()` | *custom* validators |
-| `CFG_2852` | `ValidationException::typeConstraint()` | *custom* validators |
+| `CFG_2800` | `TypeMismatchException::atPath()` | typed reads |
+| `CFG_2801` | `ImmutableViolationException::afterLoading()` | changes after `seal()` |
+| `CFG_2810` | `UnsupportedFormatException::noLoaderFor()` | `Configuration::load()` |
+| `CFG_2811` | `FileNotFoundException::atPath()` | all loaders |
+| `CFG_2812` | `FileUnreadableException::atPath()` | all loaders |
+| `CFG_2813` | `PathTraversalException::outsideBaseDirectory()` | *custom* loaders that confine paths |
+| `CFG_2820` | `ParseErrorException::unparseable()`, `jsonUnparseable()`, `iniUnparseable()`, `atLine()`, and one per syntax rule (`unterminatedArray()`, `badIndentation()`…) | JSON, YAML, TOML and INI loaders |
+| `CFG_2821` | `InvalidReturnTypeException::notAnArray()` | PHP and JSON loaders |
+| `CFG_2822` | `UnsupportedYamlFeatureException::anchor()`, `mergeKey()`, `alias()`, `typeTag()`, `tabIndentation()`, `multiLineQuotedScalar()` | YamlLoader |
+| `CFG_2823` | `UnsupportedTomlFeatureException::arrayOfTables()`, `multiLineString()`, `dateTime()` | TomlLoader |
+| `CFG_2830` | `UndefinedVariableException::withoutDefault()` | EnvironmentProcessor, strict mode |
+| `CFG_2831` | `TypeCastFailedException::notAnInteger()`, `notAFloat()`, `notABoolean()`, `notJson()`, `notBase64()`, `fileUnreadable()` | TypeCastProcessor |
+| `CFG_2840` | `InvalidEncryptionKeyException::wrongLength()` | EncryptedValueProcessor |
+| `CFG_2841` | `DecryptionFailedException::notBase64()`, `tooShort()`, `rejected()` | EncryptedValueProcessor |
+| `CFG_2842` | `EncryptionFailedException::refusedByOpenSsl()` | `EncryptedValueProcessor::encrypt()` |
+| `CFG_2850` | `SchemaViolationsException::collected()` | SchemaValidator, CompositeValidator |
+| `CFG_2851` | `RequiredMissingException::atPath()` | *custom* validators |
+| `CFG_2852` | `TypeConstraintException::atPath()` | *custom* validators |
 | `CFG_2860` | `MergeException::conflict()` | *custom* merge strategies |
 
-*Custom* rows are never raised by built-in components; they are the vocabulary for your own `Loader`, `ConfigValidator` and `MergeStrategy`. `invalidSyntax()`, `parseError()`, `unsupportedYamlFeature()`, `unsupportedTomlFeature()`, `typeCastFailed()`, `decryptionFailed()` and `encryptionFailed()` take a text and are deprecated until 6.0.0.
+*Custom* rows are never raised by built-in components; they are the vocabulary for your own `Loader`, `ConfigValidator` and `MergeStrategy`.
 
 ## Conformance
 
@@ -329,7 +329,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 39 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 53 public types tagged `@api` are covered: within 6.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 3 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

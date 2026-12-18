@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\ParseErrorException;
 use KaririCode\Configurator\Core\Loader\Utf8Encoding;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -55,7 +55,7 @@ final class Utf8EncodingTest extends TestCase
     #[Test]
     public function rejectsWhatIsNotAUnicodeScalarValue(int $codePoint): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
         $this->expectExceptionCode(2820);
 
         self::encoder()->encode($codePoint);

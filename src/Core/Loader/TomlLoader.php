@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Loader;
 
+use KaririCode\Configurator\Exception\UnsupportedTomlFeatureException;
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\FileUnreadableException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Contract\Loader;
-use KaririCode\Configurator\Exception\ConfigCode;
-use KaririCode\Configurator\Exception\LoaderException;
 
 /**
  * Loads TOML files with a built-in parser for the subset of TOML 1.0
@@ -17,11 +19,11 @@ use KaririCode\Configurator\Exception\LoaderException;
  * floats with inf and nan; booleans; arrays (nested, multi-line,
  * trailing comma); and single-line inline tables.
  *
- * Invalid documents fail with LoaderException CFG_2820 and the line:
+ * Invalid documents fail with ParseErrorException (CFG_2820) and the line:
  * unquoted strings, malformed numbers, duplicate keys or tables and keys
  * that would extend a value are errors, never reinterpretations. Arrays
- * of tables, multi-line strings and date-time values fail with CFG_2823
- * (ADR-008).
+ * of tables, multi-line strings and date-time values fail with
+ * UnsupportedTomlFeatureException (CFG_2823; ADR-008).
  *
  * Preconditions: the file is UTF-8 text.
  *
@@ -65,21 +67,19 @@ final readonly class TomlLoader implements Loader
     public function load(string $path): array
     {
         if (!is_file($path) || !is_readable($path)) {
-            throw LoaderException::fileNotFound($path);
+            throw FileNotFoundException::atPath($path);
         }
 
         $content = file_get_contents($path);
 
         if ($content === false) {
-            throw LoaderException::fileUnreadable($path);
+            throw FileUnreadableException::atPath($path);
         }
 
         try {
             return $this->parse($content);
-        } catch (LoaderException $exception) {
-            throw $exception->errorCode === ConfigCode::ParseError
-                ? LoaderException::unparseable($path, $exception)
-                : $exception;
+        } catch (ParseErrorException $syntax) {
+            throw ParseErrorException::unparseable($path, $syntax);
         }
     }
 
@@ -94,8 +94,8 @@ final readonly class TomlLoader implements Loader
     /**
      * @return array<array-key, mixed>
      *
-     * @throws LoaderException    When an unsupported feature is found
-     * @throws LoaderException When the document is not valid TOML
+     * @throws UnsupportedTomlFeatureException When an unsupported feature is found
+     * @throws ParseErrorException When the document is not valid TOML
      */
     private function parse(string $toml): array
     {
@@ -128,16 +128,14 @@ final readonly class TomlLoader implements Loader
                 $equals = strpos($this->maskStrings($line), '=');
 
                 if ($equals === false) {
-                    throw LoaderException::expectedKeyValue();
+                    throw ParseErrorException::expectedKeyValue();
                 }
 
                 $key = $this->parseKey(substr(string: $line, offset: 0, length: $equals));
                 [$valueText, $index] = $this->collectValue(value: trim(substr($line, $equals + 1)), lines: $lines, index: $index);
                 $document->assign(table: $table, key: $key, value: $this->parseValue($valueText, $lineNumber));
-            } catch (LoaderException $exception) {
-                throw $exception->errorCode === ConfigCode::ParseError
-                    ? LoaderException::atLine($exception, $lineNumber)
-                    : $exception;
+            } catch (ParseErrorException $syntax) {
+                throw ParseErrorException::atLine($syntax, $lineNumber);
             }
         }
 
@@ -145,16 +143,16 @@ final readonly class TomlLoader implements Loader
     }
 
     /**
-     * @throws LoaderException
+     * @throws UnsupportedTomlFeatureException
      */
     private function detectUnsupportedSyntax(string $line, int $lineNumber): void
     {
         if (str_starts_with($line, '[[')) {
-            throw LoaderException::tomlArrayOfTables($lineNumber);
+            throw UnsupportedTomlFeatureException::arrayOfTables($lineNumber);
         }
 
         if (str_contains($line, '"""') || str_contains($line, "'''")) {
-            throw LoaderException::tomlMultiLineString($lineNumber);
+            throw UnsupportedTomlFeatureException::multiLineString($lineNumber);
         }
     }
 
@@ -165,7 +163,7 @@ final readonly class TomlLoader implements Loader
      *
      * @return array{0: string, 1: int} the value text and the index of its last line
      *
-     * @throws LoaderException When the array is never closed
+     * @throws ParseErrorException When the array is never closed
      */
     private function collectValue(string $value, array $lines, int $index): array
     {
@@ -177,7 +175,7 @@ final readonly class TomlLoader implements Loader
 
         while ($this->bracketDepth($value) > 0) {
             if (++$index >= $count) {
-                throw LoaderException::unterminatedArray();
+                throw ParseErrorException::unterminatedArray();
             }
 
             $value .= "\n" . trim($this->stripComment($lines[$index]));
@@ -191,12 +189,12 @@ final readonly class TomlLoader implements Loader
     /**
      * @return non-empty-list<string>
      *
-     * @throws LoaderException When the header is malformed
+     * @throws ParseErrorException When the header is malformed
      */
     private function parseTableHeader(string $line): array
     {
         if (!str_ends_with($line, ']')) {
-            throw LoaderException::malformedTableHeader();
+            throw ParseErrorException::malformedTableHeader();
         }
 
         return $this->parseKey(substr(string: $line, offset: 1, length: -1));
@@ -209,7 +207,7 @@ final readonly class TomlLoader implements Loader
      *
      * @return non-empty-list<string>
      *
-     * @throws LoaderException When the key is malformed
+     * @throws ParseErrorException When the key is malformed
      */
     private function parseKey(string $key): array
     {
@@ -225,7 +223,7 @@ final readonly class TomlLoader implements Loader
                 $close = $this->closingQuote($key, $position);
 
                 if ($close === -1) {
-                    throw LoaderException::unterminatedQuotedKey();
+                    throw ParseErrorException::unterminatedQuotedKey();
                 }
 
                 $segments[] = $this->decodeString(substr(string: $key, offset: $position, length: $close - $position + 1));
@@ -234,7 +232,7 @@ final readonly class TomlLoader implements Loader
                 $segments[] = $match[0];
                 $position += strlen($match[0]);
             } else {
-                throw LoaderException::invalidKey();
+                throw ParseErrorException::invalidKey();
             }
 
             $position = $this->skipWhitespace($key, $position);
@@ -244,7 +242,7 @@ final readonly class TomlLoader implements Loader
             }
 
             if ($key[$position] !== '.') {
-                throw LoaderException::invalidKey();
+                throw ParseErrorException::invalidKey();
             }
 
             ++$position;
@@ -256,20 +254,20 @@ final readonly class TomlLoader implements Loader
     /**
      * @return string|int|float|bool|array<array-key, mixed>
      *
-     * @throws LoaderException    When the value is a date/time
-     * @throws LoaderException When the value is not valid TOML
+     * @throws UnsupportedTomlFeatureException When the value is a date/time
+     * @throws ParseErrorException When the value is not valid TOML
      */
     private function parseValue(string $value, int $lineNumber): string|int|float|bool|array
     {
         $first = $value[0] ?? '';
 
         if ($first === '') {
-            throw LoaderException::missingValue();
+            throw ParseErrorException::missingValue();
         }
 
         if ($first === '"' || $first === "'") {
             if ($this->closingQuote($value, 0) !== strlen($value) - 1) {
-                throw LoaderException::invalidString();
+                throw ParseErrorException::invalidString();
             }
 
             return $this->decodeString($value);
@@ -284,7 +282,7 @@ final readonly class TomlLoader implements Loader
         }
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}|^\d{2}:\d{2}:\d{2}/', $value) === 1) {
-            throw LoaderException::tomlDateTime($lineNumber);
+            throw UnsupportedTomlFeatureException::dateTime($lineNumber);
         }
 
         return match ($value) {
@@ -298,7 +296,7 @@ final readonly class TomlLoader implements Loader
     }
 
     /**
-     * @throws LoaderException When the text is not a TOML number or overflows 64 bits
+     * @throws ParseErrorException When the text is not a TOML number or overflows 64 bits
      */
     private function parseNumber(string $value): int|float
     {
@@ -329,16 +327,16 @@ final readonly class TomlLoader implements Loader
             return (float) str_replace(search: '_', replace: '', subject: $value);
         }
 
-        throw LoaderException::unquotedString();
+        throw ParseErrorException::unquotedString();
     }
 
     /**
-     * @throws LoaderException When the number does not fit in a 64-bit integer
+     * @throws ParseErrorException When the number does not fit in a 64-bit integer
      */
     private function toInteger(int|float $number, string $source): int
     {
         if (!is_int($number)) {
-            throw LoaderException::integerOverflow();
+            throw ParseErrorException::integerOverflow();
         }
 
         return $number;
@@ -347,14 +345,14 @@ final readonly class TomlLoader implements Loader
     /**
      * Decodes a complete quoted token: '...' literally, "..." with escapes.
      *
-     * @throws LoaderException On control characters or invalid escapes
+     * @throws ParseErrorException On control characters or invalid escapes
      */
     private function decodeString(string $token): string
     {
         $body = substr(string: $token, offset: 1, length: -1);
 
         if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $body) === 1) {
-            throw LoaderException::unescapedControlCharacter();
+            throw ParseErrorException::unescapedControlCharacter();
         }
 
         if ($token[0] === "'") {
@@ -382,13 +380,13 @@ final readonly class TomlLoader implements Loader
             $width = match ($escape) {
                 'u' => 4,
                 'U' => 8,
-                default => throw LoaderException::invalidEscape(),
+                default => throw ParseErrorException::invalidEscape(),
             };
 
             $hex = substr(string: $body, offset: $i + 1, length: $width);
 
             if (preg_match('/^[0-9A-Fa-f]{' . $width . '}\z/', $hex) !== 1) {
-                throw LoaderException::shortUnicodeEscape($width);
+                throw ParseErrorException::shortUnicodeEscape($width);
             }
 
             $result .= $this->encodeCodePoint((int) hexdec($hex));
@@ -401,7 +399,7 @@ final readonly class TomlLoader implements Loader
     /**
      * @return list<string|int|float|bool|array<array-key, mixed>>
      *
-     * @throws LoaderException When the array is malformed
+     * @throws ParseErrorException When the array is malformed
      */
     private function parseArray(string $value, int $lineNumber): array
     {
@@ -416,14 +414,14 @@ final readonly class TomlLoader implements Loader
     /**
      * @return array<array-key, mixed>
      *
-     * @throws LoaderException When the inline table is malformed or repeats a key
+     * @throws ParseErrorException When the inline table is malformed or repeats a key
      */
     private function parseInlineTable(string $value, int $lineNumber): array
     {
         $this->assertClosesAtEnd($value);
 
         if (str_contains($value, "\n")) {
-            throw LoaderException::multiLineInlineTable();
+            throw ParseErrorException::multiLineInlineTable();
         }
 
         $table = new TomlDocument();
@@ -432,7 +430,7 @@ final readonly class TomlLoader implements Loader
             $equals = strpos($this->maskStrings($entry), '=');
 
             if ($equals === false) {
-                throw LoaderException::expectedInlineKeyValue();
+                throw ParseErrorException::expectedInlineKeyValue();
             }
 
             $key = $this->parseKey(substr(string: $entry, offset: 0, length: $equals));
@@ -448,7 +446,7 @@ final readonly class TomlLoader implements Loader
      *
      * @return list<string>
      *
-     * @throws LoaderException On an empty item
+     * @throws ParseErrorException On an empty item
      */
     private function splitItems(string $inner, bool $trailingComma): array
     {
@@ -484,14 +482,14 @@ final readonly class TomlLoader implements Loader
         }
 
         if (in_array(needle: '', haystack: $pieces, strict: true)) {
-            throw LoaderException::emptyItem();
+            throw ParseErrorException::emptyItem();
         }
 
         return $pieces;
     }
 
     /**
-     * @throws LoaderException When a closing bracket does not match the
+     * @throws ParseErrorException When a closing bracket does not match the
      *                         innermost open one, or text follows the
      *                         value's closing bracket
      */
@@ -507,16 +505,16 @@ final readonly class TomlLoader implements Loader
             if (isset(self::CLOSERS[$char])) {
                 $expected[] = self::CLOSERS[$char];
             } elseif (in_array(needle: $char, haystack: self::CLOSERS, strict: true) && array_pop($expected) !== $char) {
-                throw LoaderException::mismatchedBracket();
+                throw ParseErrorException::mismatchedBracket();
             }
 
             if ($expected === [] && $i < $last) {
-                throw LoaderException::textAfterBracket();
+                throw ParseErrorException::textAfterBracket();
             }
         }
 
         if ($expected !== []) {
-            throw LoaderException::unbalancedBrackets();
+            throw ParseErrorException::unbalancedBrackets();
         }
     }
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Validator;
 
+use KaririCode\Configurator\Exception\SchemaViolationsException;
 use KaririCode\Configurator\Contract\ConfigValidator;
-use KaririCode\Configurator\Exception\ValidationException;
 
 /**
  * Checks a configuration tree against a schema of dot-notation paths and
@@ -82,7 +82,7 @@ final readonly class SchemaValidator implements ConfigValidator
         }
 
         if ($violations !== []) {
-            throw ValidationException::schemaViolations($violations);
+            throw SchemaViolationsException::collected($violations);
         }
     }
 

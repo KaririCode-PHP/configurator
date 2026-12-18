@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Validator;
 
-use KaririCode\Configurator\Exception\ValidationException;
+use KaririCode\Configurator\Exception\SchemaViolationsException;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -36,7 +36,7 @@ final class SchemaValidatorTest extends TestCase
             'app.secret' => 'string',
         ]);
 
-        $this->expectException(ValidationException::class);
+        $this->expectException(SchemaViolationsException::class);
         $this->expectExceptionCode(2850);
 
         $validator->validate([
@@ -66,7 +66,7 @@ final class SchemaValidatorTest extends TestCase
             'app.port' => 'int',
         ]);
 
-        $this->expectException(ValidationException::class);
+        $this->expectException(SchemaViolationsException::class);
 
         $validator->validate([
             'app' => ['port' => 'not-an-integer'],
@@ -110,8 +110,8 @@ final class SchemaValidatorTest extends TestCase
                 'port' => 'text',
                 // secret is missing
             ]);
-            self::fail('Expected ValidationException');
-        } catch (ValidationException $e) {
+            self::fail('Expected SchemaViolationsException');
+        } catch (SchemaViolationsException $e) {
             $violations = $e->violations;
             self::assertCount(3, $violations);
         }
@@ -147,7 +147,7 @@ final class SchemaValidatorTest extends TestCase
         try {
             new SchemaValidator(['app.port' => '?int'])->validate(['app' => ['port' => 'abc']]);
             self::fail('the type is wrong');
-        } catch (ValidationException $exception) {
+        } catch (SchemaViolationsException $exception) {
             self::assertSame(["Type mismatch at 'app.port': expected int, got string."], $exception->violations);
         }
     }
@@ -158,7 +158,7 @@ final class SchemaValidatorTest extends TestCase
         try {
             new SchemaValidator(['app.missing' => '?string', 'app.port' => 'int'])->validate(['app' => ['port' => 'abc']]);
             self::fail('the type is wrong');
-        } catch (ValidationException $exception) {
+        } catch (SchemaViolationsException $exception) {
             self::assertSame(["Type mismatch at 'app.port': expected int, got string."], $exception->violations);
         }
     }
@@ -168,7 +168,7 @@ final class SchemaValidatorTest extends TestCase
     {
         new SchemaValidator(['app.name' => 'string'])->validate(['app' => ['name' => null]]);
 
-        $this->expectException(ValidationException::class);
+        $this->expectException(SchemaViolationsException::class);
 
         new SchemaValidator(['app.name.first' => 'string'])->validate(['app' => ['name' => 'scalar']]);
     }
@@ -186,7 +186,7 @@ final class SchemaValidatorTest extends TestCase
         try {
             new SchemaValidator(['a.clock' => \DateTimeInterface::class])->validate(['a' => ['clock' => 'yesterday']]);
             self::fail('a string is not a DateTimeInterface');
-        } catch (ValidationException $exception) {
+        } catch (SchemaViolationsException $exception) {
             self::assertSame(["Type mismatch at 'a.clock': expected DateTimeInterface, got string."], $exception->violations);
         }
     }
@@ -202,7 +202,7 @@ final class SchemaValidatorTest extends TestCase
         try {
             $validator->validate([]);
             self::fail('three keys are missing');
-        } catch (ValidationException $exception) {
+        } catch (SchemaViolationsException $exception) {
             self::assertSame(["Missing required key: 'a'.", "Missing required key: 'b'.", "Missing required key: 'c'."], $exception->violations);
         }
 

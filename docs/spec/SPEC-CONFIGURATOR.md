@@ -34,46 +34,60 @@ level 1, KaririCode Specification V4.3.3, OWASP ASVS 5.0 level 2.
 
 ## 3. Type Taxonomy
 
-| Class                        | Category         | PHP Keyword          |
-|------------------------------|------------------|----------------------|
-| Configuration                | Entity           | final class          |
-| ConfigurationBuilder         | Builder          | final class          |
-| PhpLoader                    | Service          | final readonly class |
-| JsonLoader                   | Service          | final readonly class |
-| YamlLoader                   | Service          | final readonly class |
-| IniLoader                    | Service          | final readonly class |
-| TomlLoader                   | Service          | final readonly class |
-| TomlDocument                 | Parser state     | final class          |
-| TomlDefinition               | Enum (internal)  | enum (pure)          |
-| Utf8Encoding                 | Trait (internal) | trait                |
-| RecursiveMerge               | Service          | final readonly class |
-| ReplaceMerge                 | Service          | final readonly class |
-| SchemaValidator              | Service          | final readonly class |
-| CompositeValidator           | Composite        | final readonly class |
-| EnvironmentProcessor         | Processor        | final readonly class |
-| TypeCastProcessor            | Processor        | final class          |
-| EncryptedValueProcessor      | Processor        | final readonly class |
-| ValueProcessorChain          | Composite        | final class          |
-| SystemEnvironmentResolver    | Service          | final readonly class |
-| InMemoryEnvironmentResolver  | Service          | final class          |
-| CompositeEnvironmentResolver | Composite        | final readonly class |
-| CacheBridge                  | Integration      | final readonly class |
-| EventDispatcherBridge        | Integration      | final readonly class |
-| ConfigurationProcessor       | Integration      | final readonly class |
-| Psr11Bridge                  | Integration      | final class          |
-| ReloadableConfiguration      | Decorator        | final class          |
-| ConfigLoaded                 | Event (DPO)      | final readonly class |
-| ConfigLoadError              | Event (DPO)      | final readonly class |
-| ConfigSealed                 | Event (DPO)      | final readonly class |
-| ConfigReloaded               | Event (DPO)      | final readonly class |
-| ConfigReloadFailed           | Event (DPO)      | final readonly class |
-| ConfigurationException       | Exception marker | interface            |
-| ConfigCode                   | Error codes      | enum (backed, E-003) |
-| AccessException              | Exception        | final class          |
-| LoaderException              | Exception        | final class          |
-| ProcessorException           | Exception        | final class          |
-| ValidationException          | Exception        | final class          |
-| MergeException               | Exception        | final class          |
+| Class                           | Category         | PHP Keyword          |
+|---------------------------------|------------------|----------------------|
+| Configuration                   | Entity           | final class          |
+| ConfigurationBuilder            | Builder          | final class          |
+| PhpLoader                       | Service          | final readonly class |
+| JsonLoader                      | Service          | final readonly class |
+| YamlLoader                      | Service          | final readonly class |
+| IniLoader                       | Service          | final readonly class |
+| TomlLoader                      | Service          | final readonly class |
+| TomlDocument                    | Parser state     | final class          |
+| TomlDefinition                  | Enum (internal)  | enum (pure)          |
+| Utf8Encoding                    | Trait (internal) | trait                |
+| RecursiveMerge                  | Service          | final readonly class |
+| ReplaceMerge                    | Service          | final readonly class |
+| SchemaValidator                 | Service          | final readonly class |
+| CompositeValidator              | Composite        | final readonly class |
+| EnvironmentProcessor            | Processor        | final readonly class |
+| TypeCastProcessor               | Processor        | final class          |
+| EncryptedValueProcessor         | Processor        | final readonly class |
+| ValueProcessorChain             | Composite        | final class          |
+| SystemEnvironmentResolver       | Service          | final readonly class |
+| InMemoryEnvironmentResolver     | Service          | final class          |
+| CompositeEnvironmentResolver    | Composite        | final readonly class |
+| CacheBridge                     | Integration      | final readonly class |
+| EventDispatcherBridge           | Integration      | final readonly class |
+| ConfigurationProcessor          | Integration      | final readonly class |
+| ContainerBridge                 | Integration      | final class          |
+| ReloadableConfiguration         | Decorator        | final class          |
+| ConfigLoaded                    | Event (DPO)      | final readonly class |
+| ConfigLoadError                 | Event (DPO)      | final readonly class |
+| ConfigSealed                    | Event (DPO)      | final readonly class |
+| ConfigReloaded                  | Event (DPO)      | final readonly class |
+| ConfigReloadFailed              | Event (DPO)      | final readonly class |
+| ConfigurationException          | Exception marker | interface            |
+| ConfigCode                      | Error codes      | enum (backed, E-003) |
+| TypeMismatchException           | Exception        | final class          |
+| ImmutableViolationException     | Exception        | final class          |
+| UnsupportedFormatException      | Exception        | final class          |
+| FileNotFoundException           | Exception        | final class          |
+| FileUnreadableException         | Exception        | final class          |
+| PathTraversalException          | Exception        | final class          |
+| ParseErrorException             | Exception        | final class          |
+| InvalidReturnTypeException      | Exception        | final class          |
+| UnsupportedYamlFeatureException | Exception        | final class          |
+| UnsupportedTomlFeatureException | Exception        | final class          |
+| UndefinedVariableException      | Exception        | final class          |
+| TypeCastFailedException         | Exception        | final class          |
+| InvalidEncryptionKeyException   | Exception        | final class          |
+| DecryptionFailedException       | Exception        | final class          |
+| EncryptionFailedException       | Exception        | final class          |
+| SchemaViolationsException       | Exception        | final class          |
+| RequiredMissingException        | Exception        | final class          |
+| TypeConstraintException         | Exception        | final class          |
+| MergeException                  | Exception        | final class          |
 
 ## 4. Schema Validation Format
 
@@ -101,7 +115,7 @@ seal() pipeline:
   raw data → ValueProcessors → Validation → freeze
 ```
 
-After seal(), load() and merge() throw AccessException (CFG_2801).
+After seal(), load() and merge() throw ImmutableViolationException (CFG_2801).
 ConfigurationBuilder.build() calls seal() automatically.
 
 ConfigurationBuilder loads its sources in priority order: provider
@@ -149,7 +163,7 @@ ENC(base64...)       → EncryptedValueProcessor → "plaintext_secret"
 
 `int:` takes a decimal integer within the 64-bit range and `float:` a
 decimal number (`1e3` included); any other payload, and a `bool:` outside
-true, false, 1, 0, yes, no, on, off, raises ProcessorException
+true, false, 1, 0, yes, no, on, off, raises TypeCastFailedException
 (CFG_2831) instead of converting to 0 or false. A failed cast names the
 type and the cause, never the payload.
 
@@ -194,8 +208,9 @@ Complexity: O(d) where d = dot-depth of the path.
 
 The YAML, TOML and INI parsers have no third-party dependency (ADR-002,
 ADR-008) and fail loudly: unsupported features raise
-LoaderException (CFG_2822 YAML, CFG_2823 TOML); malformed documents raise
-LoaderException CFG_2820 naming the file (and, for TOML, the line).
+UnsupportedYamlFeatureException (CFG_2822) or
+UnsupportedTomlFeatureException (CFG_2823); malformed documents raise
+ParseErrorException (CFG_2820) naming the file (and, for TOML, the line).
 
 ### 9.1 YAML (subset of YAML 1.2)
 
@@ -227,7 +242,7 @@ Behaviour change in 4.2: `|` and `>` blocks end with one line break (clip
 chomping, as YAML 1.2 specifies and PyYAML does). Earlier versions
 dropped it; `|-` / `>-` give the previous result.
 
-Unsupported (LoaderException CFG_2822): anchors and aliases, merge
+Unsupported (UnsupportedYamlFeatureException, CFG_2822): anchors and aliases, merge
 keys (checked before aliases), type tags (`!!str`), tab indentation,
 quoted scalars spanning several lines.
 
@@ -248,14 +263,14 @@ only between digits) checked for 64-bit overflow; floats including
 `inf` / `nan`; booleans; arrays (nested, multi-line, trailing comma);
 single-line inline tables.
 
-Rejected with LoaderException CFG_2820 and the line number: unquoted
+Rejected with ParseErrorException (CFG_2820) and the line number: unquoted
 strings, malformed numbers, invalid escapes and surrogate code points,
 empty bare key segments, duplicate keys or tables, keys that extend a
 value, a header that redeclares a table created by dotted keys (and
 dotted keys that reopen a header-declared table), trailing comma in an
 inline table.
 
-Unsupported (LoaderException CFG_2823): arrays of tables `[[t]]`,
+Unsupported (UnsupportedTomlFeatureException, CFG_2823): arrays of tables `[[t]]`,
 multi-line strings, date/time values (quote them as strings).
 
 Verification: differential test of the PHP loader against Python's
@@ -266,7 +281,7 @@ tomllib on 33 documents (17 identical parses, 16 required rejections).
 Delegates to `parse_ini_string()` with sections and `INI_SCANNER_TYPED`
 (booleans, null, integers and floats are typed). Dotted keys and dotted
 section names expand into nested arrays. Parse warnings become
-LoaderException CFG_2820 through a scoped error handler (no `@`).
+ParseErrorException (CFG_2820) through a scoped error handler (no `@`).
 
 ## 10. Hot Reload
 
@@ -299,7 +314,7 @@ forceReload() rethrow the failure (ADR-012).
 | CacheBridge             | PSR-16 CacheInterface             | Raw-data caching; key = ordered file list + merge strategy |
 | EventDispatcherBridge   | PSR-14 EventDispatcherInterface   | Lifecycle events (observe-and-rethrow on load errors)     |
 | ConfigurationProcessor  | Processor (kariricode/contract)   | Pipeline flow step                                        |
-| Psr11Bridge             | — (returns a factory closure)     | DI container registration                                 |
+| ContainerBridge         | — (returns a factory closure)     | DI container registration                                 |
 | ReloadableConfiguration | (optional PSR-14)                 | Hot reload for long-running processes                     |
 
 ### 12.2 Dotenv Integration (ADR-010)
@@ -342,7 +357,8 @@ kariricode/configurator 4.2
 ## 13. Error Codes
 
 Every exception implements the marker `Exception\ConfigurationException`,
-extends the kariricode/exception base of the Configuration family, and is
+extends the kariricode/exception base of the Configuration family, has one
+code of its own, which its private constructor fixes (ADR-014), and is
 created by a static named constructor with a code from block 2800–2899
 under the prefix CFG (ADR-011): the message starts with `[CFG_<code>]`,
 `getCode()` returns the integer and `$errorCode` the ConfigCode case.
@@ -351,25 +367,25 @@ values. Rows marked *custom* are never raised by built-in components: they
 are the vocabulary for user implementations of the extension contracts
 (Loader, ConfigValidator, MergeStrategy).
 
-| Code     | Named constructor                            | Raised by                           |
-|----------|----------------------------------------------|-------------------------------------|
-| CFG_2800 | AccessException::typeMismatch()              | Configuration typed getters         |
-| CFG_2801 | AccessException::immutableViolation()        | Configuration after seal()          |
-| CFG_2810 | LoaderException::unsupportedFormat()         | Configuration::load()               |
-| CFG_2811 | LoaderException::fileNotFound()              | all loaders                         |
-| CFG_2812 | LoaderException::fileUnreadable()            | all loaders                         |
-| CFG_2813 | LoaderException::pathTraversal()             | *custom* loaders that confine paths |
-| CFG_2820 | LoaderException::unparseable(), jsonUnparseable(), iniUnparseable(), one constructor per syntax rule | JSON, YAML, TOML and INI loaders    |
-| CFG_2821 | LoaderException::invalidReturnType()         | PHP and JSON loaders                |
-| CFG_2822 | LoaderException::yamlAnchor() and one constructor per feature | YamlLoader                          |
-| CFG_2823 | LoaderException::tomlArrayOfTables() and one constructor per feature | TomlLoader                          |
-| CFG_2830 | ProcessorException::undefinedVariable()      | EnvironmentProcessor (strict mode)  |
-| CFG_2831 | ProcessorException::castNotAnInteger() and one constructor per cast | TypeCastProcessor                   |
-| CFG_2840 | ProcessorException::invalidEncryptionKey()   | EncryptedValueProcessor             |
-| CFG_2841 | ProcessorException::ciphertextNotBase64(), ciphertextTooShort(), ciphertextRejected() | EncryptedValueProcessor             |
-| CFG_2842 | ProcessorException::encryptionRefused() | EncryptedValueProcessor::encrypt()  |
-| CFG_2850 | ValidationException::schemaViolations()      | SchemaValidator                     |
-| CFG_2851 | ValidationException::requiredMissing()       | *custom* validators                 |
-| CFG_2852 | ValidationException::typeConstraint()        | *custom* validators                 |
-| CFG_2860 | MergeException::conflict()                   | *custom* merge strategies           |
+| Code     | Class and named constructors | Raised by |
+|----------|------------------------------|-----------|
+| CFG_2800 | TypeMismatchException::atPath() | Configuration typed getters |
+| CFG_2801 | ImmutableViolationException::afterLoading() | Configuration after seal() |
+| CFG_2810 | UnsupportedFormatException::noLoaderFor() | Configuration::load() |
+| CFG_2811 | FileNotFoundException::atPath() | all loaders |
+| CFG_2812 | FileUnreadableException::atPath() | all loaders |
+| CFG_2813 | PathTraversalException::outsideBaseDirectory() | *custom* loaders that confine paths |
+| CFG_2820 | ParseErrorException::unparseable(), jsonUnparseable(), iniUnparseable(), atLine(), and one per syntax rule | JSON, YAML, TOML and INI loaders |
+| CFG_2821 | InvalidReturnTypeException::notAnArray() | PHP and JSON loaders |
+| CFG_2822 | UnsupportedYamlFeatureException::anchor(), mergeKey(), alias(), typeTag(), tabIndentation(), multiLineQuotedScalar() | YamlLoader |
+| CFG_2823 | UnsupportedTomlFeatureException::arrayOfTables(), multiLineString(), dateTime() | TomlLoader |
+| CFG_2830 | UndefinedVariableException::withoutDefault() | EnvironmentProcessor (strict mode) |
+| CFG_2831 | TypeCastFailedException::notAnInteger(), notAFloat(), notABoolean(), notJson(), notBase64(), fileUnreadable() | TypeCastProcessor |
+| CFG_2840 | InvalidEncryptionKeyException::wrongLength() | EncryptedValueProcessor |
+| CFG_2841 | DecryptionFailedException::notBase64(), tooShort(), rejected() | EncryptedValueProcessor |
+| CFG_2842 | EncryptionFailedException::refusedByOpenSsl() | EncryptedValueProcessor::encrypt() |
+| CFG_2850 | SchemaViolationsException::collected() | SchemaValidator, CompositeValidator |
+| CFG_2851 | RequiredMissingException::atPath() | *custom* validators |
+| CFG_2852 | TypeConstraintException::atPath() | *custom* validators |
+| CFG_2860 | MergeException::conflict() | *custom* merge strategies |
 

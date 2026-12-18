@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Loader;
 
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\FileUnreadableException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Contract\Loader;
-use KaririCode\Configurator\Exception\LoaderException;
 
 /**
  * Loads INI files with PHP's own parser (`parse_ini_string`,
@@ -42,13 +44,13 @@ final readonly class IniLoader implements Loader
     public function load(string $path): array
     {
         if (!is_file($path) || !is_readable($path)) {
-            throw LoaderException::fileNotFound($path);
+            throw FileNotFoundException::atPath($path);
         }
 
         $content = file_get_contents($path);
 
         if ($content === false) {
-            throw LoaderException::fileUnreadable($path);
+            throw FileUnreadableException::atPath($path);
         }
 
         // Capture the parse warning as the failure's reason instead of
@@ -65,7 +67,7 @@ final readonly class IniLoader implements Loader
         restore_error_handler();
 
         if ($parsed === false) {
-            throw LoaderException::iniUnparseable($path, self::lineOf($warning));
+            throw ParseErrorException::iniUnparseable($path, self::lineOf($warning));
         }
 
         return $this->expandDottedKeys($parsed);

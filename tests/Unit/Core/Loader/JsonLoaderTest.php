@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\InvalidReturnTypeException;
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Core\Loader\JsonLoader;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +35,7 @@ final class JsonLoaderTest extends TestCase
     #[Test]
     public function throwsForNonExistentFile(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(FileNotFoundException::class);
         $this->expectExceptionCode(2811);
 
         $this->loader->load('/nonexistent/file.json');
@@ -42,7 +44,7 @@ final class JsonLoaderTest extends TestCase
     #[Test]
     public function throwsForInvalidJson(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
         $this->expectExceptionCode(2820);
 
         $this->loader->load(dirname(__DIR__, 3) . '/Fixture/Invalid/invalid.json');
@@ -70,7 +72,7 @@ final class JsonLoaderTest extends TestCase
     #[Test]
     public function aDirectoryIsNotAConfigurationFile(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(FileNotFoundException::class);
         $this->expectExceptionCode(2811);
 
         $this->loader->load($this->fixturesPath);
@@ -85,7 +87,7 @@ final class JsonLoaderTest extends TestCase
         try {
             $this->loader->load($path);
             self::fail('a scalar document must be rejected');
-        } catch (LoaderException $exception) {
+        } catch (InvalidReturnTypeException $exception) {
             self::assertSame(2821, $exception->getCode());
             self::assertStringContainsString('string', $exception->getMessage());
             self::assertStringNotContainsString('only a string', $exception->getMessage());
@@ -104,7 +106,7 @@ final class JsonLoaderTest extends TestCase
             self::assertArrayHasKey('a', $this->loader->load($path));
 
             file_put_contents($path, '{"a": ' . str_repeat('[', 511) . str_repeat(']', 511) . '}');
-            $this->expectException(LoaderException::class);
+            $this->expectException(ParseErrorException::class);
             $this->loader->load($path);
         } finally {
             unlink($path);

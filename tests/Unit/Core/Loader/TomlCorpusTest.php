@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Core\Loader\TomlLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -117,7 +118,7 @@ final class TomlCorpusTest extends TestCase
         try {
             $this->load($toml);
             self::fail('the document must be rejected');
-        } catch (LoaderException $exception) {
+        } catch (ParseErrorException $exception) {
             self::assertSame(2820, $exception->getCode());
             self::assertStringContainsString($message, $exception->getMessage());
         }
@@ -126,7 +127,7 @@ final class TomlCorpusTest extends TestCase
     #[Test]
     public function aDirectoryIsNotAConfigurationFile(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(FileNotFoundException::class);
         $this->expectExceptionCode(2811);
 
         new TomlLoader()->load(sys_get_temp_dir());

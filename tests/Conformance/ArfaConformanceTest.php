@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Conformance;
 
+use KaririCode\Configurator\Exception\MergeException;
 use JsonException;
 use KaririCode\Configurator\Exception\ConfigCode;
 use KaririCode\Configurator\Exception\ConfigurationException;
@@ -40,7 +41,28 @@ final class ArfaConformanceTest extends TestCase
     private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
 
     /** The concrete exceptions of the package, each built by named constructors only. */
-    private const array EXCEPTIONS = ['AccessException', 'LoaderException', 'MergeException', 'ProcessorException', 'ValidationException'];
+    /** One final class per ConfigCode case (ADR-014). */
+    private const array EXCEPTIONS = [
+        'DecryptionFailedException',
+        'EncryptionFailedException',
+        'FileNotFoundException',
+        'FileUnreadableException',
+        'ImmutableViolationException',
+        'InvalidEncryptionKeyException',
+        'InvalidReturnTypeException',
+        'MergeException',
+        'ParseErrorException',
+        'PathTraversalException',
+        'RequiredMissingException',
+        'SchemaViolationsException',
+        'TypeCastFailedException',
+        'TypeConstraintException',
+        'TypeMismatchException',
+        'UndefinedVariableException',
+        'UnsupportedFormatException',
+        'UnsupportedTomlFeatureException',
+        'UnsupportedYamlFeatureException',
+    ];
 
     private const int MARKER_WIDTH = 72;
 
@@ -401,6 +423,25 @@ final class ArfaConformanceTest extends TestCase
         }
 
         self::assertSame(count(self::EXCEPTIONS), $checked);
+    }
+
+    #[Test]
+    public function eachExceptionFixesOneCodeInItsPrivateConstructor(): void
+    {
+        $fixed = [];
+
+        foreach (self::EXCEPTIONS as $exception) {
+            $code = (string) file_get_contents(dirname(__DIR__, 2) . '/src/Exception/' . $exception . '.php');
+            self::assertSame(1, preg_match_all('/parent::__construct\(\s*(?:errorCode:\s*)?ConfigCode::(\w+)/', $code, $cases), $exception . ': the constructor fixes one ConfigCode case');
+            self::assertDoesNotMatchRegularExpression('/new self\(\s*(?:(?:error)?[cC]ode:\s*)?ConfigCode::/', $code, $exception . ': a named constructor never picks the code');
+            self::assertMatchesRegularExpression('/private function __construct\((?!ConfigCode|ErrorCode)/', $code, $exception . ': a private constructor that takes no code');
+            $fixed[] = $cases[1][0];
+        }
+
+        sort($fixed);
+        $all = array_map(static fn(ConfigCode $code): string => $code->name, ConfigCode::cases());
+        sort($all);
+        self::assertSame($all, $fixed, 'every case has its class, and no class shares one');
     }
 
     // ── Package metadata and supply chain ────────────────────────────────

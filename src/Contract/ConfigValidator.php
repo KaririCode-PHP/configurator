@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Contract;
 
-use KaririCode\Configurator\Exception\ValidationException;
+use KaririCode\Configurator\Exception\TypeConstraintException;
+use KaririCode\Configurator\Exception\RequiredMissingException;
+use KaririCode\Configurator\Exception\SchemaViolationsException;
 
 /**
  * Checks a configuration tree against the rules it must meet, before the
@@ -13,7 +15,7 @@ use KaririCode\Configurator\Exception\ValidationException;
  *
  * Preconditions: validate() receives the tree after the value processors
  * ran, so interpolated and cast values are what is checked; it returns
- * nothing on success and throws ValidationException otherwise.
+ * nothing on success and throws SchemaViolationsException otherwise.
  *
  * Thread-safety: implementations are stateless or immutable.
  *
@@ -39,8 +41,9 @@ interface ConfigValidator
      *
      * @param array<array-key, mixed> $data Configuration data to validate
      *
-     * @throws ValidationException When one or more validation rules fail (CFG_2850;
-     *                             custom validators may also use CFG_2851, CFG_2852)
+     * @throws SchemaViolationsException When one or more validation rules fail (CFG_2850)
+     * @throws RequiredMissingException When a custom validator reports one missing key (CFG_2851)
+     * @throws TypeConstraintException When a custom validator reports one broken type (CFG_2852)
      */
     public function validate(array $data): void;
 }

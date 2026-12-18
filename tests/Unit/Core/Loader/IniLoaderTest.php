@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Core\Loader\IniLoader;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -115,7 +116,7 @@ final class IniLoaderTest extends TestCase
     #[Test]
     public function throwsForNonExistentFile(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(FileNotFoundException::class);
 
         $this->loader->load($this->fixtureDir . '/missing.ini');
     }
@@ -123,7 +124,7 @@ final class IniLoaderTest extends TestCase
     #[Test]
     public function throwsForMalformedIni(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
 
         // An unterminated section header is a parse error.
         $this->load("[unterminated\nkey = value\n");
@@ -132,7 +133,7 @@ final class IniLoaderTest extends TestCase
     #[Test]
     public function aDirectoryIsNotAConfigurationFile(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(FileNotFoundException::class);
         $this->expectExceptionCode(2811);
 
         $this->loader->load($this->fixtureDir);
@@ -150,7 +151,7 @@ final class IniLoaderTest extends TestCase
         try {
             $this->load("[broken\nkey = value\n");
             self::fail('the section header is not closed');
-        } catch (LoaderException $exception) {
+        } catch (ParseErrorException $exception) {
             self::assertSame(2820, $exception->getCode());
             self::assertGreaterThan(0, $exception->lineNumber);
             self::assertSame("not valid INI syntax on line {$exception->lineNumber}", $exception->reason);

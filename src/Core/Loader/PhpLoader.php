@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Loader;
 
+use KaririCode\Configurator\Exception\InvalidReturnTypeException;
+use KaririCode\Configurator\Exception\FileUnreadableException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Contract\Loader;
-use KaririCode\Configurator\Exception\LoaderException;
 
 /**
  * Loads PHP files that return an array, the fastest format once OPcache
@@ -49,7 +51,7 @@ final readonly class PhpLoader implements Loader
         })($realPath);
 
         if (!is_array($result)) {
-            throw LoaderException::invalidReturnType($path, get_debug_type($result));
+            throw InvalidReturnTypeException::notAnArray($path, get_debug_type($result));
         }
 
         return $result;
@@ -66,11 +68,11 @@ final readonly class PhpLoader implements Loader
         $realPath = realpath($path);
 
         if ($realPath === false) {
-            throw LoaderException::fileNotFound($path);
+            throw FileNotFoundException::atPath($path);
         }
 
         if (!is_readable($realPath)) {
-            throw LoaderException::fileUnreadable($path);
+            throw FileUnreadableException::atPath($path);
         }
 
         return $realPath;

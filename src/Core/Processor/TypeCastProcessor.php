@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Processor;
 
-use KaririCode\Configurator\Exception\ProcessorException;
+use KaririCode\Configurator\Exception\TypeCastFailedException;
 use KaririCode\Contract\Configuration\ValueProcessor;
 
 /**
@@ -14,7 +14,7 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  * `upper:`; registerCaster() adds a prefix of its own.
  *
  * Preconditions: a prefix runs only on a string that starts with it; a
- * payload that does not convert raises ProcessorException (CFG_2831)
+ * payload that does not convert raises TypeCastFailedException (CFG_2831)
  * without repeating the payload.
  *
  * Thread-safety: mutable through registerCaster(); register every caster
@@ -110,7 +110,7 @@ final class TypeCastProcessor implements ValueProcessor
                 $integer = filter_var(value: $v, filter: FILTER_VALIDATE_INT);
 
                 return $integer === false
-                    ? throw ProcessorException::castNotAnInteger()
+                    ? throw TypeCastFailedException::notAnInteger()
                     : $integer;
             },
 
@@ -118,21 +118,21 @@ final class TypeCastProcessor implements ValueProcessor
                 $float = filter_var(value: $v, filter: FILTER_VALIDATE_FLOAT);
 
                 return $float === false
-                    ? throw ProcessorException::castNotAFloat()
+                    ? throw TypeCastFailedException::notAFloat()
                     : $float;
             },
 
             'bool' => static fn(string $v): bool => match (strtolower($v)) {
                 'true', '1', 'yes', 'on' => true,
                 'false', '0', 'no', 'off', '' => false,
-                default => throw ProcessorException::castNotABoolean(),
+                default => throw TypeCastFailedException::notABoolean(),
             },
 
             'json' => static function (string $v): mixed {
                 try {
                     return json_decode(json: $v, associative: true, depth: 512, flags: JSON_THROW_ON_ERROR);
                 } catch (\JsonException $e) {
-                    throw ProcessorException::castNotJson($e);
+                    throw TypeCastFailedException::notJson($e);
                 }
             },
 
@@ -144,7 +144,7 @@ final class TypeCastProcessor implements ValueProcessor
                 $decoded = base64_decode($v, true);
 
                 if ($decoded === false) {
-                    throw ProcessorException::castNotBase64();
+                    throw TypeCastFailedException::notBase64();
                 }
 
                 return $decoded;
@@ -152,7 +152,7 @@ final class TypeCastProcessor implements ValueProcessor
 
             'file' => static function (string $v): string {
                 if (!is_file($v) || !is_readable($v)) {
-                    throw ProcessorException::castFileUnreadable();
+                    throw TypeCastFailedException::fileUnreadable();
                 }
 
                 $content = file_get_contents($v);

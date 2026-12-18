@@ -230,7 +230,7 @@ final class ConfigurationTest extends TestCase
         $config = new Configuration();
         $config->merge(['ratio' => 0.5]);
 
-        $this->expectException(\KaririCode\Configurator\Exception\AccessException::class);
+        $this->expectException(\KaririCode\Configurator\Exception\TypeMismatchException::class);
         $this->expectExceptionCode(2800);
         $this->expectExceptionMessage('float');
 
@@ -472,7 +472,7 @@ final class ConfigurationTest extends TestCase
         $config = new Configuration();
         $config->merge(['rate' => 'fast'])->seal();
 
-        $this->expectException(\KaririCode\Configurator\Exception\AccessException::class);
+        $this->expectException(\KaririCode\Configurator\Exception\TypeMismatchException::class);
         $this->expectExceptionCode(2800);
 
         $config->getFloat('rate');

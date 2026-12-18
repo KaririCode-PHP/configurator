@@ -115,7 +115,7 @@ final class EncryptedValueProcessorTest extends TestCase
     #[Test]
     public function invalidKeyLengthThrows(): void
     {
-        $this->expectException(\KaririCode\Configurator\Exception\ProcessorException::class);
+        $this->expectException(\KaririCode\Configurator\Exception\InvalidEncryptionKeyException::class);
         $this->expectExceptionCode(2840);
 
         new EncryptedValueProcessor('too_short');

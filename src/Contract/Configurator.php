@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Contract;
 
-use KaririCode\Configurator\Exception\AccessException;
+use KaririCode\Configurator\Exception\TypeMismatchException;
 
 /**
  * Reads configuration by dot-notation path with typed accessors, so code
@@ -14,7 +14,7 @@ use KaririCode\Configurator\Exception\AccessException;
  *
  * Preconditions: get() and has() never throw; a stored null reads as
  * missing. The typed accessors coerce where it is safe (numeric strings,
- * the boolean words) and otherwise raise AccessException (CFG_2800). An
+ * the boolean words) and otherwise raise TypeMismatchException (CFG_2800). An
  * implementation does not change after its loading phase.
  *
  * Thread-safety: implementations are safe to share once loaded.
@@ -50,21 +50,21 @@ interface Configurator
     /**
      * Retrieves a string value, coercing scalars when safe.
      *
-     * @throws AccessException When value cannot be represented as string (CFG_2800)
+     * @throws TypeMismatchException When value cannot be represented as string (CFG_2800)
      */
     public function getString(string $path, string $default = ''): string;
 
     /**
      * Retrieves an integer value with strict numeric parsing.
      *
-     * @throws AccessException When value is not numeric (CFG_2800)
+     * @throws TypeMismatchException When value is not numeric (CFG_2800)
      */
     public function getInt(string $path, int $default = 0): int;
 
     /**
      * Retrieves a float value with strict numeric parsing.
      *
-     * @throws AccessException When value is not numeric (CFG_2800)
+     * @throws TypeMismatchException When value is not numeric (CFG_2800)
      */
     public function getFloat(string $path, float $default = 0.0): float;
 
@@ -75,8 +75,8 @@ interface Configurator
      * Falsy:  false, 0, 'false', '0', 'no', 'off', ''
      * String matching is case-insensitive.
      *
-     * @throws AccessException When the value is any other string, or not a
-     *                         bool, int, or string (CFG_2800)
+     * @throws TypeMismatchException When the value is any other string, or not a
+     *                               bool, int, or string (CFG_2800)
      */
     public function getBool(string $path, bool $default = false): bool;
 
@@ -87,7 +87,7 @@ interface Configurator
      *
      * @return array<array-key, mixed>
      *
-     * @throws AccessException When value is not an array (CFG_2800)
+     * @throws TypeMismatchException When value is not an array (CFG_2800)
      */
     public function getArray(string $path, array $default = []): array;
 

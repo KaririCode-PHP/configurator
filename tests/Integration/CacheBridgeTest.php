@@ -55,7 +55,7 @@ final class CacheBridgeTest extends TestCase
             try {
                 $config->merge(['late' => true]);
                 self::fail('the configuration must be sealed');
-            } catch (\KaririCode\Configurator\Exception\AccessException $exception) {
+            } catch (\KaririCode\Configurator\Exception\ImmutableViolationException $exception) {
                 self::assertSame(2801, $exception->getCode());
             }
         }

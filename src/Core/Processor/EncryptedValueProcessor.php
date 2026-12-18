@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Processor;
 
-use KaririCode\Configurator\Exception\ProcessorException;
+use KaririCode\Configurator\Exception\InvalidEncryptionKeyException;
+use KaririCode\Configurator\Exception\EncryptionFailedException;
+use KaririCode\Configurator\Exception\DecryptionFailedException;
 use KaririCode\Contract\Configuration\ValueProcessor;
 
 /**
@@ -52,7 +54,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
     /**
      * @param string $key 32-byte raw key or 64-char hex-encoded key
      *
-     * @throws ProcessorException When the key is not 32 raw bytes or 64 hex characters
+     * @throws InvalidEncryptionKeyException When the key is not 32 raw bytes or 64 hex characters
      */
     public function __construct(#[\SensitiveParameter] string $key)
     {
@@ -63,8 +65,8 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
      * Normalizes a key to 32 raw bytes, accepting either a raw
      * 32-byte string or a 64-character hex-encoded string.
      *
-     * @throws ProcessorException When the key is neither 32 raw bytes nor
-     *                            valid 64-char hex
+     * @throws InvalidEncryptionKeyException When the key is neither 32 raw bytes nor
+     *                                       valid 64-char hex
      */
     private static function resolveKey(#[\SensitiveParameter] string $key): string
     {
@@ -77,7 +79,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         }
 
         if (strlen($key) !== 32) {
-            throw ProcessorException::invalidEncryptionKey();
+            throw InvalidEncryptionKeyException::wrongLength();
         }
 
         return $key;
@@ -107,7 +109,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         $raw = base64_decode($encoded, true);
 
         if ($raw === false) {
-            throw ProcessorException::ciphertextNotBase64();
+            throw DecryptionFailedException::notBase64();
         }
 
         // Minimum = nonce + tag. GCM ciphertext length equals plaintext
@@ -116,7 +118,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         $minLength = self::NONCE_LENGTH + self::TAG_LENGTH;
 
         if (strlen($raw) < $minLength) {
-            throw ProcessorException::ciphertextTooShort();
+            throw DecryptionFailedException::tooShort();
         }
 
         $nonce = substr(string: $raw, offset: 0, length: self::NONCE_LENGTH);
@@ -133,7 +135,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         );
 
         if ($plaintext === false) {
-            throw ProcessorException::ciphertextRejected();
+            throw DecryptionFailedException::rejected();
         }
 
         return $plaintext;
@@ -148,7 +150,8 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
      * Not part of the loading pipeline — used by CLI tools and
      * deployment scripts.
      *
-     * @throws ProcessorException When the key is not 32 raw bytes or 64 hex characters, or OpenSSL fails to encrypt
+     * @throws InvalidEncryptionKeyException When the key is not 32 raw bytes or 64 hex characters
+     * @throws EncryptionFailedException When OpenSSL fails to encrypt
      */
     public static function encrypt(#[\SensitiveParameter] string $plaintext, #[\SensitiveParameter] string $key): string
     {
@@ -169,7 +172,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         );
 
         if ($ciphertext === false) {
-            throw ProcessorException::encryptionRefused();
+            throw EncryptionFailedException::refusedByOpenSsl();
         }
 
         $payload = $nonce . $ciphertext . $tag;

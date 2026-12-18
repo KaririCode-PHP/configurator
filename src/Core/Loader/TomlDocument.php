@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Loader;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\ParseErrorException;
 
 /**
  * Builds the tables and keys of one TOML document, or of one inline
@@ -14,8 +14,8 @@ use KaririCode\Configurator\Exception\LoaderException;
  *
  * Preconditions: one instance per document or inline table; keys and
  * tables arrive as parsed segment lists. Rule violations raise
- * the named constructor of the rule on LoaderException, which TomlLoader reports with the
- * line.
+ * the named constructor of the rule on ParseErrorException, which
+ * TomlLoader reports with the line.
  *
  * Thread-safety: mutable while one parse runs; never shared.
  *
@@ -45,7 +45,7 @@ final class TomlDocument
      *
      * @param non-empty-list<string> $table
      *
-     * @throws LoaderException When the table is already defined or a parent is a value
+     * @throws ParseErrorException When the table is already defined or a parent is a value
      */
     public function declareTable(array $table): void
     {
@@ -59,12 +59,12 @@ final class TomlDocument
 
             if ($depth === $last) {
                 if ($origin !== null && $origin !== TomlDefinition::ImplicitTable) {
-                    throw LoaderException::tableRedefined(implode('.', $table));
+                    throw ParseErrorException::tableRedefined(implode('.', $table));
                 }
 
                 $this->defined[$id] = TomlDefinition::HeaderTable;
             } elseif ($origin === TomlDefinition::Value) {
-                throw LoaderException::keyNotATable($segment);
+                throw ParseErrorException::keyNotATable($segment);
             } else {
                 $this->defined[$id] = $origin ?? TomlDefinition::ImplicitTable;
             }
@@ -88,7 +88,7 @@ final class TomlDocument
      * @param non-empty-list<string>                         $key
      * @param string|int|float|bool|array<array-key, mixed> $value
      *
-     * @throws LoaderException When a definition rule is violated
+     * @throws ParseErrorException When a definition rule is violated
      */
     public function assign(array $table, array $key, string|int|float|bool|array $value): void
     {
@@ -110,7 +110,7 @@ final class TomlDocument
         $id = $this->pathId([...$path, $leaf]);
 
         if (isset($this->defined[$id])) {
-            throw LoaderException::duplicateKey(implode('.', [...$path, $leaf]));
+            throw ParseErrorException::duplicateKey(implode('.', [...$path, $leaf]));
         }
 
         $this->defined[$id] = TomlDefinition::Value;
@@ -126,7 +126,7 @@ final class TomlDocument
      *
      * @param list<string> $prefix
      *
-     * @throws LoaderException When the prefix is a value, or a dotted key reopens a declared table
+     * @throws ParseErrorException When the prefix is a value, or a dotted key reopens a declared table
      */
     private function claimParent(array $prefix, string $segment, bool $dotted): void
     {
@@ -134,7 +134,7 @@ final class TomlDocument
         $origin = $this->defined[$id] ?? null;
 
         if ($origin === TomlDefinition::Value) {
-            throw LoaderException::keyNotATable($segment);
+            throw ParseErrorException::keyNotATable($segment);
         }
 
         if (!$dotted) {
@@ -142,7 +142,7 @@ final class TomlDocument
         }
 
         if ($origin === TomlDefinition::HeaderTable || $origin === TomlDefinition::ImplicitTable) {
-            throw LoaderException::tableRedefined($segment);
+            throw ParseErrorException::tableRedefined($segment);
         }
 
         $this->defined[$id] = TomlDefinition::DottedTable;

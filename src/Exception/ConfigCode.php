@@ -19,14 +19,19 @@ use KaririCode\Exception\ErrorCode;
  * reads the integer as `getCode()`.
  *
  * Error code ranges:
- *   2800-2809  Access to a built configuration (AccessException)
- *   2810-2819  Formats and files (LoaderException)
- *   2820-2829  Parsing (LoaderException)
- *   2830-2839  Interpolation and casts (ProcessorException)
- *   2840-2849  Encryption (ProcessorException)
- *   2850-2859  Schema validation (ValidationException)
- *   2860-2869  Merging (MergeException)
+ *   2800-2809  Access to a built configuration
+ *   2810-2819  Formats and files
+ *   2820-2829  Parsing
+ *   2830-2839  Interpolation and casts
+ *   2840-2849  Encryption
+ *   2850-2859  Schema validation
+ *   2860-2869  Merging
  *   2870-2899  reserved
+ *
+ * Each code has its own final class, named after the case with the
+ * Exception suffix (ConfigCode::ParseError is ParseErrorException), save
+ * 2860, MergeException; every class implements the package's
+ * ConfigurationException marker (ADR-014).
  *
  * 1.0.0 threw uncoded exceptions, and the unreleased 4.2 tarball used
  * 1000–1399, which kariricode/async-primitives holds; 2800–2899 is the
@@ -44,8 +49,8 @@ use KaririCode\Exception\ErrorCode;
  *
  *     try {
  *         $config = ConfigurationBuilder::create()->withFile('/app/config/app.yaml')->build();
- *     } catch (LoaderException $e) {
- *         $syntax = $e->errorCode === ConfigCode::ParseError;
+ *     } catch (ParseErrorException $e) {
+ *         $line = $e->lineNumber; // 0 when the parser does not know it
  *     }
  *
  * References: ADR-011; Spec V4.3.3 §8.4; the registry of record,
