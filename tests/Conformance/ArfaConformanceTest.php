@@ -512,7 +512,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(13, $adrs);
+        self::assertCount(14, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);
