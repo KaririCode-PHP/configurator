@@ -24,7 +24,7 @@ use KaririCode\Configurator\Contract\Configurator;
  *
  * Example:
  *
- *     $container->set(Configurator::class, Psr11Bridge::factory('/app/config', 'production'));
+ *     $container->set(Configurator::class, ContainerBridge::factory('/app/config', 'production'));
  *
  * References: SPEC-CONFIGURATOR §12; PSR-11. ARFA 1.3 P4: no container
  * lock-in.
@@ -33,7 +33,7 @@ use KaririCode\Configurator\Contract\Configurator;
  *
  * @api
  */
-final class Psr11Bridge
+final class ContainerBridge
 {
     /**
      * Returns a closure that builds a sealed Configuration.

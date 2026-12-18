@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
+use KaririCode\Configurator\Exception\FileNotFoundException;
+use KaririCode\Configurator\Exception\ParseErrorException;
 use KaririCode\Configurator\Exception\ConfigurationException;
-use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\TomlLoader;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -228,7 +229,7 @@ final class TomlLoaderTest extends TestCase
     #[Test]
     public function throwsForNonExistentFile(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(FileNotFoundException::class);
 
         $this->loader->load($this->fixtureDir . '/missing.toml');
     }
@@ -265,7 +266,7 @@ final class TomlLoaderTest extends TestCase
     #[Test]
     public function rejectsInvalidDocument(string $toml): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
         $this->expectExceptionCode(2820);
 
         $this->load($toml);
@@ -302,8 +303,8 @@ final class TomlLoaderTest extends TestCase
 
         try {
             $this->loader->load($path);
-            self::fail('Expected LoaderException');
-        } catch (LoaderException $exception) {
+            self::fail('Expected ParseErrorException');
+        } catch (ParseErrorException $exception) {
             self::assertStringContainsString($path, $exception->getMessage());
             self::assertStringContainsString('on line 5', $exception->getMessage());
         }
@@ -327,7 +328,7 @@ final class TomlLoaderTest extends TestCase
             try {
                 $this->load($document);
                 self::fail('a value cannot be extended: ' . $document);
-            } catch (LoaderException $exception) {
+            } catch (ParseErrorException $exception) {
                 self::assertStringContainsString('key "a" is not a table', $exception->getMessage());
             }
         }
@@ -336,7 +337,7 @@ final class TomlLoaderTest extends TestCase
     #[Test]
     public function aHeaderTableKeepsItsOriginBelowAChild(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
         $this->expectExceptionMessage('table "a" is already defined');
 
         $this->load("[a]\n[a.b]\n[a]\n");
@@ -363,7 +364,7 @@ final class TomlLoaderTest extends TestCase
     #[Test]
     public function aDuplicateDottedKeyIsNamedInFull(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
         $this->expectExceptionMessage('duplicate key "a.b" on line 2');
 
         $this->load("a.b = 1\na.b = 2\n");

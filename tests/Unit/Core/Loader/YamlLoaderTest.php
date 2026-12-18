@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +35,7 @@ final class YamlLoaderTest extends TestCase
     #[Test]
     public function throwsForNonExistentFile(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(FileNotFoundException::class);
         $this->expectExceptionCode(2811);
 
         $this->loader->load('/nonexistent/file.yaml');

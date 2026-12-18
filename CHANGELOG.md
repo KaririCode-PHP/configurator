@@ -6,6 +6,45 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [6.0.0] — 2026-12-17
+
+One final class per failure and names of the domain (ADR-014). Codes,
+messages and the `ConfigurationException` marker stay.
+
+### Changed
+
+- **Breaking:** each `ConfigCode` case has its own final class, whose
+  private constructor fixes the code. `AccessException`,
+  `LoaderException`, `ProcessorException` and `ValidationException` give
+  way to `TypeMismatchException` (2800), `ImmutableViolationException`
+  (2801), `UnsupportedFormatException` (2810), `FileNotFoundException`
+  (2811), `FileUnreadableException` (2812), `PathTraversalException`
+  (2813), `ParseErrorException` (2820), `InvalidReturnTypeException`
+  (2821), `UnsupportedYamlFeatureException` (2822),
+  `UnsupportedTomlFeatureException` (2823), `UndefinedVariableException`
+  (2830), `TypeCastFailedException` (2831), `InvalidEncryptionKeyException`
+  (2840), `DecryptionFailedException` (2841), `EncryptionFailedException`
+  (2842), `SchemaViolationsException` (2850), `RequiredMissingException`
+  (2851) and `TypeConstraintException` (2852); `MergeException` keeps
+  2860. The named constructors that repeated their class take shorter
+  names: `atPath()`, `afterLoading()`, `noLoaderFor()`,
+  `outsideBaseDirectory()`, `notAnArray()`, `anchor()`…, `arrayOfTables()`…,
+  `withoutDefault()`, `notAnInteger()`…, `wrongLength()`, `notBase64()`,
+  `tooShort()`, `rejected()`, `refusedByOpenSsl()` and `collected()`; the
+  syntax rules keep theirs.
+- **Breaking:** `Integration\Psr11Bridge` is `Integration\ContainerBridge`.
+- The TOML and YAML loaders route a syntax failure by its class, and
+  `CompositeValidator` gathers the violations of the three validation
+  failures.
+
+### Removed
+
+- **Breaking:** what 5.1.0 deprecated for 6.0.0: the public constructors of
+  `AccessException`, `MergeException` and `ProcessorException`, and
+  `invalidSyntax()`, `parseError()`, `unsupportedYamlFeature()`,
+  `unsupportedTomlFeature()`, `typeCastFailed()`, `decryptionFailed()` and
+  `encryptionFailed()`.
+
 ## [5.1.0] — 2026-12-17
 
 Conformance with KaririCode Specification 4.8.1 (ADR-013). Nothing a 5.0

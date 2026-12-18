@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
+use KaririCode\Configurator\Exception\ParseErrorException;
 use KaririCode\Configurator\Exception\ConfigurationException;
-use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -526,7 +526,7 @@ final class YamlEdgeCasesTest extends TestCase
     #[Test]
     public function orphanIndentationIsRejected(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(ParseErrorException::class);
         $this->expectExceptionCode(2820);
 
         $this->parseYaml("a: 1\n  b: 2\n");

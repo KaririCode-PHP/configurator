@@ -157,7 +157,7 @@ final class ConfigurationBuilderTest extends TestCase
     #[Test]
     public function aProviderSchemaIsEnforced(): void
     {
-        $this->expectException(\KaririCode\Configurator\Exception\ValidationException::class);
+        $this->expectException(\KaririCode\Configurator\Exception\SchemaViolationsException::class);
 
         ConfigurationBuilder::create()->withProvider(self::provider())->build();
     }
@@ -171,7 +171,7 @@ final class ConfigurationBuilderTest extends TestCase
                 ->withSchema(['app.name' => 'string'])
                 ->build();
             self::fail('both schemas apply');
-        } catch (\KaririCode\Configurator\Exception\ValidationException $exception) {
+        } catch (\KaririCode\Configurator\Exception\SchemaViolationsException $exception) {
             self::assertSame(["Missing required key: 'mailer.dsn'.", "Missing required key: 'app.name'."], $exception->violations);
         }
     }
@@ -194,14 +194,14 @@ final class ConfigurationBuilderTest extends TestCase
             #[\Override]
             public function validate(array $data): void
             {
-                throw \KaririCode\Configurator\Exception\ValidationException::requiredMissing('tls.policy');
+                throw \KaririCode\Configurator\Exception\RequiredMissingException::atPath('tls.policy');
             }
         };
 
         try {
             ConfigurationBuilder::create()->withProvider(self::provider())->withValidator($custom)->build();
             self::fail('both validators apply');
-        } catch (\KaririCode\Configurator\Exception\ValidationException $exception) {
+        } catch (\KaririCode\Configurator\Exception\SchemaViolationsException $exception) {
             self::assertSame(["Missing required key: 'mailer.dsn'.", 'Missing required key: tls.policy'], $exception->violations);
         }
     }
@@ -241,7 +241,7 @@ final class ConfigurationBuilderTest extends TestCase
     #[Test]
     public function envInterpolationIsStrictByDefault(): void
     {
-        $this->expectException(\KaririCode\Configurator\Exception\ProcessorException::class);
+        $this->expectException(\KaririCode\Configurator\Exception\UndefinedVariableException::class);
 
         ConfigurationBuilder::create()
             ->withEnvInterpolation(new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver())
@@ -266,7 +266,7 @@ final class ConfigurationBuilderTest extends TestCase
             unset($_ENV[$key]);
         }
 
-        $this->expectException(\KaririCode\Configurator\Exception\ProcessorException::class);
+        $this->expectException(\KaririCode\Configurator\Exception\UndefinedVariableException::class);
 
         ConfigurationBuilder::create()
             ->withDotenv(new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver())
@@ -346,11 +346,11 @@ final class ConfigurationBuilderTest extends TestCase
             #[\Override]
             public function validate(array $data): void
             {
-                throw \KaririCode\Configurator\Exception\ValidationException::requiredMissing('tls.policy');
+                throw \KaririCode\Configurator\Exception\RequiredMissingException::atPath('tls.policy');
             }
         };
 
-        $this->expectException(\KaririCode\Configurator\Exception\ValidationException::class);
+        $this->expectException(\KaririCode\Configurator\Exception\RequiredMissingException::class);
         $this->expectExceptionCode(2851);
 
         ConfigurationBuilder::create()->withValidator($custom)->build();

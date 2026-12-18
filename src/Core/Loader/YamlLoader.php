@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Loader;
 
+use KaririCode\Configurator\Exception\UnsupportedYamlFeatureException;
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\FileUnreadableException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Contract\Loader;
-use KaririCode\Configurator\Exception\ConfigCode;
-use KaririCode\Configurator\Exception\LoaderException;
 
 /**
  * Loads YAML files with a built-in parser for the subset of YAML 1.2
@@ -81,21 +83,19 @@ final readonly class YamlLoader implements Loader
     public function load(string $path): array
     {
         if (!is_file($path) || !is_readable($path)) {
-            throw LoaderException::fileNotFound($path);
+            throw FileNotFoundException::atPath($path);
         }
 
         $content = file_get_contents($path);
 
         if ($content === false) {
-            throw LoaderException::fileUnreadable($path);
+            throw FileUnreadableException::atPath($path);
         }
 
         try {
             return $this->parse($content);
-        } catch (LoaderException $exception) {
-            throw $exception->errorCode === ConfigCode::ParseError
-                ? LoaderException::unparseable($path, $exception)
-                : $exception;
+        } catch (ParseErrorException $syntax) {
+            throw ParseErrorException::unparseable($path, $syntax);
         }
     }
 
@@ -131,8 +131,8 @@ final readonly class YamlLoader implements Loader
      *
      * @return list<string>
      *
-     * @throws LoaderException    When an unsupported feature is found
-     * @throws LoaderException When a flow collection is never closed
+     * @throws UnsupportedYamlFeatureException When an unsupported feature is found
+     * @throws ParseErrorException When a flow collection is never closed
      */
     private function normalizeLines(string $yaml): array
     {
@@ -173,7 +173,7 @@ final readonly class YamlLoader implements Loader
             }
 
             if ($this->hasUnterminatedQuote($line)) {
-                throw LoaderException::yamlMultiLineQuotedScalar($index + 1);
+                throw UnsupportedYamlFeatureException::multiLineQuotedScalar($index + 1);
             }
 
             $lines[] = $line;
@@ -200,7 +200,7 @@ final readonly class YamlLoader implements Loader
      * Detects YAML features outside the configuration subset and throws the
      * first one the line uses, where it finds it (E-074).
      *
-     * @throws LoaderException
+     * @throws UnsupportedYamlFeatureException
      */
     private function detectUnsupportedFeatures(string $line, int $lineNumber): void
     {
@@ -208,24 +208,24 @@ final readonly class YamlLoader implements Loader
         $indentation = substr(string: $line, offset: 0, length: strlen($line) - strlen($stripped));
 
         if ($this->hasAnchor($stripped)) {
-            throw LoaderException::yamlAnchor($lineNumber);
+            throw UnsupportedYamlFeatureException::anchor($lineNumber);
         }
 
         // Checked before aliases: a merge line always contains an alias.
         if (preg_match('/^<< ?:/', $stripped) === 1) {
-            throw LoaderException::yamlMergeKey($lineNumber);
+            throw UnsupportedYamlFeatureException::mergeKey($lineNumber);
         }
 
         if ($this->hasAlias($stripped)) {
-            throw LoaderException::yamlAlias($lineNumber);
+            throw UnsupportedYamlFeatureException::alias($lineNumber);
         }
 
         if (preg_match('/!!\w+/', $stripped) === 1) {
-            throw LoaderException::yamlTypeTag($lineNumber);
+            throw UnsupportedYamlFeatureException::typeTag($lineNumber);
         }
 
         if (str_contains($indentation, "\t")) {
-            throw LoaderException::yamlTabIndentation($lineNumber);
+            throw UnsupportedYamlFeatureException::tabIndentation($lineNumber);
         }
     }
 
@@ -348,7 +348,7 @@ final readonly class YamlLoader implements Loader
      *
      * @return array{0: list<string>, 1: int} the lines, without their indentation, and the index of the last one
      *
-     * @throws LoaderException When a blank line before the first content
+     * @throws ParseErrorException When a blank line before the first content
      *                         line is indented past it (YAML 1.2, 8.1.1.1)
      */
     private function blockLines(array $raw, int $index, int $parentColumn, ?int $contentIndent): array
@@ -375,7 +375,7 @@ final readonly class YamlLoader implements Loader
             }
 
             if ($contentIndent === null && $leadingWidth > $lineIndent) {
-                throw LoaderException::overIndentedBlankLine();
+                throw ParseErrorException::overIndentedBlankLine();
             }
 
             $contentIndent ??= $lineIndent;
@@ -447,7 +447,7 @@ final readonly class YamlLoader implements Loader
      *
      * @return array{0: string, 1: int} the joined line and the index of its last raw line
      *
-     * @throws LoaderException When the collection is never closed
+     * @throws ParseErrorException When the collection is never closed
      */
     private function consumeFlowCollection(array $raw, int $index, string $line): array
     {
@@ -457,7 +457,7 @@ final readonly class YamlLoader implements Loader
 
         while ($this->flowDepth($joined) > 0) {
             if (++$index >= $count) {
-                throw LoaderException::unterminatedFlowCollection($start);
+                throw ParseErrorException::unterminatedFlowCollection($start);
             }
 
             $next = trim($raw[$index]);
@@ -495,13 +495,13 @@ final readonly class YamlLoader implements Loader
      *
      * @return array<array-key, mixed>
      *
-     * @throws LoaderException When a line is indented less than the block
+     * @throws ParseErrorException When a line is indented less than the block
      */
     private function parseBlock(array $lines, int $indent): array
     {
         foreach ($lines as $line) {
             if ($this->indentLevel($line) < $indent) {
-                throw LoaderException::badIndentation($this->keyOf($line));
+                throw ParseErrorException::badIndentation($this->keyOf($line));
             }
         }
 
@@ -515,7 +515,7 @@ final readonly class YamlLoader implements Loader
      *
      * @return array<array-key, mixed>
      *
-     * @throws LoaderException When a line is not a key at this level
+     * @throws ParseErrorException When a line is not a key at this level
      */
     private function parseMapping(array $lines, int $start, int $end, int $indent): array
     {
@@ -528,7 +528,7 @@ final readonly class YamlLoader implements Loader
             $colon = $this->findKeyColon($stripped);
 
             if ($colon === false || $this->indentLevel($line) !== $indent || $this->isSequenceItem($stripped)) {
-                throw LoaderException::expectedMappingEntry($indent);
+                throw ParseErrorException::expectedMappingEntry($indent);
             }
 
             $key = $this->parseKey(substr(string: $stripped, offset: 0, length: $colon));
@@ -586,7 +586,7 @@ final readonly class YamlLoader implements Loader
      *
      * @return list<string|int|float|bool|array<array-key, mixed>|null>
      *
-     * @throws LoaderException When a line is not an item at this level
+     * @throws ParseErrorException When a line is not an item at this level
      */
     private function parseSequence(array $lines, int $start, int $end, int $indent): array
     {
@@ -597,7 +597,7 @@ final readonly class YamlLoader implements Loader
             $line = $lines[$index];
 
             if ($this->indentLevel($line) !== $indent || !$this->isSequenceItem(ltrim($line))) {
-                throw LoaderException::expectedSequenceItem($indent);
+                throw ParseErrorException::expectedSequenceItem($indent);
             }
 
             $itemEnd = $this->findBlockEnd(lines: $lines, from: $index + 1, end: $end, minIndent: $indent + 1);
@@ -642,7 +642,7 @@ final readonly class YamlLoader implements Loader
      *
      * @return string|int|float|bool|array<array-key, mixed>|null
      *
-     * @throws LoaderException When a flow or quoted value has continuation lines
+     * @throws ParseErrorException When a flow or quoted value has continuation lines
      */
     private function parseInlineValue(string $value, array $continuation = []): string|int|float|bool|array|null
     {
@@ -651,7 +651,7 @@ final readonly class YamlLoader implements Loader
 
         if ($first === '[' || $first === '{' || $first === '"' || $first === "'") {
             if ($continuation !== []) {
-                throw LoaderException::continuationAfterFlowOrQuoted();
+                throw ParseErrorException::continuationAfterFlowOrQuoted();
             }
 
             return match ($first) {
@@ -669,7 +669,7 @@ final readonly class YamlLoader implements Loader
      *
      * @param list<string> $continuation
      *
-     * @throws LoaderException When a continuation line is a key or a sequence item
+     * @throws ParseErrorException When a continuation line is a key or a sequence item
      */
     private function joinPlainScalar(string $value, array $continuation): string
     {
@@ -679,7 +679,7 @@ final readonly class YamlLoader implements Loader
             $part = $this->stripInlineComment(trim($line));
 
             if ($this->isSequenceItem($part) || $this->findKeyColon($part) !== false) {
-                throw LoaderException::keyInPlainScalar();
+                throw ParseErrorException::keyInPlainScalar();
             }
 
             $parts[] = $part;
@@ -781,7 +781,7 @@ final readonly class YamlLoader implements Loader
      * Decodes the escape sequences of a double-quoted scalar
      * (YAML 1.2, section 5.7), including \xHH, \uHHHH and \UHHHHHHHH.
      *
-     * @throws LoaderException On an unknown or truncated escape
+     * @throws ParseErrorException On an unknown or truncated escape
      */
     private function unescapeDoubleQuoted(string $value): string
     {
@@ -807,13 +807,13 @@ final readonly class YamlLoader implements Loader
                 'x' => 2,
                 'u' => 4,
                 'U' => 8,
-                default => throw LoaderException::invalidEscape(),
+                default => throw ParseErrorException::invalidEscape(),
             };
 
             $hex = substr(string: $value, offset: $i + 1, length: $width);
 
             if (preg_match('/^[0-9a-fA-F]{' . $width . '}\z/', $hex) !== 1) {
-                throw LoaderException::shortUnicodeEscape($width);
+                throw ParseErrorException::shortUnicodeEscape($width);
             }
 
             $result .= $this->encodeCodePoint((int) hexdec($hex));
@@ -862,7 +862,7 @@ final readonly class YamlLoader implements Loader
     }
 
     /**
-     * @throws LoaderException When a closing bracket does not match the
+     * @throws ParseErrorException When a closing bracket does not match the
      *                         innermost open one, or text follows the
      *                         collection's closing bracket
      */
@@ -878,16 +878,16 @@ final readonly class YamlLoader implements Loader
             if (isset(self::FLOW_CLOSERS[$char])) {
                 $expected[] = self::FLOW_CLOSERS[$char];
             } elseif (in_array(needle: $char, haystack: self::FLOW_CLOSERS, strict: true) && array_pop($expected) !== $char) {
-                throw LoaderException::mismatchedFlowBracket();
+                throw ParseErrorException::mismatchedFlowBracket();
             }
 
             if ($expected === [] && $i < $last) {
-                throw LoaderException::textAfterFlowCollection();
+                throw ParseErrorException::textAfterFlowCollection();
             }
         }
 
         if ($expected !== []) {
-            throw LoaderException::unbalancedFlowCollection();
+            throw ParseErrorException::unbalancedFlowCollection();
         }
     }
 

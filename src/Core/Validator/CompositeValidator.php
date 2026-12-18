@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Validator;
 
+use KaririCode\Configurator\Exception\TypeConstraintException;
+use KaririCode\Configurator\Exception\RequiredMissingException;
+use KaririCode\Configurator\Exception\SchemaViolationsException;
 use KaririCode\Configurator\Contract\ConfigValidator;
-use KaririCode\Configurator\Exception\ValidationException;
 
 /**
  * Runs several validators over the same configuration and reports the
- * violations of all of them in one ValidationException, so the schemas
+ * violations of all of them in one SchemaViolationsException, so the schemas
  * that config providers declare still apply when the application brings
  * a validator of its own.
  *
  * Preconditions: each validator reports its failures as
- * ValidationException; any other exception stops the run and
+ * SchemaViolationsException, RequiredMissingException or
+ * TypeConstraintException; any other exception stops the run and
  * propagates as thrown.
  *
  * Thread-safety: immutable; as safe as the validators it holds.
@@ -51,7 +54,7 @@ final readonly class CompositeValidator implements ConfigValidator
         foreach ($this->validators as $validator) {
             try {
                 $validator->validate($data);
-            } catch (ValidationException $exception) {
+            } catch (SchemaViolationsException|RequiredMissingException|TypeConstraintException $exception) {
                 $reports[] = $exception->violations;
             }
         }
@@ -60,7 +63,7 @@ final readonly class CompositeValidator implements ConfigValidator
         $violations = array_merge(...$reports);
 
         if ($violations !== []) {
-            throw ValidationException::schemaViolations($violations);
+            throw SchemaViolationsException::collected($violations);
         }
     }
 }

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\InvalidReturnTypeException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Core\Loader\PhpLoader;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +34,7 @@ final class PhpLoaderTest extends TestCase
     #[Test]
     public function throwsForNonExistentFile(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(FileNotFoundException::class);
         $this->expectExceptionCode(2811);
 
         $this->loader->load('/nonexistent/path/config.php');
@@ -42,7 +43,7 @@ final class PhpLoaderTest extends TestCase
     #[Test]
     public function throwsForNonArrayReturn(): void
     {
-        $this->expectException(LoaderException::class);
+        $this->expectException(InvalidReturnTypeException::class);
         $this->expectExceptionCode(2821);
 
         $this->loader->load(dirname(__DIR__, 3) . '/Fixture/Invalid/invalid_return.php');

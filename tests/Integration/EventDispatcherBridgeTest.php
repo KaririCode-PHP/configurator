@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Integration;
 
+use KaririCode\Configurator\Exception\SchemaViolationsException;
+use KaririCode\Configurator\Exception\ImmutableViolationException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Contract\Loader;
 use KaririCode\Configurator\Event\ConfigLoaded;
 use KaririCode\Configurator\Event\ConfigLoadError;
 use KaririCode\Configurator\Event\ConfigSealed;
-use KaririCode\Configurator\Exception\AccessException;
-use KaririCode\Configurator\Exception\LoaderException;
-use KaririCode\Configurator\Exception\ValidationException;
 use KaririCode\Configurator\Integration\EventDispatcherBridge;
 use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
@@ -51,7 +51,7 @@ final class EventDispatcherBridgeTest extends TestCase
         try {
             $bridge->load($missing);
             self::fail('the file does not exist');
-        } catch (LoaderException $exception) {
+        } catch (FileNotFoundException $exception) {
             $errors = $this->dispatcher->of(ConfigLoadError::class);
 
             self::assertCount(1, $errors);
@@ -113,7 +113,7 @@ final class EventDispatcherBridgeTest extends TestCase
 
         self::assertSame(['debug' => false], $bridge->getArray('app'));
 
-        $this->expectException(ValidationException::class);
+        $this->expectException(SchemaViolationsException::class);
 
         $bridge->seal();
     }
@@ -147,7 +147,7 @@ final class EventDispatcherBridgeTest extends TestCase
         $bridge = new EventDispatcherBridge($this->dispatcher);
         $bridge->seal();
 
-        $this->expectException(AccessException::class);
+        $this->expectException(ImmutableViolationException::class);
 
         $bridge->load(self::FIXTURES . '/app.php');
     }

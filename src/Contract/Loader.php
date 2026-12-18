@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Contract;
 
-use KaririCode\Configurator\Exception\LoaderException;
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
+use KaririCode\Configurator\Exception\FileUnreadableException;
+use KaririCode\Configurator\Exception\InvalidReturnTypeException;
 
 /**
  * Parses one configuration file format into a nested array;
@@ -12,7 +15,8 @@ use KaririCode\Configurator\Exception\LoaderException;
  *
  * Preconditions: load() receives a path the caller chose to load;
  * supports() answers for a lower-case extension without the dot. A
- * loader reports every failure as LoaderException and never repeats file
+ * loader reports every failure as an exception of this package
+ * (FileNotFoundException, ParseErrorException…) and never repeats file
  * content in a message.
  *
  * Thread-safety: implementations are stateless; one instance serves
@@ -40,7 +44,10 @@ interface Loader
      *
      * @return array<array-key, mixed> Parsed configuration data
      *
-     * @throws LoaderException When the file is missing, unreadable or malformed
+     * @throws FileNotFoundException When the file is missing
+     * @throws FileUnreadableException When the file cannot be read
+     * @throws ParseErrorException When the content breaks the syntax of its format
+     * @throws InvalidReturnTypeException When the content is not an array
      *                         (CFG_2811, CFG_2812, CFG_2820), or uses a syntax
      *                         feature the loader does not support (YAML:
      *                         CFG_2822, TOML: CFG_2823); custom loaders that

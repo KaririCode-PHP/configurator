@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator;
 
+use KaririCode\Configurator\Exception\ConfigurationException;
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\FileNotFoundException;
+use KaririCode\Configurator\Exception\UnsupportedFormatException;
+use KaririCode\Configurator\Exception\TypeMismatchException;
+use KaririCode\Configurator\Exception\ImmutableViolationException;
 use KaririCode\Configurator\Contract\ConfigValidator;
 use KaririCode\Configurator\Contract\Configurator;
 use KaririCode\Configurator\Contract\Loader;
 use KaririCode\Configurator\Contract\MergeStrategy;
-use KaririCode\Configurator\Exception\AccessException;
-use KaririCode\Configurator\Exception\LoaderException;
 use KaririCode\Configurator\Core\Loader\IniLoader;
 use KaririCode\Configurator\Core\Loader\JsonLoader;
 use KaririCode\Configurator\Core\Loader\PhpLoader;
@@ -27,12 +31,12 @@ use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
  *
  * Two phases: while loading, load(), merge() and registerLoader() build
  * the tree; seal() runs the processors and the validator and freezes it,
- * after which any change raises AccessException (CFG_2801). The computed
+ * after which any change raises ImmutableViolationException (CFG_2801). The computed
  * properties `$count`, `$isEmpty` and `$keys` are PHP 8.4 get hooks over
  * the top level.
  *
  * Preconditions: load() and merge() run before seal(); a typed read of a
- * path that holds another type raises AccessException (CFG_2800), while
+ * path that holds another type raises TypeMismatchException (CFG_2800), while
  * get() never throws and returns the default for a missing path or a
  * stored null.
  *
@@ -100,8 +104,9 @@ final class Configuration implements Configurator
      * Loads a configuration file, merging its contents into the
      * accumulated state. Must be called before seal().
      *
-     * @throws AccessException When configuration is already sealed
-     * @throws LoaderException When no loader supports the file extension, or the file cannot be loaded
+     * @throws ImmutableViolationException When configuration is already sealed
+     * @throws UnsupportedFormatException When no loader supports the file extension
+     * @throws ConfigurationException When the loader cannot load the file (FileNotFoundException, ParseErrorException…)
      */
     public function load(string $path): self
     {
@@ -124,7 +129,7 @@ final class Configuration implements Configurator
      *
      * @param array<array-key, mixed> $data
      *
-     * @throws AccessException When the configuration is sealed (CFG_2801)
+     * @throws ImmutableViolationException When the configuration is sealed (CFG_2801)
      */
     public function merge(array $data): self
     {
@@ -180,7 +185,7 @@ final class Configuration implements Configurator
             return (string) $value;
         }
 
-        throw AccessException::typeMismatch(path: $path, expected: 'string', actual: get_debug_type($value));
+        throw TypeMismatchException::atPath(path: $path, expected: 'string', actual: get_debug_type($value));
     }
 
     #[\Override]
@@ -192,7 +197,7 @@ final class Configuration implements Configurator
         return match (true) {
             $value === null => $default,
             is_numeric($value) => (int) $value,
-            default => throw AccessException::typeMismatch(path: $path, expected: 'int', actual: get_debug_type($value)),
+            default => throw TypeMismatchException::atPath(path: $path, expected: 'int', actual: get_debug_type($value)),
         };
     }
 
@@ -205,7 +210,7 @@ final class Configuration implements Configurator
         return match (true) {
             $value === null => $default,
             is_numeric($value) => (float) $value,
-            default => throw AccessException::typeMismatch(path: $path, expected: 'float', actual: get_debug_type($value)),
+            default => throw TypeMismatchException::atPath(path: $path, expected: 'float', actual: get_debug_type($value)),
         };
     }
 
@@ -227,7 +232,7 @@ final class Configuration implements Configurator
             return match (strtolower($value)) {
                 'true', '1', 'yes', 'on' => true,
                 'false', '0', 'no', 'off', '' => false,
-                default => throw AccessException::typeMismatch(path: $path, expected: 'bool', actual: 'a string outside true, false, 1, 0, yes, no, on, off'),
+                default => throw TypeMismatchException::atPath(path: $path, expected: 'bool', actual: 'a string outside true, false, 1, 0, yes, no, on, off'),
             };
         }
 
@@ -235,7 +240,7 @@ final class Configuration implements Configurator
             return $value !== 0;
         }
 
-        throw AccessException::typeMismatch(path: $path, expected: 'bool', actual: get_debug_type($value));
+        throw TypeMismatchException::atPath(path: $path, expected: 'bool', actual: get_debug_type($value));
     }
 
     /**
@@ -257,7 +262,7 @@ final class Configuration implements Configurator
             return $value;
         }
 
-        throw AccessException::typeMismatch(path: $path, expected: 'array', actual: get_debug_type($value));
+        throw TypeMismatchException::atPath(path: $path, expected: 'array', actual: get_debug_type($value));
     }
 
     #[\Override]
@@ -320,13 +325,13 @@ final class Configuration implements Configurator
     private function resolveLoader(string $extension): Loader
     {
         return $this->loaders[$extension]
-            ?? throw LoaderException::unsupportedFormat($extension);
+            ?? throw UnsupportedFormatException::noLoaderFor($extension);
     }
 
     private function guardMutable(): void
     {
         if ($this->sealed) {
-            throw AccessException::immutableViolation();
+            throw ImmutableViolationException::afterLoading();
         }
     }
 

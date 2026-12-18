@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Integration;
 
+use KaririCode\Configurator\Exception\ImmutableViolationException;
 use KaririCode\Configurator\Configuration;
-use KaririCode\Configurator\Exception\AccessException;
 use KaririCode\Configurator\Integration\ConfigurationProcessor;
-use KaririCode\Configurator\Integration\Psr11Bridge;
+use KaririCode\Configurator\Integration\ContainerBridge;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -18,14 +18,14 @@ final class ContainerAndPipelineBridgeTest extends TestCase
     #[Test]
     public function thePsr11FactoryBuildsASealedConfigurationWhenCalled(): void
     {
-        $factory = Psr11Bridge::factory(self::FIXTURES);
+        $factory = ContainerBridge::factory(self::FIXTURES);
         $config = $factory();
 
         self::assertInstanceOf(Configuration::class, $config);
         self::assertTrue($config->getBool('app.debug'));
         self::assertNotSame($config, $factory(), 'each call builds a new configuration');
 
-        $this->expectException(AccessException::class);
+        $this->expectException(ImmutableViolationException::class);
 
         $config->merge(['late' => true]);
     }
@@ -33,7 +33,7 @@ final class ContainerAndPipelineBridgeTest extends TestCase
     #[Test]
     public function thePsr11FactoryAppliesTheEnvironmentOverlay(): void
     {
-        $config = Psr11Bridge::factory(self::FIXTURES, 'production')();
+        $config = ContainerBridge::factory(self::FIXTURES, 'production')();
 
         self::assertFalse($config->getBool('app.debug'));
         self::assertSame('db.prod.example.com', $config->getString('database.host'));
@@ -44,7 +44,7 @@ final class ContainerAndPipelineBridgeTest extends TestCase
     public function thePsr11FactoryReadsTheDirectoryWhenCalled(): void
     {
         $directory = sys_get_temp_dir() . '/kariricode-config-lazy-' . bin2hex(random_bytes(4));
-        $factory = Psr11Bridge::factory($directory);
+        $factory = ContainerBridge::factory($directory);
         mkdir($directory);
         file_put_contents($directory . '/app.json', '{"app": {"created": "after the factory"}}');
 
@@ -65,7 +65,7 @@ final class ContainerAndPipelineBridgeTest extends TestCase
         self::assertTrue($config->getBool('app.debug'));
         self::assertFalse($config->has('ignored'));
 
-        $this->expectException(AccessException::class);
+        $this->expectException(ImmutableViolationException::class);
 
         $config->merge(['late' => true]);
     }

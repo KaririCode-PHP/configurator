@@ -34,21 +34,10 @@ final class ExceptionShapeTest extends TestCase
     private const string SOURCE = __DIR__ . '/../../src';
 
     /** Exceptions whose public constructor stays, deprecated, until the next major release. */
-    private const array PUBLIC_CONSTRUCTORS = [
-        // ADR-013: inherited from their kariricode/exception base in 5.0; private in 6.0.0.
-        \KaririCode\Configurator\Exception\AccessException::class,
-        \KaririCode\Configurator\Exception\MergeException::class,
-        \KaririCode\Configurator\Exception\ProcessorException::class,
-    ];
+    private const array PUBLIC_CONSTRUCTORS = [];
 
     /** Exceptions that carry several codes until the next major release gives each its own class: class => codes. */
-    private const array SEVERAL_CODES = [
-        // ADR-013: 6.0.0 gives each failure its own class.
-        \KaririCode\Configurator\Exception\AccessException::class => [2800, 2801],
-        \KaririCode\Configurator\Exception\LoaderException::class => [2810, 2811, 2812, 2813, 2820, 2821, 2822, 2823],
-        \KaririCode\Configurator\Exception\ProcessorException::class => [2830, 2831, 2840, 2841, 2842],
-        \KaririCode\Configurator\Exception\ValidationException::class => [2850, 2851, 2852],
-    ];
+    private const array SEVERAL_CODES = [];
 
     /** Methods outside an exception that return one: adapters that map a caught failure at a boundary (§8.4). */
     private const array ADAPTERS = [];

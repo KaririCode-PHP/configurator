@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Core\Processor;
 
+use KaririCode\Configurator\Exception\UndefinedVariableException;
 use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
-use KaririCode\Configurator\Exception\ProcessorException;
 use KaririCode\Contract\Configuration\ValueProcessor;
 use KaririCode\Contract\Environment\EnvironmentResolver;
 
@@ -16,7 +16,7 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  * with Docker Compose and phpdotenv.
  *
  * In strict mode (the default) a reference without a value or a default
- * raises ProcessorException (CFG_2830), so a missing variable stops the
+ * raises UndefinedVariableException (CFG_2830), so a missing variable stops the
  * boot instead of becoming an empty string. The resolver is any
  * EnvironmentResolver: the process (the default), a .env store, a map
  * for tests, a vault.
@@ -157,7 +157,7 @@ final readonly class EnvironmentProcessor implements ValueProcessor
         }
 
         if ($this->strict) {
-            throw ProcessorException::undefinedVariable($name);
+            throw UndefinedVariableException::withoutDefault($name);
         }
 
         return '';

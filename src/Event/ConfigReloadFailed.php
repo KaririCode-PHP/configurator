@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Event;
 
+use KaririCode\Configurator\Exception\ParseErrorException;
+
 /**
  * Reports, through PSR-14, that ReloadableConfiguration could not rebuild
  * itself after a watched file changed; the configuration it serves stays
@@ -12,7 +14,7 @@ namespace KaririCode\Configurator\Event;
  *
  * Preconditions: `$changedFiles` lists the watched files that changed
  * (every watched file after forceReload()); `$exception` is what the
- * builder threw, a LoaderException for a broken file.
+ * builder threw, a ParseErrorException for a broken file.
  *
  * Thread-safety: immutable; safe to share between fibers and requests.
  *
