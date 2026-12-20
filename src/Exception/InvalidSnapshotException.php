@@ -39,4 +39,8 @@ final class InvalidSnapshotException extends ConfigurationBase implements Config
     {
         return new self('Configuration snapshot exceeds its maximum container depth.');
     }
+    public static function budgetExceeded(): self
+    {
+        return new self('Configuration snapshot exceeds its maximum node budget.');
+    }
 }
