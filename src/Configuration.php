@@ -73,7 +73,11 @@ final class Configuration implements Configurator
     /** @var array<string, Loader> Extension → Loader mapping */
     private array $loaders = [];
 
-    private bool $sealed = false;
+    private const int MUTABLE = 0;
+    private const int BUSY = 1;
+    private const int SEALED = 2;
+
+    private int $state = self::MUTABLE;
 
     private bool $copyHandlesOnRead = false;
 
@@ -116,11 +120,16 @@ final class Configuration implements Configurator
     {
         $this->guardMutable();
 
-        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $loader = $this->resolveLoader($extension);
+        $this->state = self::BUSY;
+        try {
+            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            $loader = $this->resolveLoader($extension);
 
-        $loaded = $loader->load($path);
-        $this->data = $this->mergeStrategy->merge($this->data, $loaded);
+            $loaded = $loader->load($path);
+            $this->data = $this->mergeStrategy->merge($this->data, $loaded);
+        } finally {
+            $this->state = self::MUTABLE;
+        }
 
         return $this;
     }
@@ -139,7 +148,12 @@ final class Configuration implements Configurator
     {
         $this->guardMutable();
 
-        $this->data = $this->mergeStrategy->merge($this->data, $data);
+        $this->state = self::BUSY;
+        try {
+            $this->data = $this->mergeStrategy->merge($this->data, $data);
+        } finally {
+            $this->state = self::MUTABLE;
+        }
 
         return $this;
     }
@@ -156,24 +170,32 @@ final class Configuration implements Configurator
      */
     public function seal(): self
     {
-        if ($this->sealed) {
+        if ($this->state === self::SEALED) {
             return $this;
         }
+        $this->guardMutable();
+        $this->state = self::BUSY;
 
-        $copier = new SnapshotCopier();
-        $candidate = $copier->copy($this->data);
-        if ($this->processorChain !== null && !$this->processorChain->isEmpty()) {
+        try {
             $copier = new SnapshotCopier();
-            $candidate = $copier->copy($this->processorChain->processArray($candidate));
-        }
+            $candidate = $copier->copy($this->data);
+            if ($this->processorChain !== null && !$this->processorChain->isEmpty()) {
+                $copier = new SnapshotCopier();
+                $candidate = $copier->copy($this->processorChain->processArray($candidate));
+            }
 
-        if ($this->validator !== null) {
-            $this->validator->validate($copier->hasMutableHandles ? new SnapshotCopier()->copy($candidate) : $candidate);
-        }
+            if ($this->validator !== null) {
+                $this->validator->validate($copier->hasMutableHandles ? new SnapshotCopier()->copy($candidate) : $candidate);
+            }
 
-        $this->data = $candidate;
-        $this->copyHandlesOnRead = $copier->hasMutableHandles;
-        $this->sealed = true;
+            $this->data = $candidate;
+            $this->copyHandlesOnRead = $copier->hasMutableHandles;
+            $this->state = self::SEALED;
+        } finally {
+            if ($this->state === self::BUSY) {
+                $this->state = self::MUTABLE;
+            }
+        }
 
         return $this;
     }
@@ -314,6 +336,10 @@ final class Configuration implements Configurator
      */
     public function registerLoader(Loader $loader, string ...$extensions): self
     {
+        if ($this->state === self::BUSY) {
+            throw ImmutableViolationException::afterLoading();
+        }
+
         foreach ($extensions as $ext) {
             $this->loaders[strtolower($ext)] = $loader;
         }
@@ -356,7 +382,7 @@ final class Configuration implements Configurator
 
     private function guardMutable(): void
     {
-        if ($this->sealed) {
+        if ($this->state !== self::MUTABLE) {
             throw ImmutableViolationException::afterLoading();
         }
     }
