@@ -59,7 +59,9 @@ final class SnapshotCopier
             if ($id !== null) {
                 $this->enter($id);
             }
-            $copy[$key] = $this->copyValue($value, $depth + 1);
+            /** @var mixed $detached A leaf keeps its runtime type. */
+            $detached = $this->copyValue($value, $depth + 1);
+            $copy[$key] = $detached;
             if ($id !== null) {
                 unset($this->active[$id]);
             }
@@ -84,6 +86,7 @@ final class SnapshotCopier
         $id = spl_object_id($value);
         $this->enter($id);
         $this->hasMutableHandles = true;
+        /** @var stdClass $copy Casting a PHP array to object yields stdClass. */
         $copy = (object) $this->copyArray((array) $value, $depth);
         unset($this->active[$id]);
 
