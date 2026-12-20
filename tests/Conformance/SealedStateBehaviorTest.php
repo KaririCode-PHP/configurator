@@ -258,4 +258,17 @@ final class SealedStateBehaviorTest extends TestCase
 
         return $child;
     }
+    #[Test]
+    public function sharedAcyclicTreeCannotExhaustSnapshotResources(): void
+    {
+        $tree = ['leaf' => true];
+        for ($i = 0; $i < 20; ++$i) {
+            $tree = ['left' => $tree, 'right' => $tree];
+        }
+
+        $configuration = new Configuration()->merge(['tree' => $tree]);
+        $this->expectException(InvalidSnapshotException::class);
+        $this->expectExceptionMessage('maximum node budget');
+        $configuration->seal();
+    }
 }
