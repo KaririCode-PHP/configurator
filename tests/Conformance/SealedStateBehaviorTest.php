@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Configurator\Tests\Conformance;
 
 use KaririCode\Configurator\Configuration;
+use KaririCode\Configurator\Contract\ConfigValidator;
+use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
 use KaririCode\Contract\Configuration\ValueProcessor;
 use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -43,5 +45,23 @@ final class SealedStateBehaviorTest extends TestCase
         $published = $configuration->get('value');
         self::assertInstanceOf(\stdClass::class, $published);
         self::assertSame('original', $published->name);
+    }
+    #[Test]
+    public function failedSealPreservesUnpublishedState(): void
+    {
+        $validator = $this->createMock(ConfigValidator::class);
+        $validator->expects(self::once())->method('validate')->willThrowException(new \RuntimeException('fixture rejection'));
+        $chain = new ValueProcessorChain()->add(new TypeCastProcessor());
+        $configuration = new Configuration(validator: $validator, processorChain: $chain);
+        $configuration->merge(['value' => 'int:42']);
+
+        try {
+            $configuration->seal();
+            self::fail('Expected validation failure');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('fixture rejection', $exception->getMessage());
+        }
+
+        self::assertSame('int:42', $configuration->get('value'));
     }
 }
