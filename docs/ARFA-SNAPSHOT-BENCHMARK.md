@@ -1,8 +1,8 @@
 # Snapshot isolation: local benchmark
 
 This experiment compares the unisolated PR head `7d02ae0` with the first
-working snapshot implementation `591c443`. Later commits only fix tests
-and documentation. The baseline does not provide equivalent isolation,
+working snapshot implementation `591c443`. Later commits refine analysis annotations, tests
+and documentation; measure the current candidate again when evaluating overhead. The baseline does not provide equivalent isolation,
 so this measures its incremental cost, not an interchangeable alternative.
 
 PHP 8.4.28 CLI on one shared Linux environment, OPcache/JIT off. Each

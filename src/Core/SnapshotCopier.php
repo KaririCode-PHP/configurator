@@ -59,9 +59,7 @@ final class SnapshotCopier
             if ($id !== null) {
                 $this->enter($id);
             }
-            /** @var mixed $detached A leaf keeps its runtime type. */
-            $detached = $this->copyValue($value, $depth + 1);
-            $copy[$key] = $detached;
+            $copy[$key] = $this->copyValue($value, $depth + 1);
             if ($id !== null) {
                 unset($this->active[$id]);
             }
@@ -70,12 +68,17 @@ final class SnapshotCopier
         return $copy;
     }
 
+    /** @return array<array-key, mixed>|string|int|float|bool|stdClass|DateTimeImmutable|UnitEnum|null */
     private function copyValue(#[\SensitiveParameter] mixed $value, int $depth): mixed
     {
+        if ($value === null || is_scalar($value)) {
+            return $value;
+        }
+
         return match (true) {
             is_array($value) => $this->copyArray($value, $depth),
             $value instanceof stdClass && $value::class === stdClass::class => $this->copyRecord($value, $depth),
-            $value === null, is_scalar($value), $value instanceof UnitEnum => $value,
+            $value instanceof UnitEnum => $value,
             $value instanceof DateTimeImmutable && $value::class === DateTimeImmutable::class => $this->copyDate($value),
             default => throw InvalidSnapshotException::unsupportedValue(),
         };
