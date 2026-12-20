@@ -65,6 +65,7 @@ enum ConfigCode: int implements ErrorCode
 {
     case TypeMismatch = 2800;
     case ImmutableViolation = 2801;
+    case InvalidSnapshot = 2802;
     case UnsupportedFormat = 2810;
     case FileNotFound = 2811;
     case FileUnreadable = 2812;

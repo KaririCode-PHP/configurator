@@ -21,6 +21,8 @@ use KaririCode\Configurator\Core\Loader\TomlLoader;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
 use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
 use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
+use KaririCode\Configurator\Core\SnapshotCopier;
+use KaririCode\Configurator\Exception\InvalidSnapshotException;
 
 /**
  * Holds the configuration of an application: it loads PHP, JSON, YAML,
@@ -72,6 +74,8 @@ final class Configuration implements Configurator
     private array $loaders = [];
 
     private bool $sealed = false;
+
+    private bool $copyHandlesOnRead = false;
 
     // ── Computed Properties (PHP 8.4 Property Hooks) ─────────────────────
 
@@ -146,6 +150,9 @@ final class Configuration implements Configurator
      * Processing order: value processors → validation → seal.
      * Value processors run before validation so that interpolated
      * and type-cast values are validated against the schema.
+     * A failed snapshot or validation leaves the raw configuration unpublished.
+     *
+     * @throws InvalidSnapshotException When the tree contains unsupported values, cycles or excessive nesting
      */
     public function seal(): self
     {
@@ -153,16 +160,19 @@ final class Configuration implements Configurator
             return $this;
         }
 
-        $candidate = $this->data;
+        $copier = new SnapshotCopier();
+        $candidate = $copier->copy($this->data);
         if ($this->processorChain !== null && !$this->processorChain->isEmpty()) {
-            $candidate = $this->processorChain->processArray($candidate);
+            $copier = new SnapshotCopier();
+            $candidate = $copier->copy($this->processorChain->processArray($candidate));
         }
 
         if ($this->validator !== null) {
-            $this->validator->validate($candidate);
+            $this->validator->validate($copier->hasMutableHandles ? new SnapshotCopier()->copy($candidate) : $candidate);
         }
 
         $this->data = $candidate;
+        $this->copyHandlesOnRead = $copier->hasMutableHandles;
         $this->sealed = true;
 
         return $this;
@@ -173,7 +183,18 @@ final class Configuration implements Configurator
     #[\Override]
     public function get(string $path, mixed $default = null): mixed
     {
-        return $this->resolve($path) ?? $default;
+        /** @var mixed $value Configuration leaves are untyped. */
+        $value = $this->resolve($path);
+
+        if ($this->copyHandlesOnRead && is_object($value)) {
+            return new SnapshotCopier()->copy([$value])[0];
+        }
+
+        if ($this->copyHandlesOnRead && is_array($value)) {
+            return new SnapshotCopier()->copy($value);
+        }
+
+        return $value ?? $default;
     }
 
     #[\Override]
@@ -264,7 +285,7 @@ final class Configuration implements Configurator
         }
 
         if (is_array($value)) {
-            return $value;
+            return $this->copyHandlesOnRead ? new SnapshotCopier()->copy($value) : $value;
         }
 
         throw TypeMismatchException::atPath(path: $path, expected: 'array', actual: get_debug_type($value));
@@ -279,7 +300,7 @@ final class Configuration implements Configurator
     #[\Override]
     public function all(): array
     {
-        return $this->data;
+        return $this->copyHandlesOnRead ? new SnapshotCopier()->copy($this->data) : $this->data;
     }
 
     // ── Loader Registration ──────────────────────────────────────────────

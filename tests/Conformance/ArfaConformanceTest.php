@@ -48,6 +48,7 @@ final class ArfaConformanceTest extends TestCase
         'FileNotFoundException',
         'FileUnreadableException',
         'ImmutableViolationException',
+        'InvalidSnapshotException',
         'InvalidEncryptionKeyException',
         'InvalidReturnTypeException',
         'MergeException',

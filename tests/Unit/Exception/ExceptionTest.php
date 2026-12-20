@@ -16,6 +16,7 @@ use KaririCode\Configurator\Exception\RequiredMissingException;
 use KaririCode\Configurator\Exception\PathTraversalException;
 use KaririCode\Configurator\Exception\ParseErrorException;
 use KaririCode\Configurator\Exception\InvalidReturnTypeException;
+use KaririCode\Configurator\Exception\InvalidSnapshotException;
 use KaririCode\Configurator\Exception\InvalidEncryptionKeyException;
 use KaririCode\Configurator\Exception\ImmutableViolationException;
 use KaririCode\Configurator\Exception\FileUnreadableException;
@@ -39,6 +40,9 @@ final class ExceptionTest extends TestCase
     {
         yield 'type mismatch' => [static fn(): TypeMismatchException => TypeMismatchException::atPath('app.port', 'int', 'array'), ConfigCode::TypeMismatch, '[CFG_2800] Type mismatch at "app.port": expected int, got array.'];
         yield 'immutable violation' => [static fn(): ImmutableViolationException => ImmutableViolationException::afterLoading(), ConfigCode::ImmutableViolation, '[CFG_2801] Configuration is immutable after loading completes.'];
+        yield 'snapshot unsupported value' => [static fn(): InvalidSnapshotException => InvalidSnapshotException::unsupportedValue(), ConfigCode::InvalidSnapshot, '[CFG_2802] Configuration snapshot contains an unsupported value.'];
+        yield 'snapshot reference cycle' => [static fn(): InvalidSnapshotException => InvalidSnapshotException::circularReference(), ConfigCode::InvalidSnapshot, '[CFG_2802] Configuration snapshot contains a circular reference.'];
+        yield 'snapshot depth limit' => [static fn(): InvalidSnapshotException => InvalidSnapshotException::depthExceeded(), ConfigCode::InvalidSnapshot, '[CFG_2802] Configuration snapshot exceeds its maximum container depth.'];
         yield 'unsupported format' => [static fn(): UnsupportedFormatException => UnsupportedFormatException::noLoaderFor('xml'), ConfigCode::UnsupportedFormat, '[CFG_2810] No loader registered for extension: "xml".'];
         yield 'file not found' => [static fn(): FileNotFoundException => FileNotFoundException::atPath('/app/config.php'), ConfigCode::FileNotFound, '[CFG_2811] Configuration file not found: "/app/config.php".'];
         yield 'file unreadable' => [static fn(): FileUnreadableException => FileUnreadableException::atPath('/app/config.php'), ConfigCode::FileUnreadable, '[CFG_2812] Configuration file is not readable: "/app/config.php".'];

@@ -6,6 +6,19 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `seal()` publishes a detached, schema-validated snapshot. External PHP
+  references and returned mutable records can no longer change it.
+
+### Changed
+
+- **Compatibility:** sealed values are limited to data with explicit snapshot
+  semantics. Arbitrary objects and resources that were previously retained
+  by identity now fail with `CFG_2802`. Cycles and more than 64 nested
+  containers (counting the root) are rejected. Use arrays, scalars or
+  supported record/date values instead; public signatures do not change.
+
 ## [6.0.0] — 2026-12-17
 
 One final class per failure and names of the domain (ADR-014). Codes,

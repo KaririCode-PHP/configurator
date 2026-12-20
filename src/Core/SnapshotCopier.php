@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Configurator\Core;
+
+use DateTimeImmutable;
+use KaririCode\Configurator\Exception\InvalidSnapshotException;
+use ReflectionReference;
+use stdClass;
+use UnitEnum;
+
+/**
+ * Copies one configuration graph as a tree, without invoking user code.
+ *
+ * Active identities detect back edges, not repeated references in sibling
+ * branches. A new copier is used for each boundary crossing. Enum cases
+ * can be shared; plain records and date values are detached on reads.
+ *
+ * @internal
+ */
+final class SnapshotCopier
+{
+    private const int MAX_DEPTH = 64;
+
+    /** @var array<int|string, true> Array reference IDs and object IDs occupy separate key types. */
+    private array $active = [];
+
+    public private(set) bool $hasMutableHandles = false;
+
+    /**
+     * @param array<array-key, mixed> $values
+     * @return array<array-key, mixed>
+     */
+    public function copy(#[\SensitiveParameter] array $values): array
+    {
+        return $this->copyArray($values, 0);
+    }
+
+    /**
+     * @param array<array-key, mixed> $values
+     * @return array<array-key, mixed>
+     */
+    private function copyArray(#[\SensitiveParameter] array $values, int $depth): array
+    {
+        $this->guardDepth($depth);
+        $copy = [];
+
+        /** @var mixed $value Configuration leaves may have any input type. */
+        foreach ($values as $key => $value) {
+            $ref = is_array($value) ? ReflectionReference::fromArrayElement($values, $key) : null;
+            $id = $ref === null ? null : 'r:' . $ref->getId();
+            if ($id !== null) {
+                $this->enter($id);
+            }
+            $copy[$key] = $this->copyValue($value, $depth + 1);
+            if ($id !== null) {
+                unset($this->active[$id]);
+            }
+        }
+
+        return $copy;
+    }
+
+    private function copyValue(#[\SensitiveParameter] mixed $value, int $depth): mixed
+    {
+        return match (true) {
+            is_array($value) => $this->copyArray($value, $depth),
+            $value instanceof stdClass && $value::class === stdClass::class => $this->copyRecord($value, $depth),
+            $value === null, is_scalar($value), $value instanceof UnitEnum => $value,
+            $value instanceof DateTimeImmutable && $value::class === DateTimeImmutable::class => $this->copyDate($value),
+            default => throw InvalidSnapshotException::unsupportedValue(),
+        };
+    }
+
+    private function copyRecord(#[\SensitiveParameter] stdClass $value, int $depth): stdClass
+    {
+        $id = spl_object_id($value);
+        $this->enter($id);
+        $this->hasMutableHandles = true;
+        $copy = (object) $this->copyArray((array) $value, $depth);
+        unset($this->active[$id]);
+
+        return $copy;
+    }
+
+    private function copyDate(#[\SensitiveParameter] DateTimeImmutable $value): DateTimeImmutable
+    {
+        if (get_object_vars($value) !== []) {
+            throw InvalidSnapshotException::unsupportedValue();
+        }
+
+        $this->hasMutableHandles = true;
+
+        return DateTimeImmutable::createFromInterface($value);
+    }
+
+    private function enter(int|string $id): void
+    {
+        if (isset($this->active[$id])) {
+            throw InvalidSnapshotException::circularReference();
+        }
+
+        $this->active[$id] = true;
+    }
+
+    private function guardDepth(int $depth): void
+    {
+        if ($depth >= self::MAX_DEPTH) {
+            throw InvalidSnapshotException::depthExceeded();
+        }
+    }
+}

@@ -7,13 +7,13 @@ namespace KaririCode\Configurator\Tests\Conformance;
 use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\Contract\ConfigValidator;
 use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
-use KaririCode\Contract\Configuration\ValueProcessor;
 use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
-use PHPUnit\Framework\Attributes\CoversNothing;
+use KaririCode\Configurator\Core\Validator\SchemaValidator;
+use KaririCode\Configurator\Exception\InvalidSnapshotException;
+use KaririCode\Contract\Configuration\ValueProcessor;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-#[CoversNothing]
 final class SealedStateBehaviorTest extends TestCase
 {
     #[Test]
@@ -46,6 +46,7 @@ final class SealedStateBehaviorTest extends TestCase
         self::assertInstanceOf(\stdClass::class, $published);
         self::assertSame('original', $published->name);
     }
+
     #[Test]
     public function failedSealPreservesUnpublishedState(): void
     {
@@ -64,6 +65,7 @@ final class SealedStateBehaviorTest extends TestCase
 
         self::assertSame('int:42', $configuration->get('value'));
     }
+
     #[Test]
     public function sealedStateDoesNotExposeNestedMutableOutput(): void
     {
@@ -90,5 +92,154 @@ final class SealedStateBehaviorTest extends TestCase
         $value = 'changed';
 
         self::assertSame('original', $configuration->getString('nested.value'));
+    }
+
+    #[Test]
+    public function aliasedSiblingArraysAreNotCyclesAndKeepKeyTypes(): void
+    {
+        $shared = [7 => 'numeric-key', 'null' => null];
+        $configuration = new Configuration()->merge(['left' => &$shared, 'right' => &$shared])->seal();
+        $shared[7] = 'external edit';
+
+        $all = $configuration->all();
+        $all['left'][7] = 'returned edit';
+
+        self::assertSame([7 => 'numeric-key', 'null' => null], $configuration->getArray('left'));
+        self::assertSame([7 => 'numeric-key', 'null' => null], $configuration->getArray('right'));
+        self::assertSame('default', $configuration->get('left.null', 'default'));
+    }
+
+    #[Test]
+    public function recordHandlesAreDetachedInEveryGetter(): void
+    {
+        $child = (object) ['name' => 'original'];
+        $configuration = new Configuration()->merge(['nested' => ['record' => (object) ['child' => $child]]])->seal();
+
+        $array = $configuration->getArray('nested');
+        $array['record']->child->name = 'from getArray';
+        $all = $configuration->all();
+        $all['nested']['record']->child->name = 'from all';
+        $untyped = $configuration->get('nested');
+        $untyped['record']->child->name = 'from get';
+        $child->name = 'external alias';
+
+        $read = $configuration->get('nested.record');
+        self::assertInstanceOf(\stdClass::class, $read);
+        self::assertSame('original', $read->child->name);
+    }
+
+    #[Test]
+    public function arrayCyclesFailBeforeProcessorsAndDoNotSeal(): void
+    {
+        $cycle = [];
+        $cycle['loop'] = &$cycle;
+        $processor = $this->createMock(ValueProcessor::class);
+        $processor->expects(self::never())->method('process');
+        $configuration = new Configuration(processorChain: new ValueProcessorChain()->add($processor))
+            ->merge(['cycle' => $cycle, 'marker' => 'before']);
+
+        try {
+            $configuration->seal();
+            self::fail('Expected array cycle rejection');
+        } catch (InvalidSnapshotException $exception) {
+            self::assertSame(2802, $exception->getCode());
+            self::assertStringContainsString('circular reference', $exception->getMessage());
+        }
+
+        self::assertSame('before', $configuration->getString('marker'));
+        $configuration->merge(['marker' => 'still mutable']);
+        self::assertSame('still mutable', $configuration->getString('marker'));
+    }
+
+    #[Test]
+    public function mixedObjectAndArrayCyclesAreRejected(): void
+    {
+        $record = new \stdClass();
+        $record->children = [$record];
+
+        $this->expectException(InvalidSnapshotException::class);
+        $this->expectExceptionMessage('circular reference');
+        new Configuration()->merge(['root' => $record])->seal();
+    }
+
+    #[Test]
+    public function depthLimitIsEnforcedOnBothSidesOfTheBoundary(): void
+    {
+        $value = ['value' => true];
+        for ($i = 1; $i < 64; ++$i) {
+            $value = ['next' => $value];
+        }
+
+        self::assertSame($value, new Configuration()->merge($value)->seal()->all());
+
+        $this->expectException(InvalidSnapshotException::class);
+        $this->expectExceptionMessage('maximum container depth');
+        new Configuration()->merge(['next' => $value])->seal();
+    }
+
+    #[Test]
+    public function unsupportedRuntimeObjectsDoNotBecomePublishedValues(): void
+    {
+        $this->expectException(InvalidSnapshotException::class);
+        $this->expectExceptionMessage('unsupported value');
+        new Configuration()->merge(['value' => new \DateTime()])->seal();
+    }
+
+    #[Test]
+    public function processorResultsAndValidatorArgumentsHaveNoPersistentAliases(): void
+    {
+        $record = (object) ['name' => 'original'];
+        $processor = $this->createMock(ValueProcessor::class);
+        $processor->expects(self::once())->method('supports')->with('input')->willReturn(true);
+        $processor->expects(self::once())->method('process')->with('input')->willReturn($record);
+        $validator = $this->createMock(ConfigValidator::class);
+        $validator->expects(self::once())->method('validate')->willReturnCallback(
+            static function (array $candidate): void {
+                $candidate['value']->name = 'validator edit';
+            },
+        );
+        $configuration = new Configuration(validator: $validator, processorChain: new ValueProcessorChain()->add($processor));
+        $configuration->merge(['value' => 'input'])->seal();
+        $record->name = 'processor edit';
+
+        $published = $configuration->get('value');
+        self::assertInstanceOf(\stdClass::class, $published);
+        self::assertSame('original', $published->name);
+    }
+
+    #[Test]
+    public function unsupportedProcessorOutputLeavesRawConfigurationUnchanged(): void
+    {
+        $processor = $this->createMock(ValueProcessor::class);
+        $processor->method('supports')->willReturn(true);
+        $processor->method('process')->willReturn(static fn(): string => 'not a sealed value');
+        $configuration = new Configuration(processorChain: new ValueProcessorChain()->add($processor))->merge(['value' => 'raw']);
+
+        try {
+            $configuration->seal();
+            self::fail('Expected unsupported output rejection');
+        } catch (InvalidSnapshotException $exception) {
+            self::assertSame(2802, $exception->getCode());
+        }
+
+        self::assertSame('raw', $configuration->getString('value'));
+    }
+
+    #[Test]
+    public function schemaStillChecksProcessedValuesAndSupportedClassTypes(): void
+    {
+        $date = new \DateTimeImmutable('2026-12-20T20:00:00-03:00');
+        $configuration = new Configuration(
+            validator: new SchemaValidator(['port' => 'int', 'date' => \DateTimeInterface::class]),
+            processorChain: new ValueProcessorChain()->add(new TypeCastProcessor()),
+        );
+        $configuration->merge(['port' => 'int:42', 'date' => $date])->seal();
+
+        self::assertSame(42, $configuration->getInt('port'));
+        $published = $configuration->get('date');
+        self::assertInstanceOf(\DateTimeImmutable::class, $published);
+        self::assertEquals($date, $published);
+        self::assertNotSame($date, $published);
+        self::assertNotSame($published, $configuration->get('date'));
     }
 }
