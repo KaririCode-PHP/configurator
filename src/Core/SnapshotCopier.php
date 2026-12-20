@@ -17,6 +17,12 @@ use UnitEnum;
  * branches. A new copier is used for each boundary crossing. Enum cases
  * can be shared; plain records and date values are detached on reads.
  *
+ * Preconditions: use a fresh copier for each boundary crossing.
+ * Thread-safety: one instance belongs to one synchronous traversal.
+ * Side effects: only the instance records active identities and copy needs.
+ * Example: `$snapshot = new SnapshotCopier()->copy($candidate);`
+ * References: SPEC-CONFIGURATOR §5; PHP ReflectionReference.
+ *
  * @internal
  */
 final class SnapshotCopier

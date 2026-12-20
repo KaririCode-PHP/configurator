@@ -10,6 +10,12 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * The input or processed tree cannot be isolated as a configuration snapshot
  * (CFG_2802). Messages do not include keys, values or reference identifiers.
  *
+ * Preconditions: construct through the named factory for the rejected shape.
+ * Thread-safety: immutable after construction.
+ * Side effects: none.
+ * Example: `throw InvalidSnapshotException::circularReference();`
+ * References: SPEC-CONFIGURATOR §5, ADR-014.
+ *
  * @api
  */
 final class InvalidSnapshotException extends ConfigurationBase implements ConfigurationException

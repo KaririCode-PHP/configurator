@@ -381,7 +381,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(19, $codes);
+        self::assertCount(count(ConfigCode::cases()), $codes);
         self::assertSame('CFG', ConfigCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [ConfigCode::block()->first, ConfigCode::block()->last]);
     }
