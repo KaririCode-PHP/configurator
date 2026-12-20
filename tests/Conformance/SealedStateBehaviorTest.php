@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Configurator\Tests\Conformance;
 
 use KaririCode\Configurator\Configuration;
-use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
+use KaririCode\Contract\Configuration\ValueProcessor;
 use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Test;
@@ -17,14 +17,17 @@ final class SealedStateBehaviorTest extends TestCase
     #[Test]
     public function repeatedSealPreservesPublishedState(): void
     {
-        $chain = new ValueProcessorChain()->add(new TypeCastProcessor());
+        $processor = $this->createMock(ValueProcessor::class);
+        $processor->expects(self::once())->method('supports')->willReturn(true);
+        $processor->expects(self::once())->method('process')->willReturn('processed');
+        $chain = new ValueProcessorChain()->add($processor);
         $configuration = new Configuration(processorChain: $chain);
-        $configuration->merge(['value' => 'trim:upper:abc'])->seal();
-        self::assertSame('upper:abc', $configuration->getString('value'));
+        $configuration->merge(['value' => 'raw'])->seal();
+        self::assertSame('processed', $configuration->getString('value'));
 
         $configuration->seal();
 
-        self::assertSame('upper:abc', $configuration->getString('value'));
+        self::assertSame('processed', $configuration->getString('value'));
     }
 
     #[Test]
@@ -37,6 +40,8 @@ final class SealedStateBehaviorTest extends TestCase
 
         $value->name = 'changed';
 
-        self::assertSame('original', $configuration->all()['value']->name);
+        $published = $configuration->get('value');
+        self::assertInstanceOf(\stdClass::class, $published);
+        self::assertSame('original', $published->name);
     }
 }
