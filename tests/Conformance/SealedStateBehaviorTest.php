@@ -64,4 +64,31 @@ final class SealedStateBehaviorTest extends TestCase
 
         self::assertSame('int:42', $configuration->get('value'));
     }
+    #[Test]
+    public function sealedStateDoesNotExposeNestedMutableOutput(): void
+    {
+        $child = new \stdClass();
+        $child->name = 'original';
+        $configuration = new Configuration();
+        $configuration->merge(['nested' => ['child' => $child]])->seal();
+
+        $published = $configuration->get('nested.child');
+        self::assertInstanceOf(\stdClass::class, $published);
+        $published->name = 'changed';
+
+        $again = $configuration->get('nested.child');
+        self::assertInstanceOf(\stdClass::class, $again);
+        self::assertSame('original', $again->name);
+    }
+
+    #[Test]
+    public function sealedStateDoesNotRetainScalarReferences(): void
+    {
+        $value = 'original';
+        $configuration = new Configuration();
+        $configuration->merge(['nested' => ['value' => &$value]])->seal();
+        $value = 'changed';
+
+        self::assertSame('original', $configuration->getString('nested.value'));
+    }
 }
