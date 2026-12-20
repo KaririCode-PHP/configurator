@@ -305,4 +305,30 @@ final class SealedStateBehaviorTest extends TestCase
         self::assertTrue($fiber->isTerminated());
         self::assertSame('original', $configuration->getString('value'));
     }
+    #[Test]
+    public function generatedSnapshotsPreserveValuesAcrossMutationSequences(): void
+    {
+        for ($seed = 1; $seed <= 64; ++$seed) {
+            $value = 'value-' . $seed;
+            $record = (object) ['name' => $value];
+            $tree = ['scalar' => &$value, 'record' => $record];
+            for ($depth = 0; $depth < $seed % 12; ++$depth) {
+                $tree = ['next' => $tree];
+            }
+
+            $configuration = new Configuration()->merge(['tree' => $tree])->seal();
+            $path = 'tree.' . str_repeat('next.', $seed % 12);
+            $expected = 'value-' . $seed;
+            $value = 'external';
+            $record->name = 'external';
+            for ($step = 0; $step < 4; ++$step) {
+                $configuration->seal();
+                $read = $configuration->get($path . 'record');
+                self::assertInstanceOf(\stdClass::class, $read);
+                self::assertSame($expected, $read->name);
+                self::assertSame($expected, $configuration->getString($path . 'scalar'));
+                $read->name = 'returned-' . $step;
+            }
+        }
+    }
 }
