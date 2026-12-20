@@ -149,15 +149,20 @@ final class Configuration implements Configurator
      */
     public function seal(): self
     {
-        // Run value processor chain (env interpolation, type casting, decryption)
+        if ($this->sealed) {
+            return $this;
+        }
+
+        $candidate = $this->data;
         if ($this->processorChain !== null && !$this->processorChain->isEmpty()) {
-            $this->data = $this->processorChain->processArray($this->data);
+            $candidate = $this->processorChain->processArray($candidate);
         }
 
         if ($this->validator !== null) {
-            $this->validator->validate($this->data);
+            $this->validator->validate($candidate);
         }
 
+        $this->data = $candidate;
         $this->sealed = true;
 
         return $this;
