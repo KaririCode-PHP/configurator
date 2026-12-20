@@ -271,4 +271,38 @@ final class SealedStateBehaviorTest extends TestCase
         $this->expectExceptionMessage('maximum node budget');
         $configuration->seal();
     }
+    #[Test]
+    public function suspendedSealRejectsConcurrentWritesAndReentrantSeal(): void
+    {
+        $validator = $this->createMock(ConfigValidator::class);
+        $validator->expects(self::once())->method('validate')->willReturnCallback(
+            static function (array $candidate): void {
+                \Fiber::suspend();
+            },
+        );
+        $configuration = new Configuration(validator: $validator)->merge(['value' => 'original']);
+        $fiber = new \Fiber(static function () use ($configuration): void {
+            $configuration->seal();
+        });
+        $fiber->start();
+
+        try {
+            foreach ([
+                static fn() => $configuration->merge(['value' => 'changed']),
+                static fn() => $configuration->seal(),
+            ] as $operation) {
+                try {
+                    $operation();
+                    self::fail('Expected busy configuration rejection');
+                } catch (\KaririCode\Configurator\Exception\ImmutableViolationException $exception) {
+                    self::assertSame(2801, $exception->getCode());
+                }
+            }
+        } finally {
+            $fiber->resume();
+        }
+
+        self::assertTrue($fiber->isTerminated());
+        self::assertSame('original', $configuration->getString('value'));
+    }
 }
