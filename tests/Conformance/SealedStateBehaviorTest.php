@@ -102,6 +102,7 @@ final class SealedStateBehaviorTest extends TestCase
         $shared[7] = 'external edit';
 
         $all = $configuration->all();
+        self::assertIsArray($all['left']);
         $all['left'][7] = 'returned edit';
 
         self::assertSame([7 => 'numeric-key', 'null' => null], $configuration->getArray('left'));
@@ -116,15 +117,18 @@ final class SealedStateBehaviorTest extends TestCase
         $configuration = new Configuration()->merge(['nested' => ['record' => (object) ['child' => $child]]])->seal();
 
         $array = $configuration->getArray('nested');
-        $array['record']->child->name = 'from getArray';
+        self::childRecord($array)->name = 'from getArray';
         $all = $configuration->all();
-        $all['nested']['record']->child->name = 'from all';
+        self::assertIsArray($all['nested']);
+        self::childRecord($all['nested'])->name = 'from all';
         $untyped = $configuration->get('nested');
-        $untyped['record']->child->name = 'from get';
+        self::assertIsArray($untyped);
+        self::childRecord($untyped)->name = 'from get';
         $child->name = 'external alias';
 
         $read = $configuration->get('nested.record');
         self::assertInstanceOf(\stdClass::class, $read);
+        self::assertInstanceOf(\stdClass::class, $read->child);
         self::assertSame('original', $read->child->name);
     }
 
@@ -195,6 +199,7 @@ final class SealedStateBehaviorTest extends TestCase
         $validator = $this->createMock(ConfigValidator::class);
         $validator->expects(self::once())->method('validate')->willReturnCallback(
             static function (array $candidate): void {
+                self::assertInstanceOf(\stdClass::class, $candidate['value']);
                 $candidate['value']->name = 'validator edit';
             },
         );
@@ -241,5 +246,16 @@ final class SealedStateBehaviorTest extends TestCase
         self::assertEquals($date, $published);
         self::assertNotSame($date, $published);
         self::assertNotSame($published, $configuration->get('date'));
+    }
+    /** @param array<array-key, mixed> $array */
+    private static function childRecord(array $array): \stdClass
+    {
+        $record = $array['record'];
+        self::assertInstanceOf(\stdClass::class, $record);
+
+        $child = $record->child;
+        self::assertInstanceOf(\stdClass::class, $child);
+
+        return $child;
     }
 }
