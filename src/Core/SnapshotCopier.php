@@ -29,6 +29,10 @@ final class SnapshotCopier
 {
     private const int MAX_DEPTH = 64;
 
+    private const int MAX_NODES = 100_000;
+
+    private int $remaining = self::MAX_NODES;
+
     /** @var array<int|string, true> Array reference IDs and object IDs occupy separate key types. */
     private array $active = [];
 
@@ -40,6 +44,8 @@ final class SnapshotCopier
      */
     public function copy(#[\SensitiveParameter] array $values): array
     {
+        $this->remaining = self::MAX_NODES;
+
         return $this->copyArray($values, 0);
     }
 
@@ -54,6 +60,10 @@ final class SnapshotCopier
 
         /** @var mixed $value Configuration leaves may have any input type. */
         foreach ($values as $key => $value) {
+            if (--$this->remaining < 0) {
+                throw InvalidSnapshotException::budgetExceeded();
+            }
+
             $ref = is_array($value) ? ReflectionReference::fromArrayElement($values, $key) : null;
             $id = $ref === null ? null : 'r:' . $ref->getId();
             if ($id !== null) {
