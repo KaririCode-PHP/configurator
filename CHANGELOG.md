@@ -6,6 +6,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- `var_dump()` and `print_r()` of a `Configuration` show its state and the
+  names of its sections, and of an `InMemoryEnvironmentResolver` the names of
+  its variables. Before, a dump, or a diagnostic report built from one, showed
+  every value, credentials included. `var_export()`, `serialize()` and `all()`
+  still give the values.
+
 ## [7.0.0] — 2026-12-21
 
 A major release: `withProvider()` and `build()` refuse what 6.x accepted

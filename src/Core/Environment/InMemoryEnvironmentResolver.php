@@ -74,4 +74,10 @@ final class InMemoryEnvironmentResolver implements EnvironmentResolver
     {
         return $this->variables;
     }
+
+    /** @return array{names: list<string>} the names of the variables, never their values */
+    public function __debugInfo(): array
+    {
+        return ['names' => array_keys($this->variables)];
+    }
 }
