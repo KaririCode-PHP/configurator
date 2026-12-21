@@ -126,7 +126,7 @@ final class Configuration implements Configurator
             $loader = $this->resolveLoader($extension);
 
             $loaded = $loader->load($path);
-            $this->data = $this->mergeStrategy->merge($this->data, $loaded);
+            $this->data = $this->mergeCandidate($loaded);
         } finally {
             $this->state = self::MUTABLE;
         }
@@ -150,7 +150,7 @@ final class Configuration implements Configurator
 
         $this->state = self::BUSY;
         try {
-            $this->data = $this->mergeStrategy->merge($this->data, $data);
+            $this->data = $this->mergeCandidate($data);
         } finally {
             $this->state = self::MUTABLE;
         }
@@ -372,6 +372,24 @@ final class Configuration implements Configurator
         }
 
         return $current;
+    }
+
+    /**
+     * Isolates custom strategy execution from the previously published tree.
+     *
+     * @param array<array-key, mixed> $incoming
+     * @return array<array-key, mixed>
+     */
+    private function mergeCandidate(array $incoming): array
+    {
+        if ($this->mergeStrategy instanceof RecursiveMerge && $this->mergeStrategy::class === RecursiveMerge::class) {
+            return $this->mergeStrategy->merge($this->data, $incoming);
+        }
+
+        $base = new SnapshotCopier()->copy($this->data);
+        $candidate = $this->mergeStrategy->merge($base, new SnapshotCopier()->copy($incoming));
+
+        return new SnapshotCopier()->copy($candidate);
     }
 
     private function resolveLoader(string $extension): Loader
