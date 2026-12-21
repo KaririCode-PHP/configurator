@@ -56,7 +56,7 @@ final class SnapshotCopier
     private function copyArray(#[\SensitiveParameter] array $values, int $depth): array
     {
         $this->guardDepth($depth);
-        $copy = [];
+        $patch = [];
 
         /** @var mixed $value Configuration leaves may have any input type. */
         foreach ($values as $key => $value) {
@@ -64,18 +64,21 @@ final class SnapshotCopier
                 throw InvalidSnapshotException::budgetExceeded();
             }
 
-            $ref = is_array($value) ? ReflectionReference::fromArrayElement($values, $key) : null;
-            $id = $ref === null ? null : 'r:' . $ref->getId();
+            $ref = ReflectionReference::fromArrayElement($values, $key);
+            $id = $ref !== null && is_array($value) ? 'r:' . $ref->getId() : null;
             if ($id !== null) {
                 $this->enter($id);
             }
-            $copy[$key] = $this->copyValue($value, $depth + 1);
+            $candidate = $this->copyValue($value, $depth + 1);
+            if ($ref !== null || is_array($value) || is_object($value)) {
+                $patch[$key] = $candidate;
+            }
             if ($id !== null) {
                 unset($this->active[$id]);
             }
         }
 
-        return $copy;
+        return $patch === [] ? $values : array_replace($values, $patch);
     }
 
     /** @return array<array-key, mixed>|string|int|float|bool|stdClass|DateTimeImmutable|UnitEnum|null */
