@@ -24,6 +24,14 @@ fraction with `getFloat()`, or write it as a whole number.
 - A provider can no longer overwrite another. `withProvider()` refuses a namespace equal to, inside or around a registered one, and `build()` refuses a `defaults()` key inside another; both throw `ProviderConflictException` (`CFG_2861`). Before, the last declaration won silently, schema types included. An application that registered two providers on one namespace must join them.
 - `getInt()` refuses a number an integer cannot hold, such as `1.9`, `'1.9'` or `1e30`, with `TypeMismatchException` (`CFG_2800`). Before, it cut the number in silence: `'1.9'` read as 1. A whole number still reads, whatever its form (`'42'`, `'42.0'`, `1e3`).
 
+## [6.0.1] — 2026-12-20
+
+### Changed
+
+- SECURITY.md: private vulnerability reports go to `security@kariricode.org`,
+  and a "Policy boundaries" section states what the policy covers.
+  Documentation only; no runtime changes.
+
 ## [6.0.0] — 2026-12-17
 
 One final class per failure and names of the domain (ADR-014). Codes,
@@ -285,7 +293,11 @@ First release: PHP, JSON and YAML loaders (YAML through symfony/yaml), a
 tree-map storage, overwrite and strict merge strategies, and an automatic
 validator, for PHP 8.3.
 
-[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.0...HEAD
+[7.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.1...v7.0.0
+[6.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.0...v6.0.1
+[6.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v5.1.0...v6.0.0
+[5.1.0]: https://github.com/KaririCode-PHP/configurator/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v4.2.1...v5.0.0
 [4.2.1]: https://github.com/KaririCode-PHP/configurator/compare/v4.2.0...v4.2.1
 [4.2.0]: https://github.com/KaririCode-PHP/configurator/compare/v1.0.0...v4.2.0
