@@ -350,6 +350,18 @@ final class Configuration implements Configurator
         return $this;
     }
 
+    /**
+     * What var_dump() and print_r() show: which sections exist, never their
+     * values. Configuration holds credentials, and a dump cannot tell them
+     * from the rest.
+     *
+     * @return array{sealed: bool, keys: list<array-key>}
+     */
+    public function __debugInfo(): array
+    {
+        return ['sealed' => $this->state === self::SEALED, 'keys' => $this->keys];
+    }
+
     // ── Internal ─────────────────────────────────────────────────────────
 
     /**

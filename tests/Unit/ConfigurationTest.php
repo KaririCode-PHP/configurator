@@ -511,4 +511,24 @@ final class ConfigurationTest extends TestCase
 
         $config->getFloat('rate');
     }
+
+    #[Test]
+    public function aDumpNamesTheSectionsAndHidesTheirValues(): void
+    {
+        $secret = bin2hex(random_bytes(16));
+        $environment = new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver(['DB_PASSWORD' => $secret]);
+        $config = \KaririCode\Configurator\ConfigurationBuilder::create()
+            ->withEnvInterpolation($environment)
+            ->withOverrides(['database' => ['password' => $secret], 'app' => ['name' => 'lab']])
+            ->build();
+
+        self::assertSame($secret, $config->getString('database.password'));
+        $dump = print_r([$config, $environment], true);
+
+        self::assertStringNotContainsString($secret, $dump);
+        self::assertStringContainsString('DB_PASSWORD', $dump);
+        self::assertEqualsCanonicalizing(['database', 'app'], $config->__debugInfo()['keys']);
+        self::assertTrue($config->__debugInfo()['sealed']);
+        self::assertFalse(new Configuration()->__debugInfo()['sealed']);
+    }
 }
