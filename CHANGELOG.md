@@ -6,6 +6,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Provider defaults written as dot paths (`'logging.level' => 'Debug'`), the form `schema()` uses, now load as nested values. Before, `build()` kept them under the literal key and failed validation: 14 violations with the Observability provider alone. A dotted namespace nests the same way.
+
+### Changed
+
+- A provider can no longer overwrite another. `withProvider()` refuses a namespace equal to, inside or around a registered one, and `build()` refuses a `defaults()` key inside another; both throw `ProviderConflictException` (`CFG_2861`). Before, the last declaration won silently, schema types included. An application that registered two providers on one namespace must join them.
+
 ## [6.0.0] — 2026-12-17
 
 One final class per failure and names of the domain (ADR-014). Codes,
