@@ -90,9 +90,7 @@ final class ProviderNamespaceTest extends TestCase
              * @param array<string, mixed>  $defaults
              * @param array<string, string> $schema
              */
-            public function __construct(private string $name, private array $defaults, private array $schema)
-            {
-            }
+            public function __construct(private string $name, private array $defaults, private array $schema) {}
 
             public function namespace(): string
             {
