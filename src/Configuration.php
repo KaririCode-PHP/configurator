@@ -382,7 +382,8 @@ final class Configuration implements Configurator
      */
     private function mergeCandidate(array $incoming): array
     {
-        if ($this->mergeStrategy instanceof RecursiveMerge && $this->mergeStrategy::class === RecursiveMerge::class) {
+        // RecursiveMerge is final and never writes to its arguments, so the default path needs no snapshot.
+        if ($this->mergeStrategy instanceof RecursiveMerge) {
             return $this->mergeStrategy->merge($this->data, $incoming);
         }
 
