@@ -12,6 +12,7 @@ use KaririCode\Configurator\Exception\TypeMismatchException;
 use KaririCode\Configurator\Exception\TypeConstraintException;
 use KaririCode\Configurator\Exception\TypeCastFailedException;
 use KaririCode\Configurator\Exception\SchemaViolationsException;
+use KaririCode\Configurator\Exception\ProviderConflictException;
 use KaririCode\Configurator\Exception\RequiredMissingException;
 use KaririCode\Configurator\Exception\PathTraversalException;
 use KaririCode\Configurator\Exception\ParseErrorException;
@@ -60,6 +61,8 @@ final class ExceptionTest extends TestCase
         yield 'required missing' => [static fn(): RequiredMissingException => RequiredMissingException::atPath('app.name'), ConfigCode::RequiredMissing, '[CFG_2851] Required configuration key missing: "app.name".'];
         yield 'type constraint' => [static fn(): TypeConstraintException => TypeConstraintException::atPath('app.port', 'int', 'string'), ConfigCode::TypeConstraint, '[CFG_2852] Type constraint failed at "app.port": expected int, got string.'];
         yield 'merge conflict' => [static fn(): MergeException => MergeException::conflict('database.options', 'string', 'array'), ConfigCode::MergeConflict, '[CFG_2860] Merge conflict at "database.options": cannot merge string with array.'];
+        yield 'provider namespace taken' => [static fn(): ProviderConflictException => ProviderConflictException::namespaceTaken('cache.redis', 'cache'), ConfigCode::ProviderConflict, '[CFG_2861] Config provider namespace "cache.redis" overlaps "cache", already registered.'];
+        yield 'provider default overlaps' => [static fn(): ProviderConflictException => ProviderConflictException::defaultOverlaps('db', 'pool.max', 'pool'), ConfigCode::ProviderConflict, '[CFG_2861] Config provider "db" declares the default "pool.max" inside or around "pool".'];
     }
 
     /**

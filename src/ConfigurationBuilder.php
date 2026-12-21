@@ -14,6 +14,7 @@ use KaririCode\Configurator\Core\Processor\EnvironmentProcessor;
 use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
 use KaririCode\Configurator\Core\Validator\CompositeValidator;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
+use KaririCode\Configurator\Exception\ProviderConflictException;
 use KaririCode\Contract\Configuration\ConfigProvider;
 use KaririCode\Contract\Configuration\ValueProcessor;
 use KaririCode\Contract\Environment\EnvironmentResolver;
@@ -151,9 +152,15 @@ final class ConfigurationBuilder
      */
     public function withProvider(ConfigProvider $provider): self
     {
-        $this->providers[] = $provider;
-
         $namespace = $provider->namespace();
+
+        foreach ($this->providers as $registered) {
+            if (self::overlaps($namespace, $registered->namespace())) {
+                throw ProviderConflictException::namespaceTaken(namespace: $namespace, takenBy: $registered->namespace());
+            }
+        }
+
+        $this->providers[] = $provider;
 
         foreach ($provider->schema() as $key => $type) {
             $this->providerSchema["{$namespace}.{$key}"] = $type;
@@ -357,12 +364,69 @@ final class ConfigurationBuilder
     {
         foreach ($this->providers as $provider) {
             $namespace = $provider->namespace();
-            $defaults = $provider->defaults();
+            $defaults = self::expandDefaults(namespace: $namespace, defaults: $provider->defaults());
 
             if ($defaults !== []) {
-                $config->merge([$namespace => $defaults]);
+                $config->merge(self::nest(segments: explode('.', $namespace), value: $defaults));
             }
         }
+    }
+
+    /**
+     * Expands the keys of a provider's defaults, dot paths under its namespace
+     * like the keys of its schema(), into the nested tree the configuration holds.
+     *
+     * @param array<array-key, mixed> $defaults
+     *
+     * @return array<array-key, mixed>
+     *
+     * @throws ProviderConflictException When one key sits inside another
+     */
+    private static function expandDefaults(string $namespace, array $defaults): array
+    {
+        $tree = [];
+        $declared = [];
+
+        /** @var mixed $value Defaults may hold any type. */
+        foreach ($defaults as $key => $value) {
+            $path = (string) $key;
+
+            foreach ($declared as $other) {
+                if (self::overlaps($path, $other)) {
+                    throw ProviderConflictException::defaultOverlaps(namespace: $namespace, path: $path, other: $other);
+                }
+            }
+
+            $declared[] = $path;
+            $tree = array_replace_recursive($tree, self::nest(segments: explode('.', $path), value: $value));
+        }
+
+        return $tree;
+    }
+
+    /**
+     * Wraps a value in one array level per segment: ['a', 'b'] and 1 give ['a' => ['b' => 1]].
+     *
+     * @param list<string> $segments
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function nest(array $segments, mixed $value): array
+    {
+        /** @var mixed $nested */
+        $nested = $value;
+
+        foreach (array_reverse($segments) as $segment) {
+            $nested = [$segment => $nested];
+        }
+
+        return is_array($nested) ? $nested : [];
+    }
+
+    /** Tells whether two dot paths are the same or one sits inside the other. */
+    private static function overlaps(string $path, string $other): bool
+    {
+        return $path === $other || str_starts_with($path, "{$other}.") || str_starts_with($other, "{$path}.");
     }
 
     private function loadDirectories(Configuration $config): void
