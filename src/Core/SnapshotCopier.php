@@ -75,7 +75,11 @@ final class SnapshotCopier
         return $patch === [] ? $values : array_replace($values, $patch);
     }
 
-    /** Copies one element; a referenced array is tracked while it is copied, so a cycle through it is refused. */
+    /**
+     * Copies one element; a referenced array is tracked while it is copied, so a cycle through it is refused.
+     *
+     * @return array<array-key, mixed>|string|int|float|bool|stdClass|DateTimeImmutable|UnitEnum|null
+     */
     private function copyTracked(#[\SensitiveParameter] mixed $value, ?ReflectionReference $ref, int $depth): mixed
     {
         $id = $ref !== null && is_array($value) ? 'r:' . $ref->getId() : null;
