@@ -284,6 +284,7 @@ Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/s
 - A literal `${` in a value must be escaped, or it is read as interpolation ([ADR-004](docs/adr/ADR-004-env-interpolation.md)).
 - Hot reload polls file modification times (every 5 s by default) instead of inotify, so a change is seen at the next poll, not at once ([ADR-006](docs/adr/ADR-006-hot-reload-decorator.md)).
 - A reload that fails keeps the previous configuration and dispatches `ConfigReloadFailed`; the broken files are not rebuilt again until they change ([ADR-012](docs/adr/ADR-012-hot-reload-keeps-the-last-good-configuration.md)).
+- A sealed configuration holds plain data: scalars, arrays, enum cases, `stdClass` records and `DateTimeImmutable`. Another object, a resource, a cycle, more than 64 nested containers or more than 100,000 values fails with CFG_2802 at `seal()` ([ADR-015](docs/adr/ADR-015-sealed-snapshots-hold-plain-data.md)).
 
 ## Errors
 
@@ -292,7 +293,8 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 | Code | Class and named constructors | Raised by |
 |---|---|---|
 | `CFG_2800` | `TypeMismatchException::atPath()` | typed reads |
-| `CFG_2801` | `ImmutableViolationException::afterLoading()` | changes after `seal()` |
+| `CFG_2801` | `ImmutableViolationException::afterLoading()` | changes after `seal()`, or from inside a running load, merge or seal |
+| `CFG_2802` | `InvalidSnapshotException::unsupportedValue()`, `circularReference()`, `depthExceeded()`, `budgetExceeded()` | `seal()`, `build()`; `load()` and `merge()` with a custom merge strategy |
 | `CFG_2810` | `UnsupportedFormatException::noLoaderFor()` | `Configuration::load()` |
 | `CFG_2811` | `FileNotFoundException::atPath()` | all loaders |
 | `CFG_2812` | `FileUnreadableException::atPath()` | all loaders |

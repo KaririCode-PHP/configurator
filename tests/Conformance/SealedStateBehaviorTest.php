@@ -11,6 +11,7 @@ use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
 use KaririCode\Configurator\Exception\InvalidSnapshotException;
 use KaririCode\Contract\Configuration\ValueProcessor;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -181,12 +182,25 @@ final class SealedStateBehaviorTest extends TestCase
         new Configuration()->merge(['next' => $value])->seal();
     }
 
+    /** @return iterable<string, array{\Closure(): mixed}> */
+    public static function valuesWithoutADefinedCopy(): iterable
+    {
+        yield 'mutable date' => [static fn(): \DateTime => new \DateTime()];
+        yield 'closure' => [static fn(): \Closure => static fn(): int => 1];
+        yield 'service' => [static fn(): Configuration => new Configuration()];
+        yield 'subclass of stdClass' => [static fn(): \stdClass => new class extends \stdClass {}];
+        yield 'subclass of DateTimeImmutable' => [static fn(): \DateTimeImmutable => new class extends \DateTimeImmutable {}];
+        yield 'resource' => [static fn(): mixed => \STDERR];
+    }
+
+    /** @param \Closure(): mixed $value */
     #[Test]
-    public function unsupportedRuntimeObjectsDoNotBecomePublishedValues(): void
+    #[DataProvider('valuesWithoutADefinedCopy')]
+    public function unsupportedRuntimeValuesDoNotBecomePublishedValues(\Closure $value): void
     {
         $this->expectException(InvalidSnapshotException::class);
         $this->expectExceptionMessage('unsupported value');
-        new Configuration()->merge(['value' => new \DateTime()])->seal();
+        new Configuration()->merge(['value' => $value()])->seal();
     }
 
     #[Test]

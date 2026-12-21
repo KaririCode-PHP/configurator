@@ -126,9 +126,11 @@ A sealed snapshot preserves PHP scalar and null values, array keys, plain
 dynamic properties. Arrays are rebuilt without PHP reference cells. Records
 and dates are detached again when returned from `get()`, `getArray()` or
 `all()`. Scalar and array-only snapshots do not need a deep copy per read.
-The root counts as the first of up to 64 containers on a path. A cycle, an
+The root counts as the first of up to 64 containers on a path, and a tree
+holds up to 100,000 values. A cycle, an
 unsupported object (including subclasses of the supported classes), a
-resource or an excessive container depth rejects the snapshot with
+resource, an excessive container depth or an excessive number of values
+rejects the snapshot with
 `InvalidSnapshotException` (CFG_2802), without logging values. Use scalar
 or array representations for runtime objects. Processors receive detached
 input and validators cannot retain an alias to the published tree.
