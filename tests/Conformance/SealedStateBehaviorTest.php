@@ -385,4 +385,19 @@ final class SealedStateBehaviorTest extends TestCase
         $this->expectExceptionMessage('maximum node budget');
         new Configuration()->merge(array_fill(0, 100_001, true))->seal();
     }
+
+    #[Test]
+    public function snapshotPreservesAppendCursorAndDetachesReferences(): void
+    {
+        $external = 'original';
+        $array = [0 => &$external, 9 => 'removed'];
+        unset($array[9]);
+
+        $snapshot = new \KaririCode\Configurator\Core\SnapshotCopier()->copy(['nested' => $array]);
+        $external = 'changed';
+        self::assertIsArray($snapshot['nested']);
+        $snapshot['nested'][] = 'appended';
+
+        self::assertSame([0 => 'original', 10 => 'appended'], $snapshot['nested']);
+    }
 }
