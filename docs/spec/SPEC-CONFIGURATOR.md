@@ -203,6 +203,15 @@ interface ConfigProvider {
 Loading priority: Provider defaults → directory files → explicit
 files → programmatic overrides. Higher priority wins on conflicts.
 
+Each key of defaults() and schema() is a dot path under the namespace:
+`'logging.level' => 'Debug'` and `'logging' => ['level' => 'Debug']`
+load the same tree, and a dotted namespace nests the same way
+(`'cache.redis'` under `cache`). A provider owns its namespace:
+withProvider() refuses one equal to, inside or around a registered
+namespace, and build() refuses defaults() with one key inside another
+(`'pool'` and `'pool.max'`). Both raise ProviderConflictException
+(CFG_2861) instead of letting the last declaration win.
+
 Each provider's schema applies under its namespace. It merges with the
 schema given to withSchema() (the application's entry wins on the same
 path), or runs next to a custom validator through CompositeValidator,
@@ -404,4 +413,5 @@ are the vocabulary for user implementations of the extension contracts
 | CFG_2851 | RequiredMissingException::atPath() | *custom* validators |
 | CFG_2852 | TypeConstraintException::atPath() | *custom* validators |
 | CFG_2860 | MergeException::conflict() | *custom* merge strategies |
+| CFG_2861 | ProviderConflictException::namespaceTaken(), defaultOverlaps() | withProvider(), build() |
 

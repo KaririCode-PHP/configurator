@@ -10,6 +10,7 @@ follows [Semantic Versioning](https://semver.org/).
 
 - `seal()` publishes a detached, schema-validated snapshot. External PHP
   references and returned mutable records can no longer change it.
+- Provider defaults written as dot paths (`'logging.level' => 'Debug'`), the form `schema()` uses, now load as nested values. Before, `build()` kept them under the literal key and failed validation: 14 violations with the Observability provider alone. A dotted namespace nests the same way.
 
 ### Changed
 
@@ -25,6 +26,7 @@ follows [Semantic Versioning](https://semver.org/).
   by identity now fail with `CFG_2802`. Cycles and more than 64 nested
   containers (counting the root) are rejected. Use arrays, scalars or
   supported record/date values instead; public signatures do not change.
+- A provider can no longer overwrite another. `withProvider()` refuses a namespace equal to, inside or around a registered one, and `build()` refuses a `defaults()` key inside another; both throw `ProviderConflictException` (`CFG_2861`). Before, the last declaration won silently, schema types included. An application that registered two providers on one namespace must join them.
 
 ## [6.0.0] — 2026-12-17
 

@@ -83,6 +83,7 @@ enum ConfigCode: int implements ErrorCode
     case RequiredMissing = 2851;
     case TypeConstraint = 2852;
     case MergeConflict = 2860;
+    case ProviderConflict = 2861;
 
     #[\Override]
     public static function prefix(): string

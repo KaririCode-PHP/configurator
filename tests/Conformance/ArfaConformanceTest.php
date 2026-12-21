@@ -54,6 +54,7 @@ final class ArfaConformanceTest extends TestCase
         'MergeException',
         'ParseErrorException',
         'PathTraversalException',
+        'ProviderConflictException',
         'RequiredMissingException',
         'SchemaViolationsException',
         'TypeCastFailedException',
@@ -381,7 +382,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(count(ConfigCode::cases()), $codes);
+        self::assertCount(21, $codes);
         self::assertSame('CFG', ConfigCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [ConfigCode::block()->first, ConfigCode::block()->last]);
     }

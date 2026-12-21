@@ -44,7 +44,7 @@ Loads PHP, JSON, YAML, INI and TOML files, merges them with environment overlays
 - Schema validation that reports every violation at once; config providers that declare their defaults and schema.
 - Hot reload for long-running workers that keeps the last good configuration when a file breaks.
 - PSR-11, PSR-14 and PSR-16 bridges; Dotenv integration through the contract's `EnvironmentResolver`.
-- Coded exceptions (`CFG_2800`–`CFG_2860`) whose messages never carry configuration values.
+- Coded exceptions (`CFG_2800`–`CFG_2861`) whose messages never carry configuration values.
 
 ## Requirements
 
@@ -310,6 +310,7 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 | `CFG_2851` | `RequiredMissingException::atPath()` | *custom* validators |
 | `CFG_2852` | `TypeConstraintException::atPath()` | *custom* validators |
 | `CFG_2860` | `MergeException::conflict()` | *custom* merge strategies |
+| `CFG_2861` | `ProviderConflictException::namespaceTaken()`, `defaultOverlaps()` | `withProvider()`, `build()` |
 
 *Custom* rows are never raised by built-in components; they are the vocabulary for your own `Loader`, `ConfigValidator` and `MergeStrategy`.
 
