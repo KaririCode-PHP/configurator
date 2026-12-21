@@ -147,7 +147,7 @@ controls.
 | YAML error positions | the key and the indentation, not the line | the parser works on normalized lines that no longer map to the file; repeating the line would leak values (ADR-011) |
 | Overlays | `<name>.<env>.<ext>` loads only for its environment; dotted base names become overlays | the tarball loaded every overlay as a base file (CHANGELOG, Fixed) |
 | Hot reload failures | keep the last good configuration; rethrow only from explicit checks | a broken file must not fail requests once per interval (ADR-012) |
-| `getInt()` of a float | truncates, as `(int)` does | the contract's numeric coercion, unchanged from the tarball |
+| `getInt()` of a float | truncates, as `(int)` does, up to 6.0.1; 7.0.0 refuses a fraction | the contract's numeric coercion, unchanged from the tarball; since 7.0.0, its strict numeric parsing (CHANGELOG) |
 | Mutation target | MSI ≥ 80 and covered MSI ≥ 80 | the Spec's floor; first measurement of the package (§7) |
 | PER-CS 3.1 | checked with `@PER-CS3.0` | PHP-CS-Fixer 3.95 implements 3.0 (E-046) |
 
