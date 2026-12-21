@@ -48,4 +48,27 @@ $reads = hrtime(true) - $start;
 if ($sum !== 767500000) {
     exit(3);
 }
-echo json_encode(['seal_ns' => $seal / 500, 'mixed_read_ns' => $reads / 1000000, 'retained_bytes' => $extra, 'peak_bytes' => $peak]), PHP_EOL;
+$start = hrtime(true);
+for ($i = 0; $i < 10000; ++$i) {
+    $branch = $cfg->getArray('key1023');
+    if ($branch['int'] !== 1023) {
+        exit(4);
+    }
+}
+$subtree = (hrtime(true) - $start) / 10000;
+$start = hrtime(true);
+for ($i = 0; $i < 10000; ++$i) {
+    $record = $cfg->get('key1023.record');
+    if ($records ? (!$record instanceof \stdClass || $record->name !== 'demo') : $record !== ['name' => 'demo']) {
+        exit(5);
+    }
+}
+$recordRead = (hrtime(true) - $start) / 10000;
+$start = hrtime(true);
+for ($i = 0; $i < 100; ++$i) {
+    if (count($cfg->all()) !== 1024) {
+        exit(6);
+    }
+}
+$allRead = (hrtime(true) - $start) / 100;
+echo json_encode(['seal_ns' => $seal / 500, 'mixed_read_ns' => $reads / 1000000, 'retained_bytes' => $extra, 'peak_bytes' => $peak, 'subtree_read_ns' => $subtree, 'record_read_ns' => $recordRead, 'all_read_ns' => $allRead], JSON_THROW_ON_ERROR), PHP_EOL;
