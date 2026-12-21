@@ -114,7 +114,7 @@
             "error-code-range": "CFG 2800–2899"
         },
         "branch-alias": {
-            "dev-main": "6.x-dev"
+            "dev-main": "7.x-dev"
         }
     }
 }
