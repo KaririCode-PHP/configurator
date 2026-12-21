@@ -244,9 +244,12 @@ final class Configuration implements Configurator
 
         return match (true) {
             $value === null => $default,
-            is_numeric($value) => (int) $value,
-            default => throw TypeMismatchException::atPath(path: $path, expected: 'int', actual: get_debug_type($value)),
-        };
+            is_int($value) => $value,
+            is_float($value) => self::wholeNumber($value),
+            is_string($value) && is_numeric($value) => filter_var(value: $value, filter: FILTER_VALIDATE_INT, options: FILTER_NULL_ON_FAILURE)
+                ?? self::wholeNumber((float) $value),
+            default => null,
+        } ?? throw TypeMismatchException::atPath(path: $path, expected: 'int', actual: get_debug_type($value));
     }
 
     #[\Override]
@@ -420,5 +423,11 @@ final class Configuration implements Configurator
         $this->loaders['yml'] = $yaml;
         $this->loaders['ini'] = $ini;
         $this->loaders['toml'] = $toml;
+    }
+
+    /** The integer a number holds, or null when it has a fraction or is out of range. */
+    private static function wholeNumber(float $number): ?int
+    {
+        return floor($number) === $number && $number >= -(2 ** 63) && $number < 2 ** 63 ? (int) $number : null;
     }
 }

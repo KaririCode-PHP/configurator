@@ -149,6 +149,11 @@ final class ConfigurationBuilder
      * ensuring user config always takes precedence. Provider
      * schemas are accumulated and merged with any explicit
      * schema set via withSchema().
+     *
+     * A provider whose namespace equals, sits inside or contains the
+     * namespace of a registered one is refused.
+     *
+     * @throws ProviderConflictException When the namespace overlaps a registered one
      */
     public function withProvider(ConfigProvider $provider): self
     {

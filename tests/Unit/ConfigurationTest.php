@@ -6,8 +6,10 @@ namespace KaririCode\Configurator\Tests\Unit;
 
 use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\Exception\ConfigurationException;
+use KaririCode\Configurator\Exception\TypeMismatchException;
 use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
 use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -162,6 +164,38 @@ final class ConfigurationTest extends TestCase
 
         self::assertSame(8080, $config->getInt('port'));
         self::assertSame(42, $config->getInt('count'));
+    }
+
+    #[DataProvider('numbersAnIntegerCannotHold')]
+    #[Test]
+    public function getIntRefusesANumberItWouldCut(float|string $number): void
+    {
+        $config = new Configuration();
+        $config->merge(['workers' => $number]);
+
+        $this->expectException(TypeMismatchException::class);
+        $config->getInt('workers');
+    }
+
+    /** @return iterable<string, array{float|string}> */
+    public static function numbersAnIntegerCannotHold(): iterable
+    {
+        yield 'a fraction' => [1.9];
+        yield 'the text of a fraction' => ['1.9'];
+        yield 'a negative fraction' => [-0.5];
+        yield 'one past the largest integer' => ['9223372036854775808'];
+        yield 'an exponent out of range' => ['1e30'];
+        yield 'infinity' => [INF];
+        yield 'not a number' => [NAN];
+    }
+
+    #[Test]
+    public function getIntReadsAWholeNumberWhateverItsForm(): void
+    {
+        $config = new Configuration();
+        $config->merge(['a' => 42.0, 'b' => '42.0', 'c' => ' 42', 'd' => (float) PHP_INT_MIN]);
+
+        self::assertSame([42, 42, 42, PHP_INT_MIN], [$config->getInt('a'), $config->getInt('b'), $config->getInt('c'), $config->getInt('d')]);
     }
 
     #[Test]
@@ -424,7 +458,7 @@ final class ConfigurationTest extends TestCase
         $config->merge(['n' => ['int' => 7, 'float' => 2.5, 'text' => '42', 'exp' => '1e3']])->seal();
 
         self::assertSame(7, $config->getInt('n.int'));
-        self::assertSame(2, $config->getInt('n.float'));
+        self::assertSame(1000, $config->getInt('n.exp'));
         self::assertSame(42, $config->getInt('n.text'));
         self::assertSame(7.0, $config->getFloat('n.int'));
         self::assertSame(2.5, $config->getFloat('n.float'));
