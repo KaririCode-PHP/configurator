@@ -13,6 +13,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- A custom `MergeStrategy` works on snapshots of the published tree and of the
+  input, and its result is copied before it is published (P0.03): a strategy
+  that mutates its arguments before it throws, or while its Fiber is suspended,
+  can no longer reach the tree. A value the snapshot cannot copy (an object
+  other than `stdClass`, `DateTimeImmutable` or an enum) is refused with
+  `InvalidSnapshotException` before the strategy runs. `RecursiveMerge` keeps
+  its direct path.
 - **Compatibility:** sealed values are limited to data with explicit snapshot
   semantics. Arbitrary objects and resources that were previously retained
   by identity now fail with `CFG_2802`. Cycles and more than 64 nested
