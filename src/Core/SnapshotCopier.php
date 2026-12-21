@@ -65,20 +65,29 @@ final class SnapshotCopier
             }
 
             $ref = ReflectionReference::fromArrayElement($values, $key);
-            $id = $ref !== null && is_array($value) ? 'r:' . $ref->getId() : null;
-            if ($id !== null) {
-                $this->enter($id);
-            }
-            $candidate = $this->copyValue($value, $depth + 1);
             if ($ref !== null || is_array($value) || is_object($value)) {
-                $patch[$key] = $candidate;
-            }
-            if ($id !== null) {
-                unset($this->active[$id]);
+                $patch[$key] = $this->copyTracked(value: $value, ref: $ref, depth: $depth);
+            } else {
+                $this->copyValue($value, $depth + 1);
             }
         }
 
         return $patch === [] ? $values : array_replace($values, $patch);
+    }
+
+    /** Copies one element; a referenced array is tracked while it is copied, so a cycle through it is refused. */
+    private function copyTracked(#[\SensitiveParameter] mixed $value, ?ReflectionReference $ref, int $depth): mixed
+    {
+        $id = $ref !== null && is_array($value) ? 'r:' . $ref->getId() : null;
+        if ($id !== null) {
+            $this->enter($id);
+        }
+        $candidate = $this->copyValue($value, $depth + 1);
+        if ($id !== null) {
+            unset($this->active[$id]);
+        }
+
+        return $candidate;
     }
 
     /** @return array<array-key, mixed>|string|int|float|bool|stdClass|DateTimeImmutable|UnitEnum|null */
