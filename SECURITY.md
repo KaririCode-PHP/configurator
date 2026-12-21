@@ -27,8 +27,8 @@ vulnerabilities.
 
 | Version | Status |
 |---|---|
-| 5.x | Supported |
-| < 5.0 | Not supported |
+| 7.x | Supported |
+| < 7.0 | Not supported |
 
 ## Threat Model
 
