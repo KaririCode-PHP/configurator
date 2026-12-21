@@ -57,7 +57,7 @@ interface Configurator
     /**
      * Retrieves an integer value with strict numeric parsing.
      *
-     * @throws TypeMismatchException When value is not numeric (CFG_2800)
+     * @throws TypeMismatchException When value is not a whole number an int can hold (CFG_2800)
      */
     public function getInt(string $path, int $default = 0): int;
 

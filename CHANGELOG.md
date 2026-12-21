@@ -12,6 +12,7 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `getInt()` refuses a number an integer cannot hold, such as `1.9`, `'1.9'` or `1e30`, with `TypeMismatchException` (`CFG_2800`). Before, it cut the number in silence: `'1.9'` read as 1. A whole number still reads, whatever its form (`'42'`, `'42.0'`, `1e3`).
 - A provider can no longer overwrite another. `withProvider()` refuses a namespace equal to, inside or around a registered one, and `build()` refuses a `defaults()` key inside another; both throw `ProviderConflictException` (`CFG_2861`). Before, the last declaration won silently, schema types included. An application that registered two providers on one namespace must join them.
 
 ## [6.0.0] — 2026-12-17
