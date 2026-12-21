@@ -331,4 +331,58 @@ final class SealedStateBehaviorTest extends TestCase
             }
         }
     }
+
+    #[Test]
+    public function failedLoadReleasesLifecycleGuard(): void
+    {
+        $loader = $this->createMock(\KaririCode\Configurator\Contract\Loader::class);
+        $loader->expects(self::once())->method('load')->willThrowException(new \RuntimeException('load failed'));
+        $configuration = new Configuration()->registerLoader($loader, 'fixture');
+        try {
+            $configuration->load('test.fixture');
+            self::fail('Expected loader failure');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('load failed', $exception->getMessage());
+        }
+
+        $configuration->merge(['recovered' => true])->seal();
+        self::assertTrue($configuration->getBool('recovered'));
+    }
+
+    #[Test]
+    public function failedMergeReleasesLifecycleGuard(): void
+    {
+        $strategy = $this->createMock(\KaririCode\Configurator\Contract\MergeStrategy::class);
+        $strategy->expects(self::exactly(2))->method('merge')->willReturnCallback(
+            static function (array $base, array $incoming): array {
+                if (isset($incoming['fail'])) {
+                    throw new \RuntimeException('merge failed');
+                }
+
+                return array_replace($base, $incoming);
+            },
+        );
+        $configuration = new Configuration(mergeStrategy: $strategy);
+        try {
+            $configuration->merge(['fail' => true]);
+            self::fail('Expected merge failure');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('merge failed', $exception->getMessage());
+        }
+
+        $configuration->merge(['recovered' => true])->seal();
+        self::assertTrue($configuration->getBool('recovered'));
+        self::assertFalse($configuration->has('fail'));
+    }
+
+    #[Test]
+    public function snapshotNodeBudgetHasExactBoundary(): void
+    {
+        $configuration = new Configuration()->merge(array_fill(0, 100_000, true))->seal();
+        self::assertSame(100_000, $configuration->count);
+
+        $this->expectException(InvalidSnapshotException::class);
+        $this->expectExceptionMessage('maximum node budget');
+        new Configuration()->merge(array_fill(0, 100_001, true))->seal();
+    }
 }
