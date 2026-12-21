@@ -21,6 +21,8 @@ use KaririCode\Configurator\Core\Loader\TomlLoader;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
 use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
 use KaririCode\Configurator\Core\Processor\ValueProcessorChain;
+use KaririCode\Configurator\Core\SnapshotCopier;
+use KaririCode\Configurator\Exception\InvalidSnapshotException;
 
 /**
  * Holds the configuration of an application: it loads PHP, JSON, YAML,
@@ -71,7 +73,13 @@ final class Configuration implements Configurator
     /** @var array<string, Loader> Extension → Loader mapping */
     private array $loaders = [];
 
-    private bool $sealed = false;
+    private const int MUTABLE = 0;
+    private const int BUSY = 1;
+    private const int SEALED = 2;
+
+    private int $state = self::MUTABLE;
+
+    private bool $copyHandlesOnRead = false;
 
     // ── Computed Properties (PHP 8.4 Property Hooks) ─────────────────────
 
@@ -112,11 +120,16 @@ final class Configuration implements Configurator
     {
         $this->guardMutable();
 
-        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-        $loader = $this->resolveLoader($extension);
+        $this->state = self::BUSY;
+        try {
+            $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+            $loader = $this->resolveLoader($extension);
 
-        $loaded = $loader->load($path);
-        $this->data = $this->mergeStrategy->merge($this->data, $loaded);
+            $loaded = $loader->load($path);
+            $this->data = $this->mergeCandidate($loaded);
+        } finally {
+            $this->state = self::MUTABLE;
+        }
 
         return $this;
     }
@@ -135,7 +148,12 @@ final class Configuration implements Configurator
     {
         $this->guardMutable();
 
-        $this->data = $this->mergeStrategy->merge($this->data, $data);
+        $this->state = self::BUSY;
+        try {
+            $this->data = $this->mergeCandidate($data);
+        } finally {
+            $this->state = self::MUTABLE;
+        }
 
         return $this;
     }
@@ -146,19 +164,38 @@ final class Configuration implements Configurator
      * Processing order: value processors → validation → seal.
      * Value processors run before validation so that interpolated
      * and type-cast values are validated against the schema.
+     * A failed snapshot or validation leaves the raw configuration unpublished.
+     *
+     * @throws InvalidSnapshotException When the tree contains unsupported values, cycles or excessive nesting
      */
     public function seal(): self
     {
-        // Run value processor chain (env interpolation, type casting, decryption)
-        if ($this->processorChain !== null && !$this->processorChain->isEmpty()) {
-            $this->data = $this->processorChain->processArray($this->data);
+        if ($this->state === self::SEALED) {
+            return $this;
         }
+        $this->guardMutable();
+        $this->state = self::BUSY;
 
-        if ($this->validator !== null) {
-            $this->validator->validate($this->data);
+        try {
+            $copier = new SnapshotCopier();
+            $candidate = $copier->copy($this->data);
+            if ($this->processorChain !== null && !$this->processorChain->isEmpty()) {
+                $copier = new SnapshotCopier();
+                $candidate = $copier->copy($this->processorChain->processArray($candidate));
+            }
+
+            if ($this->validator !== null) {
+                $this->validator->validate($copier->hasMutableHandles ? new SnapshotCopier()->copy($candidate) : $candidate);
+            }
+
+            $this->data = $candidate;
+            $this->copyHandlesOnRead = $copier->hasMutableHandles;
+            $this->state = self::SEALED;
+        } finally {
+            if ($this->state === self::BUSY) {
+                $this->state = self::MUTABLE;
+            }
         }
-
-        $this->sealed = true;
 
         return $this;
     }
@@ -168,7 +205,18 @@ final class Configuration implements Configurator
     #[\Override]
     public function get(string $path, mixed $default = null): mixed
     {
-        return $this->resolve($path) ?? $default;
+        /** @var mixed $value Configuration leaves are untyped. */
+        $value = $this->resolve($path);
+
+        if ($this->copyHandlesOnRead && is_object($value)) {
+            return new SnapshotCopier()->copy([$value])[0];
+        }
+
+        if ($this->copyHandlesOnRead && is_array($value)) {
+            return new SnapshotCopier()->copy($value);
+        }
+
+        return $value ?? $default;
     }
 
     #[\Override]
@@ -262,7 +310,7 @@ final class Configuration implements Configurator
         }
 
         if (is_array($value)) {
-            return $value;
+            return $this->copyHandlesOnRead ? new SnapshotCopier()->copy($value) : $value;
         }
 
         throw TypeMismatchException::atPath(path: $path, expected: 'array', actual: get_debug_type($value));
@@ -277,7 +325,7 @@ final class Configuration implements Configurator
     #[\Override]
     public function all(): array
     {
-        return $this->data;
+        return $this->copyHandlesOnRead ? new SnapshotCopier()->copy($this->data) : $this->data;
     }
 
     // ── Loader Registration ──────────────────────────────────────────────
@@ -291,6 +339,10 @@ final class Configuration implements Configurator
      */
     public function registerLoader(Loader $loader, string ...$extensions): self
     {
+        if ($this->state === self::BUSY) {
+            throw ImmutableViolationException::afterLoading();
+        }
+
         foreach ($extensions as $ext) {
             $this->loaders[strtolower($ext)] = $loader;
         }
@@ -325,6 +377,25 @@ final class Configuration implements Configurator
         return $current;
     }
 
+    /**
+     * Isolates custom strategy execution from the previously published tree.
+     *
+     * @param array<array-key, mixed> $incoming
+     * @return array<array-key, mixed>
+     */
+    private function mergeCandidate(array $incoming): array
+    {
+        // RecursiveMerge is final and never writes to its arguments, so the default path needs no snapshot.
+        if ($this->mergeStrategy instanceof RecursiveMerge) {
+            return $this->mergeStrategy->merge($this->data, $incoming);
+        }
+
+        $base = new SnapshotCopier()->copy($this->data);
+        $candidate = $this->mergeStrategy->merge($base, new SnapshotCopier()->copy($incoming));
+
+        return new SnapshotCopier()->copy($candidate);
+    }
+
     private function resolveLoader(string $extension): Loader
     {
         return $this->loaders[$extension]
@@ -333,7 +404,7 @@ final class Configuration implements Configurator
 
     private function guardMutable(): void
     {
-        if ($this->sealed) {
+        if ($this->state !== self::MUTABLE) {
             throw ImmutableViolationException::afterLoading();
         }
     }

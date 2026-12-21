@@ -48,6 +48,7 @@ final class ArfaConformanceTest extends TestCase
         'FileNotFoundException',
         'FileUnreadableException',
         'ImmutableViolationException',
+        'InvalidSnapshotException',
         'InvalidEncryptionKeyException',
         'InvalidReturnTypeException',
         'MergeException',
@@ -381,7 +382,7 @@ final class ArfaConformanceTest extends TestCase
             $codes[$case->value] = $case->name;
         }
 
-        self::assertCount(20, $codes);
+        self::assertCount(21, $codes);
         self::assertSame('CFG', ConfigCode::prefix());
         self::assertSame([self::ERROR_CODE_MIN, self::ERROR_CODE_MAX], [ConfigCode::block()->first, ConfigCode::block()->last]);
     }
@@ -513,7 +514,7 @@ final class ArfaConformanceTest extends TestCase
     public function documentationFollowsTheCanonicalLayout(): void
     {
         $adrs = self::glob('/docs/adr/ADR-*.md');
-        self::assertCount(14, $adrs);
+        self::assertCount(15, $adrs);
 
         foreach ($adrs as $path) {
             $adr = (string) file_get_contents($path);

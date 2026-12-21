@@ -13,14 +13,31 @@ by letting the last declaration win, two providers on one namespace and a
 default key inside another (§32.3 of the Specification). To upgrade, join
 the providers that share a namespace, and declare each default once.
 `getInt()` also refuses a number it used to cut: read a setting that holds a
-fraction with `getFloat()`, or write it as a whole number.
+fraction with `getFloat()`, or write it as a whole number. `build()`
+and `seal()` also refuse values that cannot be copied into an isolated
+snapshot: keep plain data in the configuration, and build services, closures
+and connections from it where the application is composed.
 
 ### Fixed
 
+- `seal()` publishes a detached, schema-validated snapshot. External PHP
+  references and returned mutable records can no longer change it.
 - Provider defaults written as dot paths (`'logging.level' => 'Debug'`), the form `schema()` uses, now load as nested values. Before, `build()` kept them under the literal key and failed validation: 14 violations with the Observability provider alone. A dotted namespace nests the same way.
 
 ### Changed
 
+- **Breaking:** `seal()`, and so `ConfigurationBuilder::build()`, throws `InvalidSnapshotException` (`CFG_2802`) on values 6.x kept by identity ([ADR-015](docs/adr/ADR-015-sealed-snapshots-hold-plain-data.md)):
+  - an object other than an enum case, a plain `stdClass` or a plain `DateTimeImmutable`: closures, services, `DateTime`, subclasses of `stdClass` and of `DateTimeImmutable` (`CarbonImmutable`, for one) and a `DateTimeImmutable` with dynamic properties;
+  - a resource;
+  - an array or an object that contains itself;
+  - more than 64 nested containers, counting the root;
+  - more than 100,000 values, counting every entry of every nested array and record.
+
+  Use scalars, arrays, enum cases, `stdClass` records or `DateTimeImmutable` instead: a class name for a service, `$carbon->toDateTimeImmutable()` or an ISO 8601 string for a date.
+- **Breaking:** with a custom `MergeStrategy`, `load()` and `merge()` refuse the same values, before the strategy runs and in its result. The strategy receives copies, so one that changes its arguments, throws or is suspended cannot reach the published tree. The default `RecursiveMerge` accepts them until `seal()`.
+- **Breaking:** `get()`, `getArray()` and `all()` return a copy of a `stdClass` or `DateTimeImmutable` value of a sealed configuration: compare it with `==`, not `===`. Scalars, arrays without such values and enum cases are returned as before.
+- **Breaking:** a loader, merge strategy, processor or validator that calls `load()`, `merge()`, `seal()` or `registerLoader()` on the configuration that is running it gets `ImmutableViolationException` (`CFG_2801`).
+- A second `seal()` changes nothing. Before, it ran the processors and the validator again on values already processed.
 - A provider can no longer overwrite another. `withProvider()` refuses a namespace equal to, inside or around a registered one, and `build()` refuses a `defaults()` key inside another; both throw `ProviderConflictException` (`CFG_2861`). Before, the last declaration won silently, schema types included. An application that registered two providers on one namespace must join them.
 - `getInt()` refuses a number an integer cannot hold, such as `1.9`, `'1.9'` or `1e30`, with `TypeMismatchException` (`CFG_2800`). Before, it cut the number in silence: `'1.9'` read as 1. A whole number still reads, whatever its form (`'42'`, `'42.0'`, `1e3`).
 

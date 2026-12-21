@@ -71,6 +71,7 @@ level 1, KaririCode Specification V4.3.3, OWASP ASVS 5.0 level 2.
 | ConfigCode                      | Error codes      | enum (backed, E-003) |
 | TypeMismatchException           | Exception        | final class          |
 | ImmutableViolationException     | Exception        | final class          |
+| InvalidSnapshotException        | Exception        | final class          |
 | UnsupportedFormatException      | Exception        | final class          |
 | FileNotFoundException           | Exception        | final class          |
 | FileUnreadableException         | Exception        | final class          |
@@ -112,11 +113,27 @@ Construction → load()* → merge()* → seal() → get()*
               ├─ mutable phase ──┤  ├─ immutable ─┤
 
 seal() pipeline:
-  raw data → ValueProcessors → Validation → freeze
+  raw data → detached input → ValueProcessors → detached result → Validation → publish
 ```
 
 After seal(), load() and merge() throw ImmutableViolationException (CFG_2801).
-ConfigurationBuilder.build() calls seal() automatically.
+ConfigurationBuilder.build() calls seal() automatically. Repeated calls to
+`seal()` do not re-run processors or validators. If detaching the tree or
+validating it fails, the previous raw tree stays unpublished.
+
+A sealed snapshot preserves PHP scalar and null values, array keys, plain
+`stdClass` records, enum cases and exact `DateTimeImmutable` values without
+dynamic properties. Arrays are rebuilt without PHP reference cells. Records
+and dates are detached again when returned from `get()`, `getArray()` or
+`all()`. Scalar and array-only snapshots do not need a deep copy per read.
+The root counts as the first of up to 64 containers on a path, and a tree
+holds up to 100,000 values. A cycle, an
+unsupported object (including subclasses of the supported classes), a
+resource, an excessive container depth or an excessive number of values
+rejects the snapshot with
+`InvalidSnapshotException` (CFG_2802), without logging values. Use scalar
+or array representations for runtime objects. Processors receive detached
+input and validators cannot retain an alias to the published tree.
 
 ConfigurationBuilder loads its sources in priority order: provider
 defaults, directory files, explicit files, overrides. In a directory,
@@ -380,6 +397,7 @@ are the vocabulary for user implementations of the extension contracts
 |----------|------------------------------|-----------|
 | CFG_2800 | TypeMismatchException::atPath() | Configuration typed getters |
 | CFG_2801 | ImmutableViolationException::afterLoading() | Configuration after seal() |
+| CFG_2802 | InvalidSnapshotException | The tree cannot be published as an isolated snapshot |
 | CFG_2810 | UnsupportedFormatException::noLoaderFor() | Configuration::load() |
 | CFG_2811 | FileNotFoundException::atPath() | all loaders |
 | CFG_2812 | FileUnreadableException::atPath() | all loaders |
