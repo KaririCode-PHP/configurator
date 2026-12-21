@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [7.0.0] — 2026-12-21
+
+A major release: `withProvider()` and `build()` refuse what 6.x accepted
+by letting the last declaration win, two providers on one namespace and a
+default key inside another (§32.3 of the Specification). To upgrade, join
+the providers that share a namespace, and declare each default once.
+
 ### Fixed
 
 - Provider defaults written as dot paths (`'logging.level' => 'Debug'`), the form `schema()` uses, now load as nested values. Before, `build()` kept them under the literal key and failed validation: 14 violations with the Observability provider alone. A dotted namespace nests the same way.
