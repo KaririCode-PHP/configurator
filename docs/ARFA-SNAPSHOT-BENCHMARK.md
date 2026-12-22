@@ -34,3 +34,20 @@ rounds. Replace `plain` with `records` for the second profile.
 php tools/quality/lane-snapshot.php /path/to/baseline plain
 php tools/quality/lane-snapshot.php "$PWD" plain
 ```
+
+## Sharing what needs no isolation (2026-12-22)
+
+The copier above rebuilt every array that held another array. Since 7.0.0
+it rebuilds only the levels above a reference or a record. The same script
+compared `4982dce` with that change: PHP 8.4.28 CLI, OPcache and JIT off,
+nine process pairs per profile in alternating order, medians.
+
+| Tree | Seal | Mixed read | Read of a record or subtree | Retained by the seal | Peak extra |
+|---|---:|---:|---:|---:|---:|
+| Arrays and scalars | 695 µs → 595 µs | 231 ns → 227 ns | 238 ns → 226 ns | 376 KiB → 0 | 456 KiB → 112 B |
+| With plain records | 885 µs → 946 µs | 233 ns → 235 ns | 963 ns → 1,028 ns | 416 KiB → 416 KiB | 497 KiB → 497 KiB |
+
+A tree with a record in every branch pays 7% more for the bookkeeping and
+gains nothing; a configuration of arrays and scalars, the usual one, stops
+paying for a second tree. The times of the two tables come from different
+runs and are not comparable with each other (Specification §13.4).

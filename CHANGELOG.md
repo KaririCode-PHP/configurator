@@ -6,15 +6,7 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Security
-
-- `var_dump()` and `print_r()` of a `Configuration` show its state and the
-  names of its sections, and of an `InMemoryEnvironmentResolver` the names of
-  its variables. Before, a dump, or a diagnostic report built from one, showed
-  every value, credentials included. `var_export()`, `serialize()` and `all()`
-  still give the values.
-
-## [7.0.0] — 2026-12-21
+## [7.0.0] — 2026-12-22
 
 A major release: `withProvider()` and `build()` refuse what 6.x accepted
 by letting the last declaration win, two providers on one namespace and a
@@ -26,10 +18,21 @@ and `seal()` also refuse values that cannot be copied into an isolated
 snapshot: keep plain data in the configuration, and build services, closures
 and connections from it where the application is composed.
 
+### Security
+
+- `var_dump()` and `print_r()` of a `Configuration` show its state and the
+  names of its sections, and of an `InMemoryEnvironmentResolver` the names of
+  its variables. Before, a dump, or a diagnostic report built from one, showed
+  every value, credentials included. `var_export()`, `serialize()` and `all()`
+  still give the values.
+
 ### Fixed
 
 - `seal()` publishes a detached, schema-validated snapshot. External PHP
   references and returned mutable records can no longer change it.
+  A subtree without references or records is shared, not copied: sealing plain
+  arrays keeps no second tree in memory, and the typed reads stay within 1% of
+  the instructions of 6.0.1.
 - Provider defaults written as dot paths (`'logging.level' => 'Debug'`), the form `schema()` uses, now load as nested values. Before, `build()` kept them under the literal key and failed validation: 14 violations with the Observability provider alone. A dotted namespace nests the same way.
 
 ### Changed
