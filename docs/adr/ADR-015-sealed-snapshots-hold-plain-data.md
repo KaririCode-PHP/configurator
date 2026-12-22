@@ -18,7 +18,9 @@ a merge strategy that threw halfway could leave its changes behind.
 ## Decision
 
 1. `seal()` copies the tree before the processors run and again after them,
-   validates the copy and only then publishes it.
+   validates the copy and only then publishes it. A subtree that holds no
+   reference and no record is shared instead of copied: PHP separates an
+   array when someone writes to it, so sharing it isolates as well.
 2. Only values with a defined copy are accepted: scalars, null, arrays, enum
    cases, plain `stdClass` and plain `DateTimeImmutable`. Anything else fails
    with `InvalidSnapshotException` (CFG_2802).
@@ -36,8 +38,13 @@ a merge strategy that threw halfway could leave its changes behind.
 - An application that keeps closures, services or `DateTime` in its
   configuration files must keep a class name or a plain value there and
   build the object where the application is composed.
-- Sealing costs time and memory once per boot: 578 µs for 1,024 branches
-  ([benchmark](../ARFA-SNAPSHOT-BENCHMARK.md)).
+- Sealing costs time once per boot, about 0.6 ms for 1,024 branches, and
+  memory only for the levels it detaches: none for a tree of arrays and
+  scalars ([benchmark](../ARFA-SNAPSHOT-BENCHMARK.md)).
+- Reads of a tree without records stay within 1% of the instructions of
+  6.0.1 in the lane `configurator-read`. A copy of the whole tree had cost
+  2.0% with OPcache: the copied arrays are counted, and those of a cached
+  configuration file are not.
 
 ## Alternatives Considered
 

@@ -208,12 +208,12 @@ final class Configuration implements Configurator
         /** @var mixed $value Configuration leaves are untyped. */
         $value = $this->resolve($path);
 
-        if ($this->copyHandlesOnRead && is_object($value)) {
-            return new SnapshotCopier()->copy([$value])[0];
-        }
-
-        if ($this->copyHandlesOnRead && is_array($value)) {
-            return new SnapshotCopier()->copy($value);
+        if ($this->copyHandlesOnRead) {
+            return match (true) {
+                is_object($value) => new SnapshotCopier()->copy([$value])[0],
+                is_array($value) => new SnapshotCopier()->copy($value),
+                default => $value ?? $default,
+            };
         }
 
         return $value ?? $default;

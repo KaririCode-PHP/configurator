@@ -33,6 +33,9 @@ final class SnapshotCopier
 
     private int $remaining = self::MAX_NODES;
 
+    /** Arrays rebuilt and records copied so far: what a subtree left unchanged can be shared, and its reads stay cheap. */
+    private int $replacements = 0;
+
     /** @var array<int|string, true> Array reference IDs and object IDs occupy separate key types. */
     private array $active = [];
 
@@ -66,13 +69,23 @@ final class SnapshotCopier
 
             $ref = ReflectionReference::fromArrayElement($values, $key);
             if ($ref !== null || is_array($value) || is_object($value)) {
-                $patch[$key] = $this->copyTracked(value: $value, ref: $ref, depth: $depth);
+                $before = $this->replacements;
+                $copy = $this->copyTracked(value: $value, ref: $ref, depth: $depth);
+                if ($ref !== null || $this->replacements !== $before) {
+                    $patch[$key] = $copy;
+                }
             } else {
                 $this->copyValue($value, $depth + 1);
             }
         }
 
-        return $patch === [] ? $values : array_replace($values, $patch);
+        if ($patch === []) {
+            return $values;
+        }
+
+        ++$this->replacements;
+
+        return array_replace($values, $patch);
     }
 
     /**
@@ -115,6 +128,7 @@ final class SnapshotCopier
         $id = spl_object_id($value);
         $this->enter($id);
         $this->hasMutableHandles = true;
+        ++$this->replacements;
         /** @var stdClass $copy Casting a PHP array to object yields stdClass. */
         $copy = (object) $this->copyArray((array) $value, $depth);
         unset($this->active[$id]);
@@ -129,6 +143,7 @@ final class SnapshotCopier
         }
 
         $this->hasMutableHandles = true;
+        ++$this->replacements;
 
         return DateTimeImmutable::createFromInterface($value);
     }
