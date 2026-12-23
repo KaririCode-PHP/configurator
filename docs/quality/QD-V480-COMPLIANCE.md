@@ -1,11 +1,11 @@
 # QD-V480-COMPLIANCE: kariricode/configurator
 
 Quality record against KaririCode Specification 4.8.1 (§29.4), written from
-measured runs: the CI run of pull request #20 at `3919d1e8f2af37c74bd7c23fd17b5f9d5f8f2e9f`
-(2026-12-22), [run 51061118234](https://github.com/KaririCode-PHP/configurator/actions/runs/51061118234), on PHP 8.4.29 with
+measured runs: the CI run of `main` at `c0387ec541b3b6f1755b6eac70cde4f0ae821e8c`
+(2026-12-23), [run 51412767112](https://github.com/KaririCode-PHP/configurator/actions/runs/51412767112), on PHP 8.4.29 with
 KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
-tools locked in `devkit.lock`. The component version is 7.0.0; it is released with that code, and only documentation changed after the run.
+tools locked in `devkit.lock`. The component version is 7.0.1; it is released with that code, and only documentation changed after the run.
 
 **Status: PASS** — every §29.1 check that applies ran and passed.
 
@@ -18,11 +18,11 @@ tools locked in `devkit.lock`. The component version is 7.0.0; it is released wi
 | Code style | `composer cs-check` | 0 files to fix, @PER-CS3x0 | Found 0 of 104 files to fix | pass |
 | Static analysis | `composer phpstan` | level max, 0 errors, no baseline | no errors | pass |
 | Type coverage | `composer psalm` | error level 1, 0 errors, no baseline | no errors | pass |
-| Complexity | `composer complexity` | §13 budgets | 333 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
-| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 59 file(s) in 112 ms, 0 finding(s), 0 accepted by the baseline | pass |
-| Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | configurator-read 3,996,597 (opcache) and 2,665,715 (jit) instructions per steady pass, +0.44% and +0.21% of v6.0.1. Both revisions were measured on one build of PHP 8.4.28, on which v6.0.1 itself counts 4.2 to 5.1% above the committed baseline, written on another build (local run; ADR-013, ADR-015) | pass |
-| Unit tests | `composer test` | every suite passes; failOn* set | 663 tests, 7376 assertions | pass |
-| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 95%, mutation code coverage 100%, 107 escaped | pass |
+| Complexity | `composer complexity` | §13 budgets | 332 methods within the §13 budgets of the Specification 4.8.0; 0 accepted breaches | pass |
+| Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 59 file(s) in 83 ms, 0 finding(s), 0 accepted by the baseline | pass |
+| Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | instructions per steady pass, with OPcache and with the JIT: configurator-build 5,568,178 and 4,160,976, +0.01% and +0.00% of the baseline; configurator-read 3,699,829 and 2,483,382, −0.14% and −0.22%. Run at the same commit on PHP 8.4.29 of the image `php:8.4-fpm` with Valgrind 3.24.0 (local run; ADR-013) | pass |
+| Unit tests | `composer test` | every suite passes; failOn* set | 671 tests, 7386 assertions | pass |
+| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 95%, mutation code coverage 100%, 108 escaped | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (7 passed, 1 warning(s), 0 failed, 0 incomplete) | pass |
 | Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 10 examples: 6 passed, 0 failed, 4 illustrative not run. | pass |
@@ -39,8 +39,8 @@ changes no rule (E-093). The PER-CS rule set takes its canonical name,
 CI repeats every row above but the instruction counts on each push to `main`
 and on each pull request. CI does not install Valgrind: `composer
 perf-cachegrind` runs where it is installed, against the baseline in
-`tools/quality/devkit-instructions.json` (PHP 8.4.28, OPcache with and
-without the JIT; ADR-013).
+`tools/quality/devkit-instructions.json` (PHP 8.4.29 of the image
+`php:8.4-fpm`, OPcache with and without the JIT; ADR-013).
 
 ## Not automated
 

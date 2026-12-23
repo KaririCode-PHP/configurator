@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [7.0.1] — 2026-12-23
+
 ### Changed
 
 - **Building a configuration takes less than half the instructions**: 54%
@@ -341,7 +343,8 @@ First release: PHP, JSON and YAML loaders (YAML through symfony/yaml), a
 tree-map storage, overwrite and strict merge strategies, and an automatic
 validator, for PHP 8.3.
 
-[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.1...HEAD
+[7.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.0...v7.0.1
 [7.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.1...v7.0.0
 [6.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.0...v6.0.1
 [6.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v5.1.0...v6.0.0
