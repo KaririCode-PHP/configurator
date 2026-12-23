@@ -326,6 +326,39 @@ final class EnvironmentProcessorTest extends TestCase
     }
 
     #[Test]
+    public function aReferenceAfterAnUnclosedOneStillResolves(): void
+    {
+        $processor = new EnvironmentProcessor($this->resolver);
+
+        self::assertSame('${A db.prod.example.com', $processor->process('${A ${DB_HOST}'));
+        self::assertSame('${${5432${', $processor->process('${${${DB_PORT}${'));
+    }
+
+    #[Test]
+    public function aBraceThatClosesNothingIsText(): void
+    {
+        $processor = new EnvironmentProcessor($this->resolver);
+
+        self::assertSame('}a}5432}b', $processor->process('}a}${DB_PORT}}b'));
+    }
+
+    #[Test]
+    public function textAfterANestedReferenceBelongsToTheDefault(): void
+    {
+        $processor = new EnvironmentProcessor($this->resolver);
+
+        self::assertSame('[5432/x]5432', $processor->process('[${UNDEFINED_A:${UNDEFINED_B:${DB_PORT}}/x}]${DB_PORT}'));
+    }
+
+    #[Test]
+    public function aValueThatHoldsAReferenceIsNotInterpolatedAgain(): void
+    {
+        $processor = new EnvironmentProcessor(new InMemoryEnvironmentResolver(['TEMPLATE' => '${SECRET}', 'SECRET' => 's3cr3t']));
+
+        self::assertSame('<${SECRET}>', $processor->process('<${TEMPLATE}>'));
+    }
+
+    #[Test]
     public function theNameEndsAtTheFirstColon(): void
     {
         $processor = new EnvironmentProcessor($this->resolver);

@@ -1,13 +1,21 @@
 {
     "schema_version": "1.0",
-    "php_version": "8.4.28",
+    "php_version": "8.4.29",
     "lanes": {
+        "configurator-build/jit": {
+            "instructions": 4160858,
+            "ratio": null
+        },
+        "configurator-build/opcache": {
+            "instructions": 5567748,
+            "ratio": null
+        },
         "configurator-read/jit": {
-            "instructions": 2553796,
+            "instructions": 2488860,
             "ratio": null
         },
         "configurator-read/opcache": {
-            "instructions": 3785498,
+            "instructions": 3705157,
             "ratio": null
         }
     }

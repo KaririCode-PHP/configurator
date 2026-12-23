@@ -70,68 +70,56 @@ final readonly class EnvironmentProcessor implements ValueProcessor
     // ── Internal ─────────────────────────────────────────────────────────
 
     /**
-     * Walks the string, finds balanced ${...} references, resolves each.
+     * Replaces each balanced ${...} with its value and leaves the rest as it is.
      *
-     * Uses manual brace-depth tracking instead of regex to correctly
-     * handle nested ${...} patterns like ${A:${B:default}}.
+     * It goes from marker to marker instead of reading every character: where
+     * each request boots the application, each request pays for this (ADR-013).
      */
     private function interpolate(string $input): string
     {
         $result = '';
-        $length = strlen($input);
-        $i = 0;
+        $copied = 0;
+        $open = strpos($input, '${');
 
-        while ($i < $length) {
-            // Look for ${ start marker
-            if (substr(string: $input, offset: $i, length: 2) === '${') {
-                $expression = $this->extractBalancedExpression(input: $input, start: $i + 2, length: $length);
+        while ($open !== false) {
+            $close = $this->closingBrace($input, $open + 2);
 
-                if ($expression !== null) {
-                    $result .= $this->resolveReference($expression['content']);
-                    $i = $expression['endPos'];
+            if ($close === null) {
+                // Nothing closes it, so it is text; another may open after it.
+                $open = strpos(haystack: $input, needle: '${', offset: $open + 2);
 
-                    continue;
-                }
+                continue;
             }
 
-            $result .= $input[$i];
-            ++$i;
+            $result .= substr(string: $input, offset: $copied, length: $open - $copied);
+            $result .= $this->resolveReference(substr(string: $input, offset: $open + 2, length: $close - $open - 2));
+            $copied = $close + 1;
+            $open = strpos(haystack: $input, needle: '${', offset: $copied);
         }
 
-        return $result;
+        return $result . substr($input, $copied);
     }
 
     /**
-     * Extracts a balanced brace expression starting after '${'.
-     *
-     * Tracks brace depth to correctly find the matching closing '}'.
-     * Returns the content between braces and the position after '}'.
-     *
-     * @param int $start Position right after '${' (first char of expression)
-     *
-     * @return array{content: string, endPos: int}|null Null if no balanced close found
+     * The position of the '}' that closes the reference whose expression starts
+     * at $start, or null when none does. Every '${' on the way opens one more,
+     * so a default may hold references: ${A:${B:default}}.
      */
-    private function extractBalancedExpression(string $input, int $start, int $length): ?array
+    private function closingBrace(string $input, int $start): ?int
     {
         $depth = 1;
+        $from = $start;
 
-        for ($pos = $start; $pos < $length; ++$pos) {
-            // The '{' of a nested '${' is then skipped as an ordinary character.
-            $depth += match (true) {
-                substr(string: $input, offset: $pos, length: 2) === '${' => 1,
-                $input[$pos] === '}' => -1,
-                default => 0,
-            };
+        while (($brace = strpos(haystack: $input, needle: '}', offset: $from)) !== false) {
+            $depth += substr_count(haystack: $input, needle: '${', offset: $from, length: $brace - $from) - 1;
 
             if ($depth === 0) {
-                return [
-                    'content' => substr(string: $input, offset: $start, length: $pos - $start),
-                    'endPos' => $pos + 1,
-                ];
+                return $brace;
             }
+
+            $from = $brace + 1;
         }
 
-        // Unbalanced braces — return null, caller outputs literal
         return null;
     }
 

@@ -293,6 +293,28 @@ final class ConfigurationBuilderTest extends TestCase
     }
 
     #[Test]
+    public function aDirectoryLoadsOnlyTheFilesOfItsFormats(): void
+    {
+        $directory = sys_get_temp_dir() . '/kariricode-config-names-' . bin2hex(random_bytes(4));
+        mkdir($directory);
+        $loaded = ['a.json' => '{"a": 1}', 'b.ini' => 'b = 1', 'c.toml' => 'c = 1', 'd.yaml' => 'd: 1', 'e.yml' => 'e: 1', 'f.php' => '<?php return ["f" => 1];'];
+        $left = array_fill_keys(['.hidden.php', '0.txt', 'g', 'g.PHP', 'g.php.bak', 'g.php~', 'g.txt', 'php', 'g.staging.php'], '<?php return ["left" => __FILE__];');
+
+        foreach ($loaded + $left as $name => $content) {
+            file_put_contents("{$directory}/{$name}", $content);
+        }
+
+        try {
+            $config = ConfigurationBuilder::create()->withDirectory($directory)->withEnvironment('production')->build();
+
+            self::assertSame(['a', 'b', 'c', 'd', 'e', 'f'], $config->keys);
+        } finally {
+            array_map(static fn(string $name): bool => unlink("{$directory}/{$name}"), array_keys($loaded + $left));
+            rmdir($directory);
+        }
+    }
+
+    #[Test]
     public function aDirectoryAfterAGlobPatternStillLoads(): void
     {
         $config = ConfigurationBuilder::create()

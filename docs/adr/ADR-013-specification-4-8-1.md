@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted — V5.1.0; amends ADR-011 (decisions 6 and 7)
+Accepted — V5.1.0; amends ADR-011 (decisions 6 and 7); amended 2026-12-23
+(the build has a lane)
 
 ## Date
 
@@ -116,7 +117,46 @@ lane.
 - **Private constructors in 5.1.0.** Rejected: `new` on the three classes
   would break inside 5.x (§32.3).
 - **A lane for loading a file.** Rejected: an application loads its files
-  once, at boot.
+  once, at boot. The amendment below changes this.
+
+## Amendment (2026-12-23): the build of a configuration has a lane
+
+Under PHP-FPM each request boots the application, and a new application of
+kcli 5.6 builds its settings on each boot. With 31 settings in six files, the
+build was 1.30 of the 2.49 million instructions of its `GET /health`. Two thirds
+of it went to `${VAR:default}`, which was read one character at a time.
+
+1. **`configurator-build`** builds and seals those 31 settings, ten times per
+   pass, and reads values of every type. The JIT mode needs 30 passes of
+   warm-up: the tracing JIT is still compiling the build in the first twenty.
+2. **Interpolation goes from marker to marker**, `${` and `}`, and copies the
+   text between them whole.
+3. **A directory is listed once**, not once for each of the six extensions.
+4. **A format has its loader when a file needs it.** An application with PHP
+   files no longer loads the parsers of YAML, TOML, INI and JSON.
+5. **A snapshot leaves a scalar alone** when no reference holds it.
+
+| Instructions | 7.0.0 | This change |
+|---|---:|---:|
+| `configurator-build`, opcache | 12,157,174 | 5,567,748 |
+| `configurator-build`, jit | 8,922,104 | 4,160,858 |
+| `configurator-read`, opcache | 3,698,335 | 3,705,157 |
+| `configurator-read`, jit | 2,483,382 | 2,488,860 |
+| `GET /health` of a new application of kcli 5.6.0, one setting | 1,375,220 | 1,316,814 |
+| The same with 31 settings in six files | 2,492,653 | 1,823,617 |
+
+The last two rows are one request under PHP-FPM, OPcache warm and JIT off. All
+of them come from PHP 8.4.29 in the image `php:8.4-fpm` with Valgrind, and the
+baseline moves to it, because anyone can repeat it: a count is comparable only
+with another of the same PHP, so decision 8 keeps its own. On one machine, a
+build takes 78 µs instead of 166 with OPcache, and 62 instead of 122 with the
+JIT (medians of 11 pairs of processes in alternating order).
+
+Results and failures do not change. The previous version and this one gave the
+same answer for every text of up to eight characters out of `$ { } : - A B`,
+for 320,000 random trees with references, records and values that a snapshot
+refuses, and for directories with 540 names, hidden files and other
+extensions among them.
 
 ## References
 
