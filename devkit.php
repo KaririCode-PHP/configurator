@@ -6,12 +6,14 @@ declare(strict_types=1);
 // with the configs committed at the root (ADR-009). Versions are exact,
 // so every run uses the toolchain the gates were last verified with (§32).
 return [
-    // An application reads its settings on the requests it serves: the lane
-    // counts the instructions of the typed reads of a built configuration,
-    // and `composer perf-cachegrind` fails when it grows more than 1% (§13.4,
-    // E-078; ADR-013). Loading the files runs once, at boot.
+    // An application reads its settings on the requests it serves, and under
+    // PHP-FPM builds them on each one: the lanes count the instructions of the
+    // build of a configuration and of its typed reads, and `composer
+    // perf-cachegrind` fails when one grows more than 1% (§13.4, E-078; ADR-013).
     'performance' => [
         'benchmarks' => [
+            // The tracing JIT is still compiling the build in its first twenty passes.
+            'configurator-build' => ['script' => 'tools/quality/lane-build.php', 'warmup' => 30],
             'configurator-read' => ['script' => 'tools/quality/lane-read.php'],
         ],
         'modes' => ['opcache', 'jit'],

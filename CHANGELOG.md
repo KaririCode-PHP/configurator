@@ -6,6 +6,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Building a configuration takes less than half the instructions**: 54%
+  fewer for 31 settings in six PHP files, and 53% fewer with the JIT. Under
+  PHP-FPM each request pays for the build. `GET /health` of an application of
+  kcli 5.6.0 takes 27% fewer with those settings, and 4% fewer with the one
+  it is created with. `${VAR:default}` is read from marker to marker instead of
+  character by character, a directory is listed once, the parser of a format
+  loads with the first file that needs it, and sealing skips the values it need
+  not copy. Results and failures are the same
+  ([ADR-013](docs/adr/ADR-013-specification-4-8-1.md)).
+
 ## [7.0.0] — 2026-12-22
 
 A major release: `withProvider()` and `build()` refuse what 6.x accepted

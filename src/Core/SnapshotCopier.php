@@ -68,14 +68,14 @@ final class SnapshotCopier
             }
 
             $ref = ReflectionReference::fromArrayElement($values, $key);
-            if ($ref !== null || is_array($value) || is_object($value)) {
-                $before = $this->replacements;
-                $copy = $this->copyTracked(value: $value, ref: $ref, depth: $depth);
-                if ($ref !== null || $this->replacements !== $before) {
-                    $patch[$key] = $copy;
-                }
-            } else {
-                $this->copyValue($value, $depth + 1);
+            if ($ref === null && ($value === null || is_scalar($value))) {
+                continue;
+            }
+
+            $before = $this->replacements;
+            $copy = $this->copyTracked(value: $value, ref: $ref, depth: $depth);
+            if ($ref !== null || $this->replacements !== $before) {
+                $patch[$key] = $copy;
             }
         }
 

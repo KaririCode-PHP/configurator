@@ -63,7 +63,7 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  */
 final class ConfigurationBuilder
 {
-    /** Extensions withDirectory() picks up, in load order per directory. */
+    /** Extensions withDirectory() picks up. */
     private const array SUPPORTED_EXTENSIONS = ['php', 'json', 'yaml', 'yml', 'ini', 'toml'];
 
     private MergeStrategy $mergeStrategy;
@@ -466,22 +466,29 @@ final class ConfigurationBuilder
         $baseFiles = [];
         $envFiles = [];
 
-        foreach (self::SUPPORTED_EXTENSIONS as $extension) {
-            foreach ($this->globFiles("{$directory}/*.{$extension}") as $file) {
-                $basename = pathinfo($file, PATHINFO_FILENAME);
+        foreach ($this->globFiles("{$directory}/*.*") as $file) {
+            if (!in_array(needle: pathinfo($file, PATHINFO_EXTENSION), haystack: self::SUPPORTED_EXTENSIONS, strict: true)) {
+                continue;
+            }
 
-                if (!str_contains($basename, '.')) {
-                    $baseFiles[] = $file;
-                } elseif ($this->environment !== null && str_ends_with($basename, ".{$this->environment}")) {
-                    $envFiles[] = $file;
-                }
+            $basename = pathinfo($file, PATHINFO_FILENAME);
+
+            if (!str_contains($basename, '.')) {
+                $baseFiles[] = $file;
+            } elseif ($this->environment !== null && str_ends_with($basename, ".{$this->environment}")) {
+                $envFiles[] = $file;
             }
         }
 
         return [$baseFiles, $envFiles];
     }
 
-    /** @param list<string> $files */
+    /**
+     * Loads the files by name, byte by byte, so the last one wins on every
+     * machine: the order of glob() follows the locale.
+     *
+     * @param list<string> $files
+     */
     private function loadSorted(Configuration $config, array $files): void
     {
         sort($files);

@@ -7,9 +7,15 @@ namespace KaririCode\Configurator\Tests\Unit;
 use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Exception\TypeMismatchException;
+use KaririCode\Configurator\Core\Loader\IniLoader;
+use KaririCode\Configurator\Core\Loader\JsonLoader;
+use KaririCode\Configurator\Core\Loader\TomlLoader;
+use KaririCode\Configurator\Core\Loader\YamlLoader;
 use KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge;
 use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -498,6 +504,48 @@ final class ConfigurationTest extends TestCase
             array_map(unlink(...), [$directory . '/APP.JSON', $directory . '/extra.conf']);
             rmdir($directory);
         }
+    }
+
+    #[Test]
+    public function aRegisteredLoaderReplacesThatOfThePackage(): void
+    {
+        $config = new Configuration();
+        $config->registerLoader(new class implements \KaririCode\Configurator\Contract\Loader {
+            #[\Override]
+            public function load(string $path): array
+            {
+                return ['from' => basename($path)];
+            }
+
+            #[\Override]
+            public function supports(string $extension): bool
+            {
+                return $extension === 'php';
+            }
+        }, 'php');
+
+        self::assertSame(['from' => 'app.php'], $config->load($this->fixturesPath . '/app.php')->all());
+    }
+
+    #[Test]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function theParserOfAFormatLoadsWithItsFirstFile(): void
+    {
+        $loaded = [];
+        $config = new Configuration();
+
+        foreach (['app.php', 'services.json'] as $file) {
+            $config->load("{$this->fixturesPath}/{$file}");
+
+            foreach ([IniLoader::class, JsonLoader::class, TomlLoader::class, YamlLoader::class] as $parser) {
+                if (class_exists($parser, false)) {
+                    $loaded[$file][] = $parser;
+                }
+            }
+        }
+
+        self::assertSame(['services.json' => [JsonLoader::class]], $loaded);
     }
 
     #[Test]

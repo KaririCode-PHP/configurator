@@ -70,7 +70,7 @@ final class Configuration implements Configurator
     /** @var array<array-key, mixed> */
     private array $data = [];
 
-    /** @var array<string, Loader> Extension → Loader mapping */
+    /** @var array<string, Loader> Extension → loader given to registerLoader() */
     private array $loaders = [];
 
     private const int MUTABLE = 0;
@@ -102,9 +102,7 @@ final class Configuration implements Configurator
         private readonly MergeStrategy $mergeStrategy = new RecursiveMerge(),
         private readonly ?ConfigValidator $validator = null,
         private readonly ?ValueProcessorChain $processorChain = null,
-    ) {
-        $this->registerDefaultLoaders();
-    }
+    ) {}
 
     // ── Loading ──────────────────────────────────────────────────────────
 
@@ -408,10 +406,21 @@ final class Configuration implements Configurator
         return new SnapshotCopier()->copy($candidate);
     }
 
+    /**
+     * The registered loader of an extension, or else that of this package. A
+     * format has its loader only when a file of it is read: an application
+     * with PHP files does not load the parsers of YAML and TOML (ADR-013).
+     */
     private function resolveLoader(string $extension): Loader
     {
-        return $this->loaders[$extension]
-            ?? throw UnsupportedFormatException::noLoaderFor($extension);
+        return $this->loaders[$extension] ?? match ($extension) {
+            'php' => new PhpLoader(),
+            'json' => new JsonLoader(),
+            'yaml', 'yml' => new YamlLoader(),
+            'ini' => new IniLoader(),
+            'toml' => new TomlLoader(),
+            default => throw UnsupportedFormatException::noLoaderFor($extension),
+        };
     }
 
     private function guardMutable(): void
@@ -419,22 +428,6 @@ final class Configuration implements Configurator
         if ($this->state !== self::MUTABLE) {
             throw ImmutableViolationException::afterLoading();
         }
-    }
-
-    private function registerDefaultLoaders(): void
-    {
-        $php = new PhpLoader();
-        $json = new JsonLoader();
-        $yaml = new YamlLoader();
-        $ini = new IniLoader();
-        $toml = new TomlLoader();
-
-        $this->loaders['php'] = $php;
-        $this->loaders['json'] = $json;
-        $this->loaders['yaml'] = $yaml;
-        $this->loaders['yml'] = $yaml;
-        $this->loaders['ini'] = $ini;
-        $this->loaders['toml'] = $toml;
     }
 
     /** The integer a number holds, or null when it has a fraction or is out of range. */

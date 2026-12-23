@@ -342,7 +342,7 @@ The quality gates of KaririCode Specification 4.8.1 run through [KaririCode Devk
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan
-composer perf-cachegrind  # the instructions of the read lane, where Valgrind is installed (ADR-013)
+composer perf-cachegrind  # the instructions of a build and of the reads, where Valgrind is installed (ADR-013)
 ```
 
 ## Documentation
