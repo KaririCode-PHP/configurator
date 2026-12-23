@@ -142,7 +142,9 @@ sorted by name; files named `<name>.<environment>.<ext>`
 (`app.production.php`) are overlays and load after them only when
 withEnvironment() selected that environment. Without an environment, or
 with another one, overlays do not load. A glob pattern given to
-withDirectory() loads every file it matches, in name order.
+withDirectory() loads every file it matches, in name order. Names compare
+byte by byte in both cases, so the order does not follow the locale of the
+process: `B.php` loads before `a.php`.
 
 ## 6. Value Processor Chain
 
