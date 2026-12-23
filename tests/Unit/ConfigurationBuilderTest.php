@@ -292,6 +292,31 @@ final class ConfigurationBuilderTest extends TestCase
         }
     }
 
+    /** In the C locale glob() already sorts by bytes: only a locale that puts "a" before "B" shows the difference. */
+    #[Test]
+    public function filesOfAPatternLoadInNameOrderInEveryLocale(): void
+    {
+        $previous = setlocale(LC_COLLATE, '0');
+        self::assertIsString($previous);
+        $directory = sys_get_temp_dir() . '/kariricode-config-locale-' . bin2hex(random_bytes(4));
+        mkdir($directory);
+        file_put_contents($directory . '/a.php', "<?php return ['winner' => 'a.php'];");
+        file_put_contents($directory . '/B.php', "<?php return ['winner' => 'B.php'];");
+
+        try {
+            if (setlocale(LC_COLLATE, 'pt_BR.UTF-8', 'en_US.UTF-8') === false || strcoll('a', 'B') >= 0) {
+                self::markTestSkipped('Needs the pt_BR.UTF-8 or en_US.UTF-8 locale: localedef -i pt_BR -f UTF-8 <folder>/pt_BR.UTF-8, then run with LOCPATH=<folder>.');
+            }
+
+            self::assertSame('a.php', ConfigurationBuilder::create()->withDirectory($directory . '/*.php')->build()->getString('winner'));
+            self::assertSame('a.php', ConfigurationBuilder::create()->withDirectory($directory)->build()->getString('winner'));
+        } finally {
+            setlocale(LC_COLLATE, $previous);
+            array_map(unlink(...), [$directory . '/a.php', $directory . '/B.php']);
+            rmdir($directory);
+        }
+    }
+
     #[Test]
     public function aDirectoryLoadsOnlyTheFilesOfItsFormats(): void
     {

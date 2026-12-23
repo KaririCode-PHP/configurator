@@ -498,14 +498,9 @@ final class ConfigurationBuilder
         }
     }
 
-    /** glob() returns the matches sorted by name. */
     private function loadGlob(Configuration $config, string $pattern): void
     {
-        foreach ($this->globFiles($pattern) as $file) {
-            if (is_file($file)) {
-                $config->load($file);
-            }
-        }
+        $this->loadSorted($config, array_values(array_filter($this->globFiles($pattern), is_file(...))));
     }
 
     /** @return list<string> */

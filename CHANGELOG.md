@@ -18,6 +18,14 @@ follows [Semantic Versioning](https://semver.org/).
   not copy. Results and failures are the same
   ([ADR-013](docs/adr/ADR-013-specification-4-8-1.md)).
 
+### Fixed
+
+- The files of a pattern, such as `withDirectory('/config/*.php')`, load by
+  name, byte by byte, like those of a directory. Before, they followed the
+  locale of the process: with `a.php` and `B.php` setting the same key, `a.php`
+  won in the C locale and `B.php` after `setlocale(LC_ALL, 'pt_BR.UTF-8')`.
+  Now `a.php` wins in every locale.
+
 ## [7.0.0] — 2026-12-22
 
 A major release: `withProvider()` and `build()` refuse what 6.x accepted
