@@ -10,7 +10,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 - Adopt the signed, admitted DevKit 1.14.0 with first-party E-099
   cognitive complexity checks and unchanged analysis scope and ceilings.
-  Remove the abandoned engineering dependency without runtime changes.
+  Remove the abandoned engineering dependency.
+- Extract the existing file caster and a conformance-test predicate to
+  satisfy E-099, keeping cast results, error behavior, and instance-local
+  override registration unchanged.
 
 ## [7.0.1] — 2026-12-23
 

@@ -150,15 +150,7 @@ final class TypeCastProcessor implements ValueProcessor
                 return $decoded;
             },
 
-            'file' => static function (string $v): string {
-                if (!is_file($v) || !is_readable($v)) {
-                    throw TypeCastFailedException::fileUnreadable();
-                }
-
-                $content = file_get_contents($v);
-
-                return $content !== false ? trim($content) : '';
-            },
+            'file' => self::readFile(...),
 
             'trim' => static fn(string $v): string => trim($v),
 
@@ -166,5 +158,16 @@ final class TypeCastProcessor implements ValueProcessor
 
             'upper' => static fn(string $v): string => strtoupper($v),
         ];
+    }
+
+    private static function readFile(string $value): string
+    {
+        if (!is_file($value) || !is_readable($value)) {
+            throw TypeCastFailedException::fileUnreadable();
+        }
+
+        $content = file_get_contents($value);
+
+        return $content !== false ? trim($content) : '';
     }
 }

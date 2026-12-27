@@ -250,6 +250,18 @@ final class TypeCastProcessorTest extends TestCase
     // ── Custom caster ────────────────────────────────────────────────────
 
     #[Test]
+    public function overridesFileCasterOnlyOnTheRegisteredInstance(): void
+    {
+        $path = sys_get_temp_dir() . '/kariricode-missing-' . bin2hex(random_bytes(4));
+        $this->processor->registerCaster('file', static fn(string $v): string => 'custom:' . $v);
+
+        self::assertSame('custom:' . $path, $this->processor->process('file:' . $path));
+        $this->expectException(ConfigurationException::class);
+        $this->expectExceptionCode(2831);
+        new TypeCastProcessor()->process('file:' . $path);
+    }
+
+    #[Test]
     public function customCasterRegistration(): void
     {
         $this->processor->registerCaster(
