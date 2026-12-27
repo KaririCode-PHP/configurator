@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Processor;
 
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -79,6 +80,7 @@ final class TypeCastProcessorTest extends TestCase
     /** Spec V4.3.3 §8.3: a cast that does not apply fails instead of becoming 0. */
     #[\PHPUnit\Framework\Attributes\DataProvider('invalidNumbers')]
     #[Test]
+    #[Group('fail-closed')]
     public function numericCastsRejectWhatIsNotANumber(string $value): void
     {
         $this->expectException(ConfigurationException::class);
@@ -127,6 +129,7 @@ final class TypeCastProcessorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function fileRejectsADirectoryAndAMissingPath(): void
     {
         foreach ([sys_get_temp_dir(), sys_get_temp_dir() . '/kariricode-missing-' . bin2hex(random_bytes(4))] as $path) {
@@ -171,6 +174,7 @@ final class TypeCastProcessorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function boolCastThrowsOnInvalidValue(): void
     {
         $this->expectException(ConfigurationException::class);

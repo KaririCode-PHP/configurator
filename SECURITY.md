@@ -124,3 +124,9 @@ No secrets are committed: `kcode secret:scan` and its self-test run in CI.
 - NIST SP 800-38D, Galois/Counter Mode (GCM): https://csrc.nist.gov/pubs/sp/800/38/d/final
 - CWE-209, Generation of Error Message Containing Sensitive Information: https://cwe.mitre.org/data/definitions/209.html
 - CWE-776, Improper Restriction of Recursive Entity References (billion laughs): https://cwe.mitre.org/data/definitions/776.html
+
+## Fail-closed regression suite
+
+Run `kcode test --group=fail-closed` to execute the fault-injection and
+rejection controls explicitly. The Composer security gate includes this group;
+it complements and does not replace the owner-governed G6 provider evidence.

@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 use KaririCode\Configurator\Exception\ParseErrorException;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -40,6 +41,7 @@ final class YamlEdgeCasesTest extends TestCase
     // ── Unsupported Feature Detection ────────────────────────────────────
 
     #[Test]
+    #[Group('fail-closed')]
     public function detectsAnchor(): void
     {
         $this->writeFixture('anchor.yaml', <<<'YAML'
@@ -54,6 +56,7 @@ final class YamlEdgeCasesTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function detectsAlias(): void
     {
         $this->writeFixture('alias.yaml', <<<'YAML'
@@ -68,6 +71,7 @@ final class YamlEdgeCasesTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function detectsMergeKey(): void
     {
         $this->writeFixture('merge.yaml', <<<'YAML'
@@ -85,6 +89,7 @@ final class YamlEdgeCasesTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function detectsTypeTag(): void
     {
         $this->writeFixture('tag.yaml', <<<'YAML'

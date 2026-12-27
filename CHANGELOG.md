@@ -4,7 +4,12 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [7.0.2] — Unreleased
+
+### Security
+
+- Execute the existing fault-injection and rejection controls as the explicit
+  `fail-closed` security group in the Composer security gate.
 
 ### Changed
 

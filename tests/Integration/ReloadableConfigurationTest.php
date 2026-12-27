@@ -9,6 +9,7 @@ use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Configurator\Event\ConfigReloaded;
 use KaririCode\Configurator\Event\ConfigReloadFailed;
 use KaririCode\Configurator\Integration\ReloadableConfiguration;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -159,6 +160,7 @@ final class ReloadableConfigurationTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aBrokenFileKeepsTheLastGoodConfigurationForReads(): void
     {
         $config = $this->reloadable(interval: 0.0);

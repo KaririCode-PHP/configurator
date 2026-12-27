@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Processor;
 use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Processor\EnvironmentProcessor;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -126,6 +127,7 @@ final class EnvironmentProcessorTest extends TestCase
     // ── Strict mode ──────────────────────────────────────────────────────
 
     #[Test]
+    #[Group('fail-closed')]
     public function strictModeThrowsOnUndefinedVariable(): void
     {
         $processor = new EnvironmentProcessor($this->resolver, strict: true);
@@ -368,6 +370,7 @@ final class EnvironmentProcessorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function strictModeIsTheDefault(): void
     {
         $this->expectException(ConfigurationException::class);
