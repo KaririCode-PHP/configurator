@@ -336,7 +336,7 @@ The 55 public types tagged `@api` are covered: within 7.x, a release does not re
 
 ## Development
 
-The quality gates of KaririCode Specification 4.8.1 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
+The quality gates of KaririCode Specification 4.8.1 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`) 1.14.0, which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ```bash
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
