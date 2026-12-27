@@ -67,21 +67,31 @@ composer require kariricode/configurator
 
 ## Usage
 
+After installing the package, save this example as `configuration.php` in the Composer project root and run `php -d zend.assertions=1 -d assert.exception=1 configuration.php`. No directory or external service is required; the assertions demonstrate typed reads from a sealed configuration.
+
 ```php
+<?php
+
+declare(strict_types=1);
+
 use KaririCode\Configurator\ConfigurationBuilder;
 
+require_once 'vendor/autoload.php';
+
 $config = ConfigurationBuilder::create()
-    ->withDirectory(__DIR__ . '/config')
-    ->withEnvironment('production')
-    ->withEnvInterpolation()
+    ->withOverrides([
+        'database' => ['host' => 'localhost'],
+        'app' => ['debug' => false],
+        'server' => ['port' => 8080],
+    ])
     ->build();
 
-$dbHost = $config->getString('database.host', 'localhost');
-$debug  = $config->getBool('app.debug', false);
-$port   = $config->getInt('server.port', 8080);
+assert($config->getString('database.host') === 'localhost');
+assert($config->getBool('app.debug') === false);
+assert($config->getInt('server.port') === 8080);
 ```
 
-A directory loads its base files, sorted by name, then the overlays of the selected environment:
+For file-based configuration, add `->withDirectory(__DIR__ . '/config')`, `->withEnvironment('production')` and, when interpolating environment variables, `->withEnvInterpolation()` before `->build()`. A directory loads its base files, sorted by name, then the overlays of the selected environment:
 
 ```
 config/
@@ -280,7 +290,7 @@ Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/s
 
 ## Limits
 
-- The YAML loader is a subset: anchors and aliases are not supported, and an unsupported feature fails with CFG_2820 instead of being guessed ([ADR-002](docs/adr/ADR-002-zero-dependency-yaml-parser.md)).
+- The YAML loader is a subset: anchors and aliases are not supported, and an unsupported feature fails with CFG_2822 instead of being guessed ([ADR-002](docs/adr/ADR-002-zero-dependency-yaml-parser.md)).
 - A literal `${` in a value must be escaped, or it is read as interpolation ([ADR-004](docs/adr/ADR-004-env-interpolation.md)).
 - Hot reload polls file modification times (every 5 s by default) instead of inotify, so a change is seen at the next poll, not at once ([ADR-006](docs/adr/ADR-006-hot-reload-decorator.md)).
 - A reload that fails keeps the previous configuration and dispatches `ConfigReloadFailed`; the broken files are not rebuilt again until they change ([ADR-012](docs/adr/ADR-012-hot-reload-keeps-the-last-good-configuration.md)).
@@ -318,7 +328,7 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The [current candidate quality record (QD-V4103)](docs/quality/QD-V4103-COMPLIANCE.md) distinguishes measured revisions, pending evidence and the existing declaration. The [4.8.1 quality record (QD-V480)](docs/quality/QD-V480-COMPLIANCE.md) is historical; earlier records remain in [docs/quality](docs/quality). The candidate is not admitted merely because its declaration is unchanged.
 
 | Standard | Declared in `composer.json` |
 |---|---|
