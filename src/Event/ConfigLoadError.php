@@ -22,6 +22,11 @@ namespace KaririCode\Configurator\Event;
  *         error_log($event->filePath . ': ' . $event->exception->getMessage());
  *     });
  *
+ * ```php
+ * $event = new \KaririCode\Configurator\Event\ConfigLoadError('/app/config/app.php', new RuntimeException('read failed'));
+ * assert($event->filePath === '/app/config/app.php');
+ * ```
+ *
  * References: ADR-006; PSR-14. ARFA 1.3 P5: observable failures.
  *
  * @since 4.2.0

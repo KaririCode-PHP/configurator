@@ -27,6 +27,20 @@ use KaririCode\Contract\Processor\Processor;
  *
  *     $config = new ConfigurationProcessor('/app/config', environment: 'production')->process(null);
  *
+ * ```php
+ * $directory = sys_get_temp_dir() . '/kc-example-' . bin2hex(random_bytes(8));
+ * mkdir($directory);
+ * $file = $directory . '/app.php';
+ * try {
+ *     file_put_contents($file, '<?php return ["port" => 8080];');
+ *     $config = (new \KaririCode\Configurator\Integration\ConfigurationProcessor($directory))->process(null);
+ *     assert($config->getInt('app.port') === 8080 || $config->getInt('port') === 8080);
+ * } finally {
+ *     unlink($file);
+ *     rmdir($directory);
+ * }
+ * ```
+ *
  * References: SPEC-CONFIGURATOR §12; kariricode/contract
  * `Processor\Processor`. ARFA 1.3 P2: configuration as a flow step.
  *

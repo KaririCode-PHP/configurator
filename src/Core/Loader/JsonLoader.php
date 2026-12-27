@@ -25,6 +25,18 @@ use KaririCode\Configurator\Contract\Loader;
  *
  *     $data = new JsonLoader()->load('/app/config/services.json');
  *
+ * ```php
+ * $file = tempnam(sys_get_temp_dir(), 'kc-config-');
+ * assert(is_string($file));
+ * try {
+ *     file_put_contents($file, '{"port":8080}');
+ *     assert((new \KaririCode\Configurator\Core\Loader\JsonLoader())->load($file) === ['port' => 8080]);
+ *     assert((new \KaririCode\Configurator\Core\Loader\JsonLoader())->supports('json'));
+ * } finally {
+ *     unlink($file);
+ * }
+ * ```
+ *
  * References: RFC 8259, ADR-011. ARFA 1.3 P4: one format per loader.
  *
  * @since 4.2.0

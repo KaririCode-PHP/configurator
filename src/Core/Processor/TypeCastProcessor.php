@@ -28,6 +28,11 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  *     $processor = new TypeCastProcessor();
  *     $port = $processor->process('int:8080'); // 8080
  *
+ * ```php
+ * $processor = new \KaririCode\Configurator\Core\Processor\TypeCastProcessor();
+ * assert($processor->process('int:8080') === 8080);
+ * ```
+ *
  * References: ADR-005, ADR-011; Symfony DependencyInjection env var
  * processors.
  *

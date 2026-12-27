@@ -28,6 +28,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `throw MergeException::conflict('database.options', 'string',
  * 'array');`
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\MergeException::conflict('database.options', 'string', 'array');
+ * } catch (\KaririCode\Configurator\Exception\MergeException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4.
  *
  * @api

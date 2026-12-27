@@ -24,6 +24,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `new PhpLoader()->load('/app/config/missing.php')` throws
  * atPath().
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\FileNotFoundException::atPath('/app/config/app.php');
+ * } catch (\KaririCode\Configurator\Exception\FileNotFoundException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4.
  *
  * @api

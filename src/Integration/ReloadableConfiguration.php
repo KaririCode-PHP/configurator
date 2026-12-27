@@ -38,6 +38,12 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  *     $config = new ReloadableConfiguration($files, $builder, checkIntervalSec: 2.0, dispatcher: $dispatcher);
  *     $timeout = $config->getInt('http.timeout'); // reloads first when a file changed
  *
+ * ```php
+ * $builder = \KaririCode\Configurator\ConfigurationBuilder::create();
+ * $config = new \KaririCode\Configurator\Integration\ReloadableConfiguration([], $builder, checkIntervalSec: 0.0);
+ * assert($config->getInt('http.port', 8080) === 8080);
+ * ```
+ *
  * References: ADR-006, ADR-012. ARFA 1.3 P3: adaptive configuration for
  * long-running workers; P5: ConfigReloaded and ConfigReloadFailed.
  *

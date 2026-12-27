@@ -99,3 +99,63 @@ kills in this record. Record and resolve their disposition, complete any
 remaining coverage evidence and rerun the full owner-governed G6 for the
 new documentation-bound revision. No release or signed
 tag should proceed until the applicable gates are satisfied.
+
+## 7.0.2 successor review
+
+The direct predecessor of this follow-up was
+[`baa804493523a16acd3c02c08395f874fc54e1e7`](https://github.com/KaririCode-PHP/configurator/commit/baa804493523a16acd3c02c08395f874fc54e1e7)
+(tree `aae7b435aff11f83d36029a00c6363f0634536dd`). Its
+[CI 52113409537](https://github.com/KaririCode-PHP/configurator/actions/runs/52113409537)
+passed. [Owner-governed G6 run 52117334513](https://github.com/KaririCode-PHP/devkit/actions/runs/52117334513),
+artifact `17979112665`, SHA-256
+`5682352662c6ec881da1e76aafafd1dba76ccefd48da7b4d484270327e87e726`,
+verified that exact revision. This predecessor attestation does not apply to
+the successor. CI and owner-governed G6 must bind the successor separately.
+
+**G2 content review.** Reviewed the tagged API surface as configuration
+construction and lookup, resolver/loader/processor/validator ports and
+implementations, adapters, event records, and configuration failures. C1–C3
+distinguish what each does, required fixtures and collaboration constraints,
+and file, process, cache or event effects. C5 anchors the decisions to the
+Configurator specification, ADRs and applicable PSRs. Only the previous C4
+short-form examples were present in the source; this follow-up adds one
+executable example to each of the 55 API types. With admitted DevKit 1.14.0,
+61 of 65 examples ran successfully; the four separately marked illustrative
+examples remain unexecuted. Markdown lint checked 26 documents with no issue;
+reference checking checked 20 and found no issue, with one exempt reference.
+API snippets use separate processes and disposable data; no live service is
+required.
+
+**G3 independent follow-up.** Reviewed the candidate's changed behavior and
+the sensitive boundaries touched by the migration: snapshot state rejection,
+configuration-loading trust boundary, typed validation, local caster
+registration and reload error policy. PHP configuration files are intended to
+be trusted code; the isolated closure is not a PHP sandbox. Reject paths do not
+silently return partially applied configuration; on reload failure the
+documented last known good configuration remains active. The candidate adds
+only PHP doc comments, a regression test, and release documentation; exact
+token comparison ignoring only comments and whitespace found no executable
+change across the 55 source files. No P0 found in reviewed scope. This is
+not evidence of an independent audit of every pre-existing production path.
+
+**G5 applicable disposition.** Checked runtime type names and query/setter
+return forms; typed lookups require a path and do not expose backing state
+through zero-argument accessors. Configuration arrays represent the stated
+tree format, not domain entities or DTO serialization. Configurator failures
+use the existing exception names, named constructors and fixed messages.
+There is no new factory abstraction, writable global/static setting, domain
+serialization escape hatch or error suppression. PSR signatures in examples
+remain imposed interface names. The existing documented E-077 analyzer
+limitations were not expanded. No prohibited pattern was introduced by the
+successor; these focused checks do not change an existing rule or exemption.
+
+**Mutation anomalies.** The exact predecessor hosted run reported 2,410
+generated, 2,273 direct kills, 108 escapes, two errors and 27 timeouts
+(94.32% direct kills; 95% reported covered MSI). These values are not the
+local 2,271/11/20 results. The escaped change that removed
+`TypeConstraintException` from the composite catch was not equivalent:
+the new regression requires every typed violation in validator order. A
+temporary isolated control with that catch arm removed fails (exit 2);
+the unmodified production code passes. No equivalent classification or
+direct kill is assigned to other anomalies without a reproducing trace.
+The full fresh mutation result remains gated by successor CI.

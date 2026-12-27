@@ -30,6 +30,18 @@ use KaririCode\Configurator\Contract\Loader;
  *
  *     $data = new PhpLoader()->load('/app/config/app.php');
  *
+ * ```php
+ * $file = tempnam(sys_get_temp_dir(), 'kc-config-');
+ * assert(is_string($file));
+ * try {
+ *     file_put_contents($file, '<?php return ["port" => 8080];');
+ *     assert((new \KaririCode\Configurator\Core\Loader\PhpLoader())->load($file) === ['port' => 8080]);
+ *     assert((new \KaririCode\Configurator\Core\Loader\PhpLoader())->supports('php'));
+ * } finally {
+ *     unlink($file);
+ * }
+ * ```
+ *
  * References: ADR-011; OWASP ASVS 5.0 V15 (the configuration is code the
  * deployment trusts). ARFA 1.3 P4: one format per loader.
  *

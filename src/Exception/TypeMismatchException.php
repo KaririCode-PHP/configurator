@@ -26,6 +26,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `$config->getInt('server.port')` on a string throws
  * atPath('server.port', 'int', 'string').
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\TypeMismatchException::atPath('http.port', 'int', 'string');
+ * } catch (\KaririCode\Configurator\Exception\TypeMismatchException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4, E-047.
  *
  * @api

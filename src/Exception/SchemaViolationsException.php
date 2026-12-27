@@ -27,6 +27,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `withSchema(['app.port' => 'int'])` over a string port throws
  * collected([...]) when the configuration is built.
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\SchemaViolationsException::collected(['http.port must be int']);
+ * } catch (\KaririCode\Configurator\Exception\SchemaViolationsException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4, E-047.
  *
  * @api

@@ -21,6 +21,8 @@ follows [Semantic Versioning](https://semver.org/).
 - Extract the existing file caster and a conformance-test predicate to
   satisfy E-099, keeping cast results, error behavior, and instance-local
   override registration unchanged.
+- Add runnable examples for public types and guard composite validation
+  against losing a typed failure while aggregating violations.
 
 ## [7.0.1] — 2026-12-23
 

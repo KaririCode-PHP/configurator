@@ -27,6 +27,16 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  *
  *     $home = new SystemEnvironmentResolver()->get('HOME');
  *
+ * ```php
+ * $name = 'KC_EXAMPLE_PORT_' . bin2hex(random_bytes(6));
+ * putenv($name . '=8080');
+ * try {
+ *     assert((new \KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver())->get($name) === '8080');
+ * } finally {
+ *     putenv($name);
+ * }
+ * ```
+ *
  * References: ADR-004; kariricode/contract
  * `Environment\EnvironmentResolver`.
  *

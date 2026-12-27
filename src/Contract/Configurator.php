@@ -29,6 +29,12 @@ use KaririCode\Configurator\Exception\TypeMismatchException;
  *         return new \PDO($config->getString('database.dsn'));
  *     }
  *
+ * ```php
+ * function readPort(\KaririCode\Configurator\Contract\Configurator $config): int { return $config->getInt('http.port'); }
+ * $config = (new \KaririCode\Configurator\Configuration())->merge(['http' => ['port' => 8080]])->seal();
+ * assert(readPort($config) === 8080);
+ * ```
+ *
  * References: SPEC-CONFIGURATOR §8, ADR-003. ARFA 1.3 P1: read-only
  * access to an immutable value.
  *

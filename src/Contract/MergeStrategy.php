@@ -22,6 +22,13 @@ use KaririCode\Configurator\Exception\MergeException;
  *
  *     $config = ConfigurationBuilder::create()->withMergeStrategy(new ReplaceMerge())->build();
  *
+ * ```php
+ * function overridePort(\KaririCode\Configurator\Contract\MergeStrategy $merger): array {
+ *     return $merger->merge(['port' => 80], ['port' => 8080]);
+ * }
+ * assert(overridePort(new \KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge()) === ['port' => 8080]);
+ * ```
+ *
  * References: ADR-001, ADR-011. ARFA 1.3 P2: a pure combination of two
  * trees.
  *

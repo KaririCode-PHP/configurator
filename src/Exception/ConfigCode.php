@@ -53,6 +53,10 @@ use KaririCode\Exception\ErrorCode;
  *         $line = $e->lineNumber; // 0 when the parser does not know it
  *     }
  *
+ * ```php
+ * assert(\KaririCode\Configurator\Exception\ConfigCode::prefix() === 'CFG');
+ * ```
+ *
  * References: ADR-011; Spec V4.3.3 §8.4; the registry of record,
  * CODE-BLOCKS.md of kariricode/exception. ARFA 1.3 P5: stable,
  * machine-readable codes.

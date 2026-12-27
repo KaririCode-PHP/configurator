@@ -37,6 +37,18 @@ use KaririCode\Configurator\Contract\Loader;
  *
  *     $data = new YamlLoader()->load('/app/config/logging.yaml');
  *
+ * ```php
+ * $file = tempnam(sys_get_temp_dir(), 'kc-config-');
+ * assert(is_string($file));
+ * try {
+ *     file_put_contents($file, 'port: 8080');
+ *     assert((new \KaririCode\Configurator\Core\Loader\YamlLoader())->load($file) === ['port' => 8080]);
+ *     assert((new \KaririCode\Configurator\Core\Loader\YamlLoader())->supports('yaml'));
+ * } finally {
+ *     unlink($file);
+ * }
+ * ```
+ *
  * References: YAML 1.2.2, ADR-002, ADR-011. ARFA 1.3 P4: one format per
  * loader, no dependency.
  *

@@ -25,6 +25,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example: `int:eight` throws notAnInteger().
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\TypeCastFailedException::notAnInteger();
+ * } catch (\KaririCode\Configurator\Exception\TypeCastFailedException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4, E-047.
  *
  * @api

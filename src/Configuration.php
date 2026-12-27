@@ -55,6 +55,11 @@ use KaririCode\Configurator\Exception\InvalidSnapshotException;
  *     $config->load('/app/config/app.yaml')->merge(['app' => ['debug' => false]])->seal();
  *     $port = $config->getInt('server.port', 8080);
  *
+ * ```php
+ * $config = (new \KaririCode\Configurator\Configuration())->merge(['http' => ['port' => 8080]])->seal();
+ * assert($config->getInt('http.port') === 8080);
+ * ```
+ *
  * References: ADR-001, ADR-003, ADR-005; SPEC-CONFIGURATOR §5, §8. ARFA
  * 1.3 P1: an immutable value once sealed.
  *

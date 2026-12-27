@@ -25,6 +25,11 @@ use KaririCode\Configurator\Contract\ConfigValidator;
  *
  *     new SchemaValidator(['app.name' => 'string', 'app.rate' => '?float'])->validate($data);
  *
+ * ```php
+ * $validator = new \KaririCode\Configurator\Core\Validator\SchemaValidator(['port' => 'int']);
+ * $validator->validate(['port' => 8080]);
+ * ```
+ *
  * References: SPEC-CONFIGURATOR §4, ADR-011. ARFA 1.3 P5: every
  * violation in one pass.
  *

@@ -54,6 +54,11 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  * With a .env store, kariricode/dotenv 4.5 or later: `->withDotenv(new
  * DotenvEnvironmentResolver($dotenv))` (ADR-010).
  *
+ * ```php
+ * $config = \KaririCode\Configurator\ConfigurationBuilder::create()->build();
+ * assert($config->getInt('http.port', 8080) === 8080);
+ * ```
+ *
  * References: ADR-001, ADR-004, ADR-005, ADR-010; SPEC-CONFIGURATOR §5,
  * §7. ARFA 1.3 P2: composition of sources and processors.
  *

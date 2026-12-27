@@ -35,6 +35,18 @@ use KaririCode\Configurator\Contract\Loader;
  *
  *     $data = new TomlLoader()->load('/app/config/app.toml');
  *
+ * ```php
+ * $file = tempnam(sys_get_temp_dir(), 'kc-config-');
+ * assert(is_string($file));
+ * try {
+ *     file_put_contents($file, 'port = 8080');
+ *     assert((new \KaririCode\Configurator\Core\Loader\TomlLoader())->load($file) === ['port' => 8080]);
+ *     assert((new \KaririCode\Configurator\Core\Loader\TomlLoader())->supports('toml'));
+ * } finally {
+ *     unlink($file);
+ * }
+ * ```
+ *
  * References: TOML 1.0, ADR-008, ADR-011. ARFA 1.3 P4: one format per
  * loader, no dependency.
  *

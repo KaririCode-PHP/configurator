@@ -36,6 +36,25 @@ use Psr\SimpleCache\CacheInterface;
  *     $bridge = new CacheBridge($psr16Cache, ttl: 300);
  *     $config = $bridge->load(['/app/config/app.php', '/app/config/app.production.php']);
  *
+ * ```php
+ * // This PSR-16 test double verifies the empty configuration is cached.
+ * $cache = new class implements \Psr\SimpleCache\CacheInterface {
+ *     private array $entries = [];
+ *     public function get(string $key, mixed $default = null): mixed { return $this->entries[$key] ?? $default; }
+ *     public function set(string $key, mixed $value, null|int|DateInterval $ttl = null): bool { $this->entries[$key] = $value; return true; }
+ *     public function delete(string $key): bool { unset($this->entries[$key]); return true; }
+ *     public function clear(): bool { $this->entries = []; return true; }
+ *     public function getMultiple(iterable $keys, mixed $default = null): iterable { foreach ($keys as $key) yield $key => $this->get($key, $default); }
+ *     public function setMultiple(iterable $values, null|int|DateInterval $ttl = null): bool { foreach ($values as $key => $value) $this->set($key, $value, $ttl); return true; }
+ *     public function deleteMultiple(iterable $keys): bool { foreach ($keys as $key) $this->delete($key); return true; }
+ *     public function has(string $key): bool { return array_key_exists($key, $this->entries); }
+ * };
+ * $bridge = new \KaririCode\Configurator\Integration\CacheBridge($cache);
+ * assert($bridge->load([])->all() === []);
+ * assert($bridge->load([])->all() === []);
+ * $bridge->invalidate([]);
+ * ```
+ *
  * References: ADR-001, ADR-003; PSR-16. ARFA 1.3 P3: cheaper boots for
  * long-running workers.
  *

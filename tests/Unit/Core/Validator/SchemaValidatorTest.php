@@ -208,4 +208,30 @@ final class SchemaValidatorTest extends TestCase
 
         $validator->validate(['a' => 'x', 'b' => 'y', 'c' => 1]);
     }
+
+    #[Test]
+    public function aCompositeAccumulatesTypedFailuresAndContinuesValidation(): void
+    {
+        $required = self::createStub(\KaririCode\Configurator\Contract\ConfigValidator::class);
+        $requiredFailure = \KaririCode\Configurator\Exception\RequiredMissingException::atPath('host');
+        $required->method('validate')->willThrowException($requiredFailure);
+        $typed = self::createStub(\KaririCode\Configurator\Contract\ConfigValidator::class);
+        $typeFailure = \KaririCode\Configurator\Exception\TypeConstraintException::atPath('port', 'int', 'string');
+        $typed->method('validate')->willThrowException($typeFailure);
+        $validator = new \KaririCode\Configurator\Core\Validator\CompositeValidator(
+            $required,
+            $typed,
+            new SchemaValidator(['credentials' => 'array']),
+        );
+
+        try {
+            $validator->validate([]);
+            self::fail('the composite must reject all three violations');
+        } catch (SchemaViolationsException $exception) {
+            self::assertSame(
+                [...$requiredFailure->violations, ...$typeFailure->violations, "Missing required key: 'credentials'."],
+                $exception->violations,
+            );
+        }
+    }
 }

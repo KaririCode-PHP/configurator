@@ -36,6 +36,19 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  *     $config = new EventDispatcherBridge($dispatcher);
  *     $config->load('/app/config/app.yaml')->seal();
  *
+ * ```php
+ * $dispatcher = new class implements \Psr\EventDispatcher\EventDispatcherInterface {
+ *     public array $events = [];
+ *     public function dispatch(object $event): object {
+ *         $this->events[] = $event;
+ *         return $event;
+ *     }
+ * };
+ * $config = new \KaririCode\Configurator\Integration\EventDispatcherBridge($dispatcher);
+ * $config->seal();
+ * assert($dispatcher->events[0] instanceof \KaririCode\Configurator\Event\ConfigSealed);
+ * ```
+ *
  * References: ADR-003, ADR-006; PSR-14. ARFA 1.3 P5: observable
  * lifecycle.
  *

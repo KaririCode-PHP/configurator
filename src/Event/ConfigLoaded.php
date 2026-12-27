@@ -18,6 +18,11 @@ namespace KaririCode\Configurator\Event;
  *
  *     $listeners->listen(ConfigLoaded::class, static fn(ConfigLoaded $event) => $loaded[] = $event->filePath);
  *
+ * ```php
+ * $event = new \KaririCode\Configurator\Event\ConfigLoaded('/app/config/app.php');
+ * assert($event->filePath === '/app/config/app.php');
+ * ```
+ *
  * References: PSR-14. ARFA 1.3 P5: observable lifecycle.
  *
  * @since 4.2.0

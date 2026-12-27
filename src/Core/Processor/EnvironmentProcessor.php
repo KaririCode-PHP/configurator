@@ -33,6 +33,11 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  *     $processor = new EnvironmentProcessor(new InMemoryEnvironmentResolver(['HOST' => 'db']));
  *     $dsn = $processor->process('pgsql:host=${HOST};port=${PORT:5432}'); // pgsql:host=db;port=5432
  *
+ * ```php
+ * $processor = new \KaririCode\Configurator\Core\Processor\EnvironmentProcessor(new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver(['HOST' => 'db']));
+ * assert($processor->process('pgsql:host=${HOST};port=${PORT:5432}') === 'pgsql:host=db;port=5432');
+ * ```
+ *
  * References: POSIX.1-2017 §2.6.2 (parameter expansion), ADR-004; Spec
  * V4.3.3 §8.3 (fail closed).
  *

@@ -25,6 +25,11 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  *     $chain = new ValueProcessorChain()->add(new EnvironmentProcessor())->add(new TypeCastProcessor());
  *     $data = $chain->processArray(['port' => '${PORT:int:8080}']);
  *
+ * ```php
+ * $chain = (new \KaririCode\Configurator\Core\Processor\ValueProcessorChain())->add(new \KaririCode\Configurator\Core\Processor\TypeCastProcessor());
+ * assert($chain->processArray(['port' => 'int:8080']) === ['port' => 8080]);
+ * ```
+ *
  * References: ADR-005; GoF Chain of Responsibility. ARFA 1.3 P2:
  * composed transformations.
  *

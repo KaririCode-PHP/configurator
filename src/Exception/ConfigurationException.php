@@ -38,6 +38,14 @@ use KaririCode\Exception\ErrorCode;
  *         fwrite(STDERR, $e->getMessage() . "\n"); // [CFG_28xx] …, no configuration values
  *     }
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\UndefinedVariableException::withoutDefault('PORT');
+ * } catch (\KaririCode\Configurator\Exception\ConfigurationException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\UndefinedVariableException);
+ * }
+ * ```
+ *
  * References: ADR-011; Spec V4.3.3 §8.4. ARFA 1.3 P5: one catch point,
  * coded failures.
  *

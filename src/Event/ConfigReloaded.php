@@ -21,6 +21,11 @@ namespace KaririCode\Configurator\Event;
  *
  *     $listeners->listen(ConfigReloaded::class, static fn(ConfigReloaded $event) => $cache->clear());
  *
+ * ```php
+ * $event = new \KaririCode\Configurator\Event\ConfigReloaded(['/app/config/app.php'], 0.5);
+ * assert($event->reloadTimeMs === 0.5);
+ * ```
+ *
  * References: ADR-006; PSR-14. ARFA 1.3 P5: observable lifecycle.
  *
  * @since 4.2.0

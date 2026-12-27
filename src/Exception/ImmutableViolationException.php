@@ -24,6 +24,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `$config->set('app.debug', true)` on a built Configuration throws
  * afterLoading().
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\ImmutableViolationException::afterLoading();
+ * } catch (\KaririCode\Configurator\Exception\ImmutableViolationException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4.
  *
  * @api

@@ -26,6 +26,11 @@ use KaririCode\Configurator\Contract\Configurator;
  *
  *     $container->set(Configurator::class, ContainerBridge::factory('/app/config', 'production'));
  *
+ * ```php
+ * $factory = \KaririCode\Configurator\Integration\ContainerBridge::factory(__DIR__);
+ * assert($factory instanceof Closure);
+ * ```
+ *
  * References: SPEC-CONFIGURATOR §12; PSR-11. ARFA 1.3 P4: no container
  * lock-in.
  *

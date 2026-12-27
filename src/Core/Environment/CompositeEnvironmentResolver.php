@@ -26,6 +26,11 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  *         new SystemEnvironmentResolver(),
  *     );
  *
+ * ```php
+ * $resolver = new \KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver(new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver([]), new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver(['PORT' => '8080']));
+ * assert($resolver->get('PORT') === '8080');
+ * ```
+ *
  * References: ADR-004, ADR-010; kariricode/contract
  * `Environment\EnvironmentResolver`. ARFA 1.3 P2: composition.
  *

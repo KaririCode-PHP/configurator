@@ -26,6 +26,11 @@ use KaririCode\Configurator\Exception\ParseErrorException;
  *         error_log('configuration not reloaded: ' . $event->exception->getMessage());
  *     });
  *
+ * ```php
+ * $event = new \KaririCode\Configurator\Event\ConfigReloadFailed(['/app/config/app.php'], new RuntimeException('read failed'));
+ * assert($event->changedFiles === ['/app/config/app.php']);
+ * ```
+ *
  * References: ADR-006, ADR-012; PSR-14. ARFA 1.3 P5: observable
  * failures.
  *

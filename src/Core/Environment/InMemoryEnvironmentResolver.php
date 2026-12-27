@@ -24,6 +24,11 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  *     $resolver = new InMemoryEnvironmentResolver(['DB_HOST' => 'localhost']);
  *     $config = ConfigurationBuilder::create()->withEnvInterpolation($resolver)->build();
  *
+ * ```php
+ * $resolver = new \KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver(['PORT' => '8080']);
+ * assert($resolver->get('PORT') === '8080');
+ * ```
+ *
  * References: ADR-004; kariricode/contract
  * `Environment\EnvironmentResolver`.
  *
