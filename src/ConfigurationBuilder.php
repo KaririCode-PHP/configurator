@@ -471,7 +471,10 @@ final class ConfigurationBuilder
         $baseFiles = [];
         $envFiles = [];
 
-        foreach ($this->globFiles("{$directory}/*.*") as $file) {
+        // The path is a name, not a pattern: "[" and "?" stand for themselves.
+        $path = strtr($directory, ['[' => '[[]', '?' => '[?]']);
+
+        foreach ($this->globFiles("{$path}/*.*") as $file) {
             if (!in_array(needle: pathinfo($file, PATHINFO_EXTENSION), haystack: self::SUPPORTED_EXTENSIONS, strict: true)) {
                 continue;
             }

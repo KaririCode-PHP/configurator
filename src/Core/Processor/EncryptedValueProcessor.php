@@ -100,7 +100,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
     }
 
     #[\Override]
-    public function process(mixed $value): mixed
+    public function process(#[\SensitiveParameter] mixed $value): mixed
     {
         if (!is_string($value)) {
             return $value;

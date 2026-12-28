@@ -5,11 +5,17 @@ declare(strict_types=1);
 namespace KaririCode\Configurator\Tests\Integration;
 
 use KaririCode\Configurator\Configuration;
+use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Loader\TomlLoader;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
+use KaririCode\Configurator\Core\MergeStrategy\ReplaceMerge;
+use KaririCode\Configurator\Core\Processor\EncryptedValueProcessor;
 use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
+use KaririCode\Configurator\Core\Validator\CompositeValidator;
+use KaririCode\Configurator\Core\Validator\SchemaValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -100,6 +106,81 @@ final class SecretsStayOutOfMessagesTest extends TestCase
         } finally {
             ini_set('zend.exception_ignore_args', $previous === false ? '1' : $previous);
         }
+    }
+
+    /** @return iterable<string, array{string, array<string, string>}> The setting that breaks and the schema */
+    public static function failedBuilds(): iterable
+    {
+        yield 'integer cast' => ['int:' . self::SECRET, []];
+        yield 'float cast' => ['float:' . self::SECRET, []];
+        yield 'boolean cast' => ['bool:' . self::SECRET, []];
+        yield 'JSON cast' => ['json:' . self::SECRET, []];
+        yield 'base64 cast' => ['base64:' . self::SECRET, []];
+        yield 'file cast' => ['file:' . self::SECRET, []];
+        yield 'undefined variable' => ['${KC_CONFIG_NOPE}' . self::SECRET, []];
+        yield 'undefined variable inside a default' => ['${KC_CONFIG_NOPE:' . self::SECRET . '${KC_CONFIG_NOPE}}', []];
+        yield 'encrypted value' => ['ENC(' . self::SECRET . ')', []];
+        yield 'schema' => ['demo', ['app.password' => 'int']];
+    }
+
+    /** @param array<string, string> $schema */
+    #[DataProvider('failedBuilds')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function aFailedBuildKeepsEveryValueOutOfItsTrace(string $setting, array $schema): void
+    {
+        $builder = ConfigurationBuilder::create()
+            ->withEnvInterpolation()
+            ->withValueProcessor(new TypeCastProcessor())
+            ->withValueProcessor(new EncryptedValueProcessor(str_repeat('k', 32)))
+            ->withOverrides(['app' => ['password' => self::SECRET, 'setting' => $setting]])
+            ->withSchema($schema);
+
+        self::assertStringNotContainsString(self::SECRET, self::traceOfFailure($builder->build(...)));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aRefusedSnapshotAndACompositeValidationKeepValuesOutOfTheirTraces(): void
+    {
+        $data = ['password' => self::SECRET, 'service' => new \ArrayObject()];
+
+        self::assertStringNotContainsString(self::SECRET, self::traceOfFailure(new Configuration()->merge($data)->seal(...)));
+        self::assertStringNotContainsString(
+            self::SECRET,
+            self::traceOfFailure(static fn(): Configuration => new Configuration(new ReplaceMerge())->merge($data)),
+        );
+        self::assertStringNotContainsString(
+            self::SECRET,
+            self::traceOfFailure(new Configuration(validator: new CompositeValidator(new SchemaValidator(['password' => 'int'])))
+                ->merge(['password' => self::SECRET])->seal(...)),
+        );
+    }
+
+    /** The traces of a failure and of the failures behind it, arguments included, as an error tracker records them. */
+    private static function traceOfFailure(\Closure $failing): string
+    {
+        $previous = ini_set('zend.exception_ignore_args', '0');
+        $trace = '';
+
+        try {
+            $failing();
+            self::fail('the configuration is invalid');
+        } catch (ConfigurationException $exception) {
+            for ($failure = $exception; $failure !== null; $failure = $failure->getPrevious()) {
+                $calls = array_column($failure->getTrace(), 'function');
+                $frames = array_slice(array: $failure->getTrace(), offset: 0, length: (int) array_search(needle: __FUNCTION__, haystack: $calls, strict: true));
+                // The failure behind this one is an argument too; the loop reads its trace in its turn.
+                $arguments = array_filter(array_merge(...array_column($frames, 'args')), static fn(mixed $argument): bool => !$argument instanceof \Throwable);
+                $trace .= $failure->getMessage() . print_r($arguments, true);
+            }
+        } finally {
+            ini_set('zend.exception_ignore_args', $previous === false ? '1' : $previous);
+        }
+
+        self::assertStringContainsString('SensitiveParameterValue', $trace);
+
+        return $trace;
     }
 
     #[Test]

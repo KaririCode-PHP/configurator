@@ -16,7 +16,8 @@ use KaririCode\Contract\Processor\Processor;
  * ignored.
  *
  * Preconditions: the directory exists; the extra files load after the
- * directory, in the order given.
+ * directory, in the order given. No value processor runs, so `${VAR}`,
+ * cast prefixes and `ENC(...)` stay as written.
  *
  * Thread-safety: immutable; each process() call builds a new
  * configuration.

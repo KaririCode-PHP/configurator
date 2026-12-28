@@ -16,6 +16,12 @@ use KaririCode\Configurator\Contract\Loader;
  * `[database] host = x` and `database.host = x` both give `['database'
  * => ['host' => 'x']]`.
  *
+ * A `${NAME}` in a value is kept as it is written, whatever its quotes,
+ * for the interpolation to read: PHP's parser would replace it itself,
+ * with an empty string when the variable is undefined. PHP still replaces
+ * one in a section name, in the brackets of a key or in an expression
+ * (`${A} | 4`), and the unquoted name of a constant.
+ *
  * Native parsing executes nothing and needs no grammar of its own. INI
  * has no array syntax beyond repeated keys; nested lists need PHP, JSON,
  * YAML or TOML.
@@ -52,6 +58,28 @@ use KaririCode\Configurator\Contract\Loader;
  */
 final readonly class IniLoader implements Loader
 {
+    /** Bytes that never occur in UTF-8 and have no meaning in INI. */
+    private const string MARK_OPEN = "\xFF";
+    private const string MARK_CLOSE = "\xFE";
+
+    /** A closed `${...}`, defaults nested, on one line and without a double quote. */
+    private const string REFERENCE = '(\$\{(?:[^}$"\r\n]|\$(?!\{)|(?-1))*+\})';
+
+    /** A quoted span of a value; in double quotes a backslash takes the next character with it, and the end of the file closes the span. */
+    private const string QUOTED = '"[^"\\\\]*+(?:\\\\.[^"\\\\]*+)*+"?+|\'[^\']*+\'';
+
+    /** Outside double quotes a "$" that opens no reference takes the next character with it. */
+    private const string DOLLAR = '\$(?:\\\\.|[^{\\\\])';
+
+    /** The value of an entry, after its "="; a section header is not an entry. */
+    private const string VALUE = '/(*ANYCRLF)^[ \t]*+(?!\[)[^\r\n=;"]*+=\K(?:' . self::REFERENCE . '|' . self::QUOTED . '|' . self::DOLLAR . '|[^"\';\r\n])*+/ms';
+
+    /** The spans of a value that are not plain text. */
+    private const string SPAN = '/' . self::REFERENCE . '|' . self::QUOTED . '|' . self::DOLLAR . '/s';
+
+    /** A reference between double quotes; an escaped "\${" is text. */
+    private const string QUOTED_REFERENCE = '/\\\\.(*SKIP)(*F)|' . self::REFERENCE . '/s';
+
     #[\Override]
     public function load(string $path): array
     {
@@ -65,6 +93,10 @@ final readonly class IniLoader implements Loader
             throw FileUnreadableException::atPath($path);
         }
 
+        $shielded = str_contains($content, '${')
+            ? self::replace(pattern: self::VALUE, callback: static fn(array $match): string => self::shieldValue($match[0], $path), subject: $content, path: $path)
+            : $content;
+
         // Capture the parse warning as the failure's reason instead of
         // suppressing it with the @ operator; PHP reports every syntax
         // error as a warning and returns false.
@@ -75,14 +107,14 @@ final readonly class IniLoader implements Loader
             return true;
         });
 
-        $parsed = parse_ini_string(ini_string: $content, process_sections: true, scanner_mode: INI_SCANNER_TYPED);
+        $parsed = parse_ini_string(ini_string: $shielded, process_sections: true, scanner_mode: INI_SCANNER_TYPED);
         restore_error_handler();
 
         if ($parsed === false) {
             throw ParseErrorException::iniUnparseable($path, self::lineOf($warning));
         }
 
-        return $this->expandDottedKeys($parsed);
+        return $this->expandDottedKeys($parsed, $path);
     }
 
     #[\Override]
@@ -94,7 +126,70 @@ final readonly class IniLoader implements Loader
     // ── Internal ─────────────────────────────────────────────────────────
 
     /**
-     * Expands dotted keys into nested arrays, recursing into sections.
+     * Encodes the references of a value, so PHP's scanner neither replaces
+     * them nor gives a meaning to what they hold; decodeReferences() writes
+     * them back after the parse. Single quotes are text to PHP already, and an
+     * expression keeps its references, because PHP computes it from their
+     * values.
+     *
+     * @throws ParseErrorException When PCRE gives up on the value
+     */
+    private static function shieldValue(string $value, string $path): string
+    {
+        $plain = self::replace(pattern: self::SPAN, callback: static fn(): string => '', subject: $value, path: $path);
+
+        if (strpbrk($plain, '|&^~!()') !== false) {
+            return $value;
+        }
+
+        return self::replace(
+            pattern: self::SPAN,
+            callback: static fn(array $match): string => match (true) {
+                str_starts_with($match[0], '${') => self::encodeReference($match[0]),
+                str_starts_with($match[0], '"') => self::replace(
+                    pattern: self::QUOTED_REFERENCE,
+                    callback: static fn(array $reference): string => self::encodeReference($reference[0]),
+                    subject: $match[0],
+                    path: $path,
+                ),
+                default => $match[0],
+            },
+            subject: $value,
+            path: $path,
+        );
+    }
+
+    private static function encodeReference(string $reference): string
+    {
+        return self::MARK_OPEN . bin2hex($reference) . self::MARK_CLOSE;
+    }
+
+    private static function decodeReferences(string $value, string $path): string
+    {
+        return str_contains($value, self::MARK_OPEN)
+            ? self::replace(
+                pattern: '/' . self::MARK_OPEN . '((?:[0-9a-f]{2})++)' . self::MARK_CLOSE . '/',
+                callback: static fn(array $match): string => (string) hex2bin($match[1]),
+                subject: $value,
+                path: $path,
+            )
+            : $value;
+    }
+
+    /**
+     * @param non-empty-string                          $pattern
+     * @param \Closure(array<array-key, string>): string $callback
+     *
+     * @throws ParseErrorException When PCRE gives up on the text
+     */
+    private static function replace(string $pattern, \Closure $callback, string $subject, string $path): string
+    {
+        return preg_replace_callback(pattern: $pattern, callback: $callback, subject: $subject) ?? throw ParseErrorException::iniUnparseable($path, 0);
+    }
+
+    /**
+     * Expands dotted keys into nested arrays, recursing into sections, and
+     * writes the references of the values back.
      *
      * Each entry becomes a one-path tree; the trees are then replaced
      * recursively in file order, so "a.b" and "a.c" coexist under "a"
@@ -104,14 +199,18 @@ final readonly class IniLoader implements Loader
      *
      * @return array<array-key, mixed>
      */
-    private function expandDottedKeys(array $data): array
+    private function expandDottedKeys(array $data, string $path): array
     {
         $trees = [];
 
         /** @var mixed $value INI values are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
         foreach ($data as $key => $value) {
-            $path = is_string($key) ? explode('.', $key) : [$key];
-            $trees[] = $this->nest($path, is_array($value) ? $this->expandDottedKeys($value) : $value);
+            $segments = is_string($key) ? explode('.', self::decodeReferences($key, $path)) : [$key];
+            $trees[] = $this->nest($segments, match (true) {
+                is_array($value) => $this->expandDottedKeys($value, $path),
+                is_string($value) => self::decodeReferences($value, $path),
+                default => $value,
+            });
         }
 
         return array_replace_recursive([], ...$trees);

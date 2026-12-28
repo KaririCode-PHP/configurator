@@ -8,6 +8,7 @@ use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -94,6 +95,23 @@ final class YamlCorpusTest extends TestCase
             "a: '- &x'\nb: '<<: y'\nc: b - *c\n",
             ['a' => '- &x', 'b' => '<<: y', 'c' => 'b - *c'],
         ];
+        yield 'indicators that start no name, or no node' => [
+            "a: */5 * * * *\nb: [*.log, '*x', \"&y\", x&y]\nc: Hello, *world\nd: b [*x]\ne: Hi !you\nf: !\n",
+            ['a' => '*/5 * * * *', 'b' => ['*.log', '*x', '&y', 'x&y'], 'c' => 'Hello, *world', 'd' => 'b [*x]', 'e' => 'Hi !you', 'f' => '!'],
+        ];
+        yield 'indicators inside a folded plain scalar, a comment and a block scalar' => [
+            "a: foo\n  *bar\n  !baz\nb: [foo\n  *bar, # , *x\n  1]\nc: |\n  *x\n  [&y]\n",
+            ['a' => 'foo *bar !baz', 'b' => ['foo *bar', 1], 'c' => "*x\n[&y]\n"],
+        ];
+        yield 'the largest and the smallest integer in every radix' => [
+            'a: 9223372036854775807' . "\nb: -9223372036854775808\nc: 0x7FFFFFFFFFFFFFFF\nd: -0x8000000000000000\n"
+                . "e: 0o777777777777777777777\nf: -0o1000000000000000000000\n"
+                . 'g: 0b' . str_repeat('1', 63) . "\nh: -0b1" . str_repeat('0', 63) . "\ni: 000000000000000000000000000000017\n",
+            [
+                'a' => PHP_INT_MAX, 'b' => PHP_INT_MIN, 'c' => PHP_INT_MAX, 'd' => PHP_INT_MIN, 'e' => PHP_INT_MAX,
+                'f' => PHP_INT_MIN, 'g' => PHP_INT_MAX, 'h' => PHP_INT_MIN, 'i' => 17,
+            ],
+        ];
         yield 'multi-line flow sequence with a blank line and a folded item' => ["list: [a,\n\n  b\n  c]\n", ['list' => ['a', 'b c']]];
         yield 'multi-line flow mapping' => ["map: {a: 1,\n  b: 2}\n", ['map' => ['a' => 1, 'b' => 2]]];
         yield 'flow collections without spaces, JSON-style keys and a key without a value first' => [
@@ -156,7 +174,30 @@ final class YamlCorpusTest extends TestCase
         yield 'alias as an item' => ["x:\n  - *a\n", 2822, 'at line 2: YAML aliases'];
         yield 'merge key' => ["<<: *base\n", 2822, 'at line 1: YAML merge keys (<<:) are not supported'];
         yield 'merge key with a space' => ["<< : *base\n", 2822, 'YAML merge keys'];
-        yield 'type tag' => ["a: 1\nb: !!str 2\n", 2822, 'at line 2: YAML type tags (!!type) are not supported'];
+        yield 'type tag' => ["a: 1\nb: !!str 2\n", 2822, 'at line 2: YAML type tags (!!type, !name) are not supported'];
+        yield 'local tag' => ["a: 1\nb: !secret db\n", 2822, 'at line 2: YAML type tags'];
+        yield 'verbatim tag' => ["a: !<tag:x> b\n", 2822, 'at line 1: YAML type tags'];
+        yield 'tag on an item' => ["- !t x\n", 2822, 'at line 1: YAML type tags'];
+        yield 'tag on a key' => ["!t k: v\n", 2822, 'at line 1: YAML type tags'];
+        yield 'anchor on a key' => ["&a k: v\n", 2822, 'at line 1: YAML anchors'];
+        yield 'anchor on a nested item' => ["- - &a x\n", 2822, 'at line 1: YAML anchors'];
+        yield 'alias as a key' => ["*x : v\n", 2822, 'at line 1: YAML aliases'];
+        yield 'alias before a comment with quotes' => ["a: *x # \"q\"\n", 2822, 'at line 1: YAML aliases'];
+        yield 'alias after a quoted key' => ["'k': *x\n", 2822, 'at line 1: YAML aliases'];
+        yield 'alias in a flow sequence' => ["a: 1\nb: [1, *x]\n", 2822, 'at line 2: YAML aliases'];
+        yield 'anchor in a flow sequence' => ["a: [&y z]\n", 2822, 'at line 1: YAML anchors'];
+        yield 'tag in a flow sequence' => ["a: [ !t z]\n", 2822, 'at line 1: YAML type tags'];
+        yield 'alias in a JSON-style mapping' => ["a: {\"k\":*x}\n", 2822, 'at line 1: YAML aliases'];
+        yield 'merge key in a flow mapping' => ["a: {<<: {b: 1}}\n", 2822, 'at line 1: YAML merge keys'];
+        yield 'alias on a later line of a flow sequence' => ["a: [\n  1,\n  *x]\n", 2822, 'at line 3: YAML aliases'];
+        yield 'alias on a later line of a flow mapping' => ["a: {\n  k: *x\n}\n", 2822, 'at line 2: YAML aliases'];
+        yield 'type tag on a later line of a flow sequence' => ["a: [\n  !!int 1]\n", 2822, 'at line 2: YAML type tags'];
+        yield 'integer beyond 64 bits' => ["a: 9223372036854775808\n", 2820, 'integer does not fit in 64 bits'];
+        yield 'negative integer beyond 64 bits' => ["a: -9223372036854775809\n", 2820, 'integer does not fit in 64 bits'];
+        yield 'hexadecimal integer beyond 64 bits' => ["a: 0xFFFFFFFFFFFFFFFF\n", 2820, 'integer does not fit in 64 bits'];
+        yield 'negative hexadecimal integer beyond 64 bits' => ["a: -0x8000000000000001\n", 2820, 'integer does not fit in 64 bits'];
+        yield 'octal integer beyond 64 bits' => ["a: 0o1000000000000000000000\n", 2820, 'integer does not fit in 64 bits'];
+        yield 'binary integer beyond 64 bits' => ['a: [0b1' . str_repeat('0', 63) . "]\n", 2820, 'integer does not fit in 64 bits'];
         yield 'tab indentation' => ["a:\n\tb: 1\n", 2822, 'at line 2: Tab indentation is not allowed'];
         yield 'quoted scalar across lines' => ["a: 1\nb: \"open\n  more\"\n", 2822, 'at line 2: quoted scalars spanning several lines'];
         yield 'unterminated flow collection' => ["a: 1\nb: [x,\n  y\n", 2820, 'unterminated flow collection starting on line 2'];
@@ -181,6 +222,7 @@ final class YamlCorpusTest extends TestCase
     }
 
     #[DataProvider('failures')]
+    #[Group('fail-closed')]
     #[Test]
     public function rejectsWhatTheSubsetExcludes(string $yaml, int $code, string $message): void
     {

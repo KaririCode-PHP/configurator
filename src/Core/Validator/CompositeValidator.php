@@ -52,7 +52,7 @@ final readonly class CompositeValidator implements ConfigValidator
     }
 
     #[\Override]
-    public function validate(array $data): void
+    public function validate(#[\SensitiveParameter] array $data): void
     {
         $reports = [];
 

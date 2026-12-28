@@ -23,7 +23,8 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  * what the bridge does not wrap (registerLoader(), merge()); loading
  * through `$inner` emits no events.
  *
- * Preconditions: load() runs before seal(), as on Configuration.
+ * Preconditions: load() runs before seal(), as on Configuration. No value
+ * processor runs, so `${VAR}`, cast prefixes and `ENC(...)` stay as written.
  *
  * Thread-safety: mutable while loading, through the configuration it
  * owns; safe to share once sealed.

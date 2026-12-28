@@ -80,7 +80,7 @@ final readonly class EnvironmentProcessor implements ValueProcessor
      * It goes from marker to marker instead of reading every character: where
      * each request boots the application, each request pays for this (ADR-013).
      */
-    private function interpolate(string $input): string
+    private function interpolate(#[\SensitiveParameter] string $input): string
     {
         $result = '';
         $copied = 0;
@@ -110,7 +110,7 @@ final readonly class EnvironmentProcessor implements ValueProcessor
      * at $start, or null when none does. Every '${' on the way opens one more,
      * so a default may hold references: ${A:${B:default}}.
      */
-    private function closingBrace(string $input, int $start): ?int
+    private function closingBrace(#[\SensitiveParameter] string $input, int $start): ?int
     {
         $depth = 1;
         $from = $start;
@@ -128,7 +128,7 @@ final readonly class EnvironmentProcessor implements ValueProcessor
         return null;
     }
 
-    private function resolveReference(string $expression): string
+    private function resolveReference(#[\SensitiveParameter] string $expression): string
     {
         $parsed = $this->parseExpression($expression);
         $name = $parsed['name'];
@@ -164,7 +164,7 @@ final readonly class EnvironmentProcessor implements ValueProcessor
      *
      * @return array{name: string, default: string|null}
      */
-    private function parseExpression(string $expression): array
+    private function parseExpression(#[\SensitiveParameter] string $expression): array
     {
         $colon = strpos($expression, ':');
 

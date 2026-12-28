@@ -24,8 +24,9 @@ use KaririCode\Configurator\Contract\Loader;
  * comments go, so their content is never mistaken for structure; the
  * structural phase builds mappings and sequences from indentation and
  * rejects any line it cannot place (CFG_2820). Anchors, aliases, merge
- * keys, type tags, tab indentation and quoted scalars across lines fail
- * with CFG_2822 instead of being misread (ADR-002).
+ * keys, tags, tab indentation and quoted scalars across lines fail with
+ * CFG_2822, and an integer beyond 64 bits with CFG_2820, instead of being
+ * misread (ADR-002). A "&", "*" or "!" that no name follows is text.
  *
  * Preconditions: the file is UTF-8 text.
  *
@@ -65,6 +66,25 @@ final readonly class YamlLoader implements Loader
 
     /** Byte that replaces quoted spans during position-preserving scans. */
     private const string MASK = "\x00";
+
+    /** @var array<int, string> Radix → sign and digits; YAML 1.2 treats a leading zero as decimal */
+    private const array INTEGERS = [
+        2 => '/^(-?)0b([01]+)\z/i',
+        8 => '/^(-?)0o([0-7]+)\z/i',
+        16 => '/^(-?)0x([0-9a-fA-F]+)\z/',
+        10 => '/^(-?)([0-9]+)\z/',
+    ];
+
+    /**
+     * What a node may not start with: an anchor, an alias, a tag or a merge
+     * key. An indicator that no name follows (*.log) is read as text.
+     */
+    private const string UNSUPPORTED = '[ \t]*(&(?=[\w\x80-\xFF])|\*(?=[\w\x80-\xFF])|!(?=!?[\w<\x80-\xFF])|<<(?=[ \t]*:))';
+
+    private const string UNSUPPORTED_NODE = '/\A' . self::UNSUPPORTED . '/';
+
+    /** In a flow collection a node starts after "[", "{", "," and ": ", and after the ":" of a quoted (masked) key. */
+    private const string UNSUPPORTED_FLOW_NODE = '/(?:[\[{,]|:[ \t]|\x00:)' . self::UNSUPPORTED . '/';
 
     /** @var array<string, string> The closing bracket each flow indicator expects */
     private const array FLOW_CLOSERS = ['[' => ']', '{' => '}'];
@@ -172,6 +192,7 @@ final readonly class YamlLoader implements Loader
             $this->detectUnsupportedFeatures($line, $index + 1);
 
             $node = $this->splitNode($line);
+            $this->detectUnsupportedNode(line: $line, node: $node, lineNumber: $index + 1);
 
             if (preg_match(pattern: self::BLOCK_HEADER, subject: $node['value'], matches: $header) === 1) {
                 [$scalar, $index] = $this->consumeBlockScalar(raw: $raw, index: $index, parentColumn: $node['column'], header: $header);
@@ -181,7 +202,7 @@ final readonly class YamlLoader implements Loader
             }
 
             if ($this->flowDepth($this->stripInlineComment($node['value'])) > 0) {
-                [$line, $index] = $this->consumeFlowCollection(raw: $raw, index: $index, line: $line);
+                [$line, $index] = $this->consumeFlowCollection(raw: $raw, index: $index, line: $line, valueStart: strlen($line) - strlen($node['value']));
             }
 
             if ($this->hasUnterminatedQuote($line)) {
@@ -239,6 +260,49 @@ final readonly class YamlLoader implements Loader
         if (str_contains($indentation, "\t")) {
             throw UnsupportedYamlFeatureException::tabIndentation($lineNumber);
         }
+    }
+
+    /**
+     * Refuses a key, a value or a flow node that starts with an anchor, an
+     * alias, a tag or a merge key. A line without a key or a dash continues
+     * the plain scalar above it, where these characters are text.
+     *
+     * @param array{prefix: string, value: string, column: int} $node
+     *
+     * @throws UnsupportedYamlFeatureException
+     */
+    private function detectUnsupportedNode(string $line, array $node, int $lineNumber): void
+    {
+        if (trim($node['prefix']) === '') {
+            return;
+        }
+
+        $value = $this->stripInlineComment($node['value']);
+        $this->detectIn(pattern: self::UNSUPPORTED_NODE, text: substr($line, $node['column']), lineNumber: $lineNumber);
+        $this->detectIn(pattern: self::UNSUPPORTED_NODE, text: $value, lineNumber: $lineNumber);
+
+        if ($value !== '' && isset(self::FLOW_CLOSERS[$value[0]])) {
+            $this->detectIn(pattern: self::UNSUPPORTED_FLOW_NODE, text: $this->maskQuoted($value), lineNumber: $lineNumber);
+        }
+    }
+
+    /**
+     * @param non-empty-string $pattern
+     *
+     * @throws UnsupportedYamlFeatureException
+     */
+    private function detectIn(string $pattern, string $text, int $lineNumber): void
+    {
+        if (preg_match(pattern: $pattern, subject: $text, matches: $matches) !== 1) {
+            return;
+        }
+
+        throw match ($matches[1]) {
+            '&' => UnsupportedYamlFeatureException::anchor($lineNumber),
+            '*' => UnsupportedYamlFeatureException::alias($lineNumber),
+            '<<' => UnsupportedYamlFeatureException::mergeKey($lineNumber),
+            default => UnsupportedYamlFeatureException::typeTag($lineNumber),
+        };
     }
 
     /**
@@ -453,15 +517,17 @@ final readonly class YamlLoader implements Loader
 
     /**
      * Joins the continuation lines of a flow collection opened on
-     * $raw[$index] until its brackets balance.
+     * $raw[$index], where its value starts at $valueStart, until its
+     * brackets balance.
      *
      * @param list<string> $raw
      *
      * @return array{0: string, 1: int} the joined line and the index of its last raw line
      *
      * @throws ParseErrorException When the collection is never closed
+     * @throws UnsupportedYamlFeatureException When a later line uses an unsupported feature
      */
-    private function consumeFlowCollection(array $raw, int $index, string $line): array
+    private function consumeFlowCollection(array $raw, int $index, string $line, int $valueStart): array
     {
         $joined = $this->stripInlineComment($line);
         $count = count($raw);
@@ -476,6 +542,7 @@ final readonly class YamlLoader implements Loader
 
             if ($next !== '' && $next[0] !== '#') {
                 $joined .= ' ' . $this->stripInlineComment($next);
+                $this->detectIn(pattern: self::UNSUPPORTED_FLOW_NODE, text: $this->maskQuoted(substr($joined, $valueStart)), lineNumber: $index + 1);
             }
         }
 
@@ -730,29 +797,15 @@ final readonly class YamlLoader implements Loader
     /**
      * A YAML 1.2 number: binary, octal, hexadecimal, decimal, float or one
      * of the special floats; null when the plain scalar is not a number.
+     *
+     * @throws ParseErrorException When an integer does not fit in 64 bits
      */
     private function parseNumber(string $value, string $lower): int|float|null
     {
-        // intval(.., 0) does not recognize 0b/0o prefixes, so each radix is
-        // handled explicitly. YAML 1.2 treats a leading zero as decimal.
-        if (preg_match(pattern: '/^(-?)0b([01]+)\z/i', subject: $value, matches: $matches) === 1) {
-            $magnitude = intval($matches[2], 2);
-
-            return $matches[1] === '-' ? -$magnitude : $magnitude;
-        }
-
-        if (preg_match(pattern: '/^(-?)0o([0-7]+)\z/i', subject: $value, matches: $matches) === 1) {
-            $magnitude = intval($matches[2], 8);
-
-            return $matches[1] === '-' ? -$magnitude : $magnitude;
-        }
-
-        if (preg_match('/^-?0x[0-9a-fA-F]+\z/', $value) === 1) {
-            return intval($value, 16);
-        }
-
-        if (preg_match('/^-?[0-9]+\z/', $value) === 1) {
-            return (int) $value;
+        foreach (self::INTEGERS as $radix => $pattern) {
+            if (preg_match(pattern: $pattern, subject: $value, matches: $matches) === 1) {
+                return $this->toInteger(sign: $matches[1], digits: $matches[2], radix: $radix);
+            }
         }
 
         if (preg_match('/^-?(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?\z/', $value) === 1) {
@@ -765,6 +818,30 @@ final readonly class YamlLoader implements Loader
             '.nan' => NAN,
             default => null,
         };
+    }
+
+    /**
+     * intval() stops at the largest or smallest integer, so a result there is
+     * right only when the digits are the digits of that limit.
+     *
+     * @throws ParseErrorException When the number does not fit in a 64-bit integer
+     */
+    private function toInteger(string $sign, string $digits, int $radix): int
+    {
+        $integer = intval($sign . $digits, $radix);
+
+        if ($integer !== PHP_INT_MAX && $integer !== PHP_INT_MIN) {
+            return $integer;
+        }
+
+        $limit = match ($radix) {
+            2 => decbin($integer),
+            8 => decoct($integer),
+            16 => dechex($integer),
+            default => ltrim((string) $integer, '-'),
+        };
+
+        return strtolower(ltrim($digits, '0')) === $limit ? $integer : throw ParseErrorException::integerOverflow();
     }
 
     private function parseKey(string $key): string

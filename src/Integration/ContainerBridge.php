@@ -15,7 +15,9 @@ use KaririCode\Configurator\Contract\Configurator;
  * environment overlay when the container first asks for it.
  *
  * Preconditions: the directory exists when the closure runs, not when it
- * is created.
+ * is created. No value processor runs, so `${VAR}`, cast prefixes and
+ * `ENC(...)` stay as written; when they are needed, register a closure
+ * that calls ConfigurationBuilder.
  *
  * Thread-safety: stateless; the closure captures only its two arguments.
  *

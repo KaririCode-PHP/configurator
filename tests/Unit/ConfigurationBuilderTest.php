@@ -351,6 +351,21 @@ final class ConfigurationBuilderTest extends TestCase
     }
 
     #[Test]
+    public function aDirectoryWhoseNameHoldsPatternCharactersLoads(): void
+    {
+        $directory = sys_get_temp_dir() . '/kariricode-config-' . bin2hex(random_bytes(4)) . '-app[1]?';
+        mkdir($directory);
+        file_put_contents($directory . '/app.json', '{"name": "demo"}');
+
+        try {
+            self::assertSame(['name' => 'demo'], ConfigurationBuilder::create()->withDirectory($directory)->build()->all());
+        } finally {
+            unlink($directory . '/app.json');
+            rmdir($directory);
+        }
+    }
+
+    #[Test]
     public function aMissingDirectoryIsSkipped(): void
     {
         self::assertSame([], ConfigurationBuilder::create()->withDirectory($this->fixturesPath . '/does-not-exist')->build()->all());

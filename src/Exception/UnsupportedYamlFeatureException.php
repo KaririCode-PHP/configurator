@@ -84,7 +84,7 @@ final class UnsupportedYamlFeatureException extends ConfigurationBase implements
     public static function typeTag(int $line): self
     {
         $failure = new self(
-            message: "Unsupported YAML feature at line {$line}: YAML type tags (!!type) are not supported. " . self::YAML_ADVICE,
+            message: "Unsupported YAML feature at line {$line}: YAML type tags (!!type, !name) are not supported. " . self::YAML_ADVICE,
         );
         $failure->lineNumber = $line;
 

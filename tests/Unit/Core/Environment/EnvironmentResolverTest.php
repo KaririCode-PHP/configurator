@@ -8,6 +8,8 @@ use KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver;
 use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
 use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
 use KaririCode\Contract\Environment\EnvironmentResolver;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -126,6 +128,124 @@ final class EnvironmentResolverTest extends TestCase
             self::assertSame('from_env', $resolver->get('KCODE_PRIORITY_VAR'));
         } finally {
             unset($_ENV['KCODE_PRIORITY_VAR'], $_SERVER['KCODE_PRIORITY_VAR']);
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aRequestHeaderIsNotAnEnvironmentVariable(): void
+    {
+        $_SERVER['HTTP_KCODE_PORT'] = 'from_header';
+        $resolver = new SystemEnvironmentResolver();
+
+        try {
+            self::assertNull($resolver->get('HTTP_KCODE_PORT'));
+            self::assertFalse($resolver->has('HTTP_KCODE_PORT'));
+
+            putenv('HTTP_KCODE_PORT=from_process');
+
+            self::assertSame('from_process', $resolver->get('HTTP_KCODE_PORT'));
+        } finally {
+            putenv('HTTP_KCODE_PORT');
+            unset($_SERVER['HTTP_KCODE_PORT']);
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[RunInSeparateProcess]
+    public function aRequestHeaderInTheEnvSuperglobalIsRefused(): void
+    {
+        // PHP-FPM with "E" in variables_order, PHP's default without a php.ini.
+        require __DIR__ . '/../../../Fixture/Environment/request_header.php';
+        $_ENV['HTTP_KCODE_PORT'] = 'from_header';
+        $resolver = new SystemEnvironmentResolver();
+
+        self::assertNull($resolver->get('HTTP_KCODE_PORT'));
+
+        putenv('HTTP_KCODE_PORT=from_process');
+
+        self::assertSame('from_process', $resolver->get('HTTP_KCODE_PORT'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[RunInSeparateProcess]
+    public function aRequestHeaderWithADotInItsNameIsRefused(): void
+    {
+        // PHP writes the dot as "_" in $_ENV, and getenv() with a name does not find it.
+        require __DIR__ . '/../../../Fixture/Environment/request_header.php';
+        $_ENV['HTTP_KCODE_DOT'] = 'from_header';
+
+        self::assertNull(new SystemEnvironmentResolver()->get('HTTP_KCODE_DOT'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[RunInSeparateProcess]
+    public function aRequestHeaderCutInTheEnvSuperglobalIsRefused(): void
+    {
+        // $_ENV ends at the NUL byte, and getenv() without a name does not.
+        require __DIR__ . '/../../../Fixture/Environment/request_header.php';
+        $_ENV['HTTP_KCODE_CUT'] = 'from_header';
+
+        self::assertNull(new SystemEnvironmentResolver()->get('HTTP_KCODE_CUT'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[RunInSeparateProcess]
+    public function aRequestHeaderThatAFilterMayHaveChangedIsRefused(): void
+    {
+        require __DIR__ . '/../../../Fixture/Environment/request_header.php';
+        require __DIR__ . '/../../../Fixture/Environment/filtered_request.php';
+        $_ENV['HTTP_KCODE_PORT'] = 'header as the filter left it';
+        $_ENV['HTTP_KCODE_ALONE'] = 'from_loader';
+        $resolver = new SystemEnvironmentResolver();
+
+        self::assertNull($resolver->get('HTTP_KCODE_PORT'));
+        self::assertSame('from_loader', $resolver->get('HTTP_KCODE_ALONE'));
+
+        putenv('HTTP_KCODE_PORT=from_process');
+
+        self::assertSame('from_process', $resolver->get('HTTP_KCODE_PORT'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[RunInSeparateProcess]
+    public function aRequestHeaderDoesNotHideTheValueOfALoader(): void
+    {
+        require __DIR__ . '/../../../Fixture/Environment/request_header.php';
+        $_ENV['HTTP_KCODE_PORT'] = 'from_loader';
+        $_ENV['HTTP_KCODE_DOT'] = 'from_loader';
+        $resolver = new SystemEnvironmentResolver();
+
+        self::assertSame('from_loader', $resolver->get('HTTP_KCODE_PORT'));
+        self::assertSame('from_loader', $resolver->get('HTTP_KCODE_DOT'));
+    }
+
+    #[Test]
+    #[RunInSeparateProcess]
+    public function aLoaderThatAlsoWritesTheProcessWinsOverTheSameHeader(): void
+    {
+        require __DIR__ . '/../../../Fixture/Environment/request_header.php';
+        putenv('HTTP_KCODE_PORT=from_header');
+        $_ENV['HTTP_KCODE_PORT'] = 'from_header';
+
+        self::assertSame('from_header', new SystemEnvironmentResolver()->get('HTTP_KCODE_PORT'));
+    }
+
+    #[Test]
+    public function aLoaderMayStillDefineAnHttpNameInTheEnvSuperglobal(): void
+    {
+        $_ENV['HTTP_KCODE_PORT'] = 'from_loader';
+        $_SERVER['HTTP_KCODE_PORT'] = 'from_loader';
+
+        try {
+            self::assertSame('from_loader', new SystemEnvironmentResolver()->get('HTTP_KCODE_PORT'));
+        } finally {
+            unset($_ENV['HTTP_KCODE_PORT'], $_SERVER['HTTP_KCODE_PORT']);
         }
     }
 

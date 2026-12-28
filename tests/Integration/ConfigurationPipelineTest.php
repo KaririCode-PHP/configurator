@@ -8,7 +8,12 @@ use KaririCode\Configurator\Configuration;
 use KaririCode\Configurator\ConfigurationBuilder;
 use KaririCode\Configurator\Contract\Loader;
 use KaririCode\Configurator\Exception\ConfigurationException;
+use KaririCode\Configurator\Exception\SchemaViolationsException;
+use KaririCode\Configurator\Exception\UndefinedVariableException;
+use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -84,6 +89,24 @@ final class ConfigurationPipelineTest extends TestCase
         $config->seal();
 
         self::assertSame('TestApp', $config->getString('app.name'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aConfigurationThatBreaksItsSchemaIsNotSealed(): void
+    {
+        $config = new Configuration(validator: new SchemaValidator(['database.host' => 'string', 'database.port' => 'int']));
+        $config->merge(['database' => ['port' => 'unknown']]);
+
+        try {
+            $config->seal();
+            self::fail('A configuration that breaks its schema was sealed.');
+        } catch (SchemaViolationsException $exception) {
+            self::assertSame(["Missing required key: 'database.host'.", "Type mismatch at 'database.port': expected int, got string."], $exception->violations);
+        }
+
+        $config->merge(['database' => ['host' => 'localhost', 'port' => 3306]])->seal();
+        self::assertSame(3306, $config->getInt('database.port'));
     }
 
     // ── Immutability After Seal ──────────────────────────────────────────
@@ -192,5 +215,54 @@ final class ConfigurationPipelineTest extends TestCase
         self::assertGreaterThan(0, $config->count);
         self::assertContains('app', $config->keys);
         self::assertContains('services', $config->keys);
+    }
+
+    // ── Strict Interpolation ─────────────────────────────────────────────
+
+    /** @return iterable<string, array{string, string}> */
+    public static function filesWithAnUndefinedVariable(): iterable
+    {
+        yield 'PHP' => ['db.php', "<?php return ['host' => '\${KC_CONFIG_NOPE}'];"];
+        yield 'JSON' => ['db.json', '{"host": "${KC_CONFIG_NOPE}"}'];
+        yield 'YAML' => ['db.yaml', 'host: ${KC_CONFIG_NOPE}'];
+        yield 'TOML' => ['db.toml', 'host = "${KC_CONFIG_NOPE}"'];
+        yield 'INI' => ['db.ini', 'host = ${KC_CONFIG_NOPE}'];
+        yield 'INI in double quotes' => ['db.ini', 'host = "${KC_CONFIG_NOPE}"'];
+        yield 'INI in single quotes' => ['db.ini', "host = '\${KC_CONFIG_NOPE}'"];
+    }
+
+    #[DataProvider('filesWithAnUndefinedVariable')]
+    #[Test]
+    #[Group('fail-closed')]
+    public function anUndefinedVariableStopsTheBuildInEveryFormat(string $name, string $content): void
+    {
+        $file = sys_get_temp_dir() . '/kariricode-config-' . bin2hex(random_bytes(4)) . '-' . $name;
+        file_put_contents($file, $content);
+
+        try {
+            $this->expectException(UndefinedVariableException::class);
+
+            ConfigurationBuilder::create()->withEnvInterpolation()->withFile($file)->build();
+        } finally {
+            unlink($file);
+        }
+    }
+
+    #[Test]
+    public function anIniReferenceTakesItsDefaultAndItsVariable(): void
+    {
+        $file = sys_get_temp_dir() . '/kariricode-config-' . bin2hex(random_bytes(4)) . '.ini';
+        file_put_contents($file, "host = \${DB_HOST}\nport = \${DB_PORT:5432}\n");
+
+        try {
+            $config = ConfigurationBuilder::create()
+                ->withEnvInterpolation(new InMemoryEnvironmentResolver(['DB_HOST' => 'db']))
+                ->withFile($file)
+                ->build();
+
+            self::assertSame(['host' => 'db', 'port' => '5432'], $config->all());
+        } finally {
+            unlink($file);
+        }
     }
 }

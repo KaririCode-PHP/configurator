@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Validator;
 
 use KaririCode\Configurator\Exception\SchemaViolationsException;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +30,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function failsOnMissingRequiredKey(): void
     {
         $validator = new SchemaValidator([
@@ -60,6 +62,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function failsOnTypeMismatch(): void
     {
         $validator = new SchemaValidator([
@@ -96,6 +99,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function collectsMultipleViolations(): void
     {
         $validator = new SchemaValidator([
@@ -142,6 +146,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aNullableTypeIsCheckedWithoutItsMarker(): void
     {
         try {
@@ -153,6 +158,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function everyViolationIsReportedAfterAnAbsentOptionalKey(): void
     {
         try {
@@ -210,6 +216,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aCompositeAccumulatesTypedFailuresAndContinuesValidation(): void
     {
         $required = self::createStub(\KaririCode\Configurator\Contract\ConfigValidator::class);

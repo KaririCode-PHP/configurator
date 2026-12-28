@@ -15,7 +15,9 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  *
  * Preconditions: a prefix runs only on a string that starts with it; a
  * payload that does not convert raises TypeCastFailedException (CFG_2831)
- * without repeating the payload.
+ * without repeating the payload. After EnvironmentProcessor, a prefix in
+ * the value of a variable runs too, `file:` included, so the variables come
+ * from a trusted source.
  *
  * Thread-safety: mutable through registerCaster(); register every caster
  * before the processor is shared.
@@ -111,7 +113,7 @@ final class TypeCastProcessor implements ValueProcessor
     private function defaultCasters(): array
     {
         return [
-            'int' => static function (string $v): int {
+            'int' => static function (#[\SensitiveParameter] string $v): int {
                 $integer = filter_var(value: $v, filter: FILTER_VALIDATE_INT);
 
                 return $integer === false
@@ -119,7 +121,7 @@ final class TypeCastProcessor implements ValueProcessor
                     : $integer;
             },
 
-            'float' => static function (string $v): float {
+            'float' => static function (#[\SensitiveParameter] string $v): float {
                 $float = filter_var(value: $v, filter: FILTER_VALIDATE_FLOAT);
 
                 return $float === false
@@ -127,25 +129,27 @@ final class TypeCastProcessor implements ValueProcessor
                     : $float;
             },
 
-            'bool' => static fn(string $v): bool => match (strtolower($v)) {
+            'bool' => static fn(#[\SensitiveParameter] string $v): bool => match (strtolower($v)) {
                 'true', '1', 'yes', 'on' => true,
                 'false', '0', 'no', 'off', '' => false,
                 default => throw TypeCastFailedException::notABoolean(),
             },
 
-            'json' => static function (string $v): mixed {
-                try {
-                    return json_decode(json: $v, associative: true, depth: 512, flags: JSON_THROW_ON_ERROR);
-                } catch (\JsonException $e) {
-                    throw TypeCastFailedException::notJson($e);
-                }
+            'json' => static function (#[\SensitiveParameter] string $v): mixed {
+                /** @var mixed $decoded JSON may hold any type. */
+                $decoded = json_decode(json: $v, associative: true, depth: 512);
+
+                // Not JSON_THROW_ON_ERROR: the trace of that exception holds the arguments of json_decode(), the value included.
+                return json_last_error() === JSON_ERROR_NONE
+                    ? $decoded
+                    : throw TypeCastFailedException::notJson(new \JsonException(json_last_error_msg(), json_last_error()));
             },
 
-            'csv' => static fn(string $v): array => $v === ''
+            'csv' => static fn(#[\SensitiveParameter] string $v): array => $v === ''
                 ? []
                 : array_map('trim', explode(',', $v)),
 
-            'base64' => static function (string $v): string {
+            'base64' => static function (#[\SensitiveParameter] string $v): string {
                 $decoded = base64_decode($v, true);
 
                 if ($decoded === false) {
@@ -157,15 +161,15 @@ final class TypeCastProcessor implements ValueProcessor
 
             'file' => self::readFile(...),
 
-            'trim' => static fn(string $v): string => trim($v),
+            'trim' => static fn(#[\SensitiveParameter] string $v): string => trim($v),
 
-            'lower' => static fn(string $v): string => strtolower($v),
+            'lower' => static fn(#[\SensitiveParameter] string $v): string => strtolower($v),
 
-            'upper' => static fn(string $v): string => strtoupper($v),
+            'upper' => static fn(#[\SensitiveParameter] string $v): string => strtoupper($v),
         ];
     }
 
-    private static function readFile(string $value): string
+    private static function readFile(#[\SensitiveParameter] string $value): string
     {
         if (!is_file($value) || !is_readable($value)) {
             throw TypeCastFailedException::fileUnreadable();

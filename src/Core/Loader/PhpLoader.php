@@ -12,7 +12,8 @@ use KaririCode\Configurator\Contract\Loader;
 /**
  * Loads PHP files that return an array, the fastest format once OPcache
  * holds the compiled file, and the only one that may compute values
- * (getenv(), conditionals, closures).
+ * (getenv(), conditionals). The values are plain data: a closure in the
+ * array is refused when the configuration is sealed (CFG_2802).
  *
  * The path is resolved to its real path (symlinks and `..` followed) and
  * the file runs in a static closure, so it cannot reach the loader.

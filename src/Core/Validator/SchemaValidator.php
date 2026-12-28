@@ -59,7 +59,7 @@ final readonly class SchemaValidator implements ConfigValidator
     }
 
     #[\Override]
-    public function validate(array $data): void
+    public function validate(#[\SensitiveParameter] array $data): void
     {
         $violations = [];
 
@@ -96,7 +96,7 @@ final readonly class SchemaValidator implements ConfigValidator
     /**
      * @param array<array-key, mixed> $data
      */
-    private function resolve(array $data, string $path): mixed
+    private function resolve(#[\SensitiveParameter] array $data, string $path): mixed
     {
         $segments = explode('.', $path);
         $current = $data;
@@ -116,7 +116,7 @@ final readonly class SchemaValidator implements ConfigValidator
     /**
      * @param array<array-key, mixed> $data
      */
-    private function existsInData(array $data, string $path): bool
+    private function existsInData(#[\SensitiveParameter] array $data, string $path): bool
     {
         $segments = explode('.', $path);
         $current = $data;
@@ -133,7 +133,7 @@ final readonly class SchemaValidator implements ConfigValidator
         return true;
     }
 
-    private function checkType(mixed $value, string $type): bool
+    private function checkType(#[\SensitiveParameter] mixed $value, string $type): bool
     {
         return match ($type) {
             'string' => is_string($value),
