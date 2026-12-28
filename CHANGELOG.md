@@ -13,6 +13,11 @@ follows [Semantic Versioning](https://semver.org/).
 - Execute the existing fault-injection and rejection controls as the explicit
   `fail-closed` security group in the Composer security gate.
 
+### Fixed
+
+- Reject a failed `file:` read with the existing CFG_2831 exception instead
+  of returning an empty string; successfully read empty files are unchanged.
+
 ### Changed
 
 - Adopt the signed, admitted DevKit 1.14.0 with first-party E-099

@@ -6,6 +6,8 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Processor;
 
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
+use KaririCode\Configurator\Exception\TypeCastFailedException;
+use KaririCode\Configurator\Tests\Unit\Core\Processor\Fixture\FailingFileReadStream;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -125,6 +127,48 @@ final class TypeCastProcessorTest extends TestCase
             self::assertSame('token-value', $this->processor->process('file:' . $path));
         } finally {
             unlink($path);
+        }
+    }
+
+    #[Test]
+    public function anEmptyReadableFileRemainsAnEmptyString(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'kc-empty-');
+        self::assertIsString($path);
+
+        try {
+            self::assertSame('', $this->processor->process('file:' . $path));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function fileReadFailureIsNotAnEmptyString(): void
+    {
+        $scheme = 'kc-configurator-read-failure';
+        $path = $scheme . '://file';
+        self::assertTrue(stream_wrapper_register($scheme, FailingFileReadStream::class));
+        $warnings = 0;
+        set_error_handler(static function () use (&$warnings): bool {
+            ++$warnings;
+
+            return true;
+        }, E_WARNING);
+
+        try {
+            // The fixture can be statted as a readable file but refuses the read.
+            self::assertTrue(is_file($path));
+            self::assertTrue(is_readable($path));
+            $this->expectException(TypeCastFailedException::class);
+            $this->expectExceptionCode(2831);
+            $this->expectExceptionMessage("Type cast to 'file' failed: the file is not readable.");
+            $this->processor->process('file:' . $path);
+        } finally {
+            restore_error_handler();
+            stream_wrapper_unregister($scheme);
+            self::assertSame(1, $warnings);
         }
     }
 

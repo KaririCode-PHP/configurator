@@ -93,7 +93,7 @@ assert($config->getInt('server.port') === 8080);
 
 For file-based configuration, add `->withDirectory(__DIR__ . '/config')`, `->withEnvironment('production')` and, when interpolating environment variables, `->withEnvInterpolation()` before `->build()`. A directory loads its base files, sorted by name, then the overlays of the selected environment:
 
-```
+```text
 config/
 ├── app.php              ← base
 ├── app.production.php   ← overlay, loads only with withEnvironment('production')
@@ -189,7 +189,7 @@ $config = ConfigurationBuilder::create()
     ->build();
 ```
 
-```
+```text
 "${HTTP_PORT}" → EnvironmentProcessor → "int:8080" → TypeCastProcessor → 8080
 ```
 
@@ -328,7 +328,7 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The [current candidate quality record (QD-V4103)](docs/quality/QD-V4103-COMPLIANCE.md) distinguishes measured revisions, pending evidence and the existing declaration. The [4.8.1 quality record (QD-V480)](docs/quality/QD-V480-COMPLIANCE.md) is historical; earlier records remain in [docs/quality](docs/quality). The candidate is not admitted merely because its declaration is unchanged.
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The [7.0.2 quality record (QD-V4103)](docs/quality/QD-V4103-COMPLIANCE.md) identifies measured CI and independent security revisions, the file-read correction, and the existing declaration. The [4.8.1 quality record (QD-V480)](docs/quality/QD-V480-COMPLIANCE.md) is historical; earlier records remain in [docs/quality](docs/quality). Admission requires current revision-bound evidence, not the declaration alone.
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -358,7 +358,8 @@ composer perf-cachegrind  # the instructions of a build and of the reads, where 
 ## Documentation
 
 - [SPEC-CONFIGURATOR: KaririCode\Configurator 4.2](docs/spec/SPEC-CONFIGURATOR.md)
-- [Architecture decision records](docs/adr) (13)
+- [Architecture decision records](docs/adr) (15)
+- [QD-V4103-COMPLIANCE: 7.0.2 quality record](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/configurator](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/configurator](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/configurator 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)

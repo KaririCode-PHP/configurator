@@ -159,3 +159,79 @@ temporary isolated control with that catch arm removed fails (exit 2);
 the unmodified production code passes. No equivalent classification or
 direct kill is assigned to other anomalies without a reproducing trace.
 The full fresh mutation result remains gated by successor CI.
+
+
+## Exact predecessor evidence and final follow-up
+
+The inspected predecessor `3c8ecadd48ea61a32dd4ba433d5cb41a7ee6a4a0`
+(tree `6c9fbcb07364d5b83460e6a10275e1252b2fdc2b`, source archive SHA-256
+`df4e33a50e3687f94230e21c1806bdd409bdff48580ce3ff4fb7867e44739d21`)
+passed [CI 52125139850](https://github.com/KaririCode-PHP/configurator/actions/runs/52125139850),
+including PHP 8.4 (673 tests / 7,393 assertions), PHP 8.5 lowest dependencies
+(673 / 7,311), and dependency review. 61 of 65 documentation examples ran
+and passed; four illustrative examples were not run. The ordinary fail-closed
+suite passed 20 tests / 44 assertions. The hosted mutation report generated
+2,410 mutants: 2,274 direct test kills, 107 escaped, two errors, 27 timeouts;
+strict direct kill rate 94.36%, covered MSI 95.56% and mutation coverage 100%.
+One prior composite-validator escape is now killed; the unclassified remaining
+anomalies are recorded, not represented as verified equivalent mutants.
+
+The predecessor also passed the independently verified
+[owner-governed G6 run 52214142091](https://github.com/KaririCode-PHP/devkit/actions/runs/52214142091),
+[artifact 18017871962](https://github.com/KaririCode-PHP/devkit/actions/runs/52214142091/artifacts/18017871962),
+GitHub-reported artifact digest
+`908dca0aec44b8e5d55c73264f4832793085af0d0965ce762ef786d43b5ee9f4`
+(raw ZIP digest not independently recomputed in this review; extracted
+artifact's SHA256SUMS and receipt independently verified). Evidence SHA-256
+`eef90d0bfb5a46b6c2cf882551971fce6ca579096497c5af9c96a5cb137aff35`,
+owner revision `572f8cf57cd3079cd3f070dc467e229f2178b372`, owner manifest
+SHA-256 `0d71d5c2398b66b4a68874bb40224d4e961f68efd9bfe8340511cde65200a3dc`,
+configuration SHA-256 `b703af954518c72d69eab9cf33c8060a2964c374592fc427b7d09c12248dc71d`,
+policy SHA-256 `7ea49710bc6e7d638b83fec1c08efb065a69e2e5865c3d37f87d8bfd4528dbf2`.
+All six providers completed with zero findings; secret scan, secret self-test,
+fail-closed, scan and verification exits zero. Independent decision valid,
+passed, no reasons. This is predecessor evidence, not admission of a successor.
+
+A separate manual review verified all 55 public type contracts and executable
+examples, four internal types, README usage, limits, conformance, compatibility,
+security links, and the exact hosted run. It identified historical test-name
+references; the requirement map now names the existing E-091 methods. G3
+found no P0 caused by the migration, but identified an inherited file-caster
+inconsistency: failed reads could yield an empty string after the path check.
+The final follow-up rejects that failure with the existing CFG_2831 code and
+retains genuine empty-file behavior. No API signature, dependency lock,
+complexity budget, benchmark or baseline changes. Fresh candidate-specific
+validation and G6 evidence are required before admission.
+
+### Local validation of the file-read correction
+
+The narrow runtime and test changes were measured before their candidate
+commit with the admitted DevKit 1.14.2 (SHA-256
+`e327eee05cedd853e5a043468ea4ba194b322067cb03e8df3648e28e92eba637`),
+PHP 8.4.29 and Valgrind 3.24.0. The local fault fixture establishes the
+readable-file precondition, then refuses the read. The regression requires
+CFG_2831; a distinct test asserts that a successful empty-file read still
+returns the empty string. The warning handler belongs only to the local
+fixture and is restored afterwards.
+
+| Local gate | Result |
+|---|---|
+| `spec:check`, `perf:audit`, complexity | PASS: 7 checks, one historical Spec warning; 59 files zero findings; 333 methods zero accepted breaches |
+| CS, PHPStan max, Psalm level 1 | PASS: 105 files clean, no analysis errors; local Psalm single-process unchanged analysis scope |
+| Full suite and fail-closed | PASS: 675 tests / 7,403 assertions and 21 tests / 51 assertions, no skips |
+| Documentation | PASS: 26 checked without issue, 20 references checked, one exempt; 61 executed examples passed, four illustrative |
+| Secret scan / strict Composer validation | PASS: zero findings; manifest and lock valid |
+| Mutation | Local full campaign in progress at record preparation; new hosted campaign required; no fresh MSI asserted |
+| Independent security / release admission | NOT_RUN for this successor; predecessor receipt does not apply |
+
+The original instruction lane baseline and 1% limit are unchanged:
+
+| Lane | Instructions | Baseline | Change |
+|---|---:|---:|---:|
+| configurator-build/opcache | 5,348,369 | 5,567,748 | -3.9402% |
+| configurator-build/jit | 4,027,329 | 4,160,858 | -3.2092% |
+| configurator-read/opcache | 3,579,833 | 3,705,157 | -3.3824% |
+| configurator-read/jit | 2,448,880 | 2,488,860 | -1.6064% |
+
+All four pass; no baseline recalibration. The local report names the then
+checked-out predecessor SHA and modified worktree, not a new signed release.

@@ -1,8 +1,9 @@
 # Security Policy — kariricode/configurator
 
 Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target
-level 2 (`extra.kariricode.asvs` in `composer.json`), KaririCode
-Specification V4.3.3 §20–§24 and §32.
+level 2 (`extra.kariricode.asvs` in `composer.json`). This component retains
+its historical KaririCode Specification 4.8.1 declaration; reviews follow the
+current Specification 4.10.3 security and release requirements (§20–§24, §32).
 
 ## Policy boundaries
 
@@ -41,7 +42,7 @@ trace, a cache), a tampered encrypted value, a broken file taking a
 running worker down, values that silently mean something else, and an
 environment overlay applied where it does not belong.
 
-```
+```text
 config/*.php ─┐                                      ┌─ ${VAR} ◄── EnvironmentResolver (process, .env store, map)
 config/*.json │                                      │
 config/*.yaml ├─► Loader ─► MergeStrategy ─► seal() ─┼─ int:, bool:, json:, file: ◄── files named by the configuration
@@ -73,17 +74,17 @@ application; the threat model above gives the reasoning. Requirement texts:
 
 | Requirement | Level | What the package does | Left to the application | Evidence |
 |---|---|---|---|---|
-| V1.5.2 safe deserialization | 2 | YAML, TOML, INI and JSON are parsed, never evaluated; YAML tags such as `!!php/object`, anchors, aliases and merge keys are rejected (CFG_2822) | treat PHP configuration files as code: they are executed | `testDetectsTypeTag`, `testDetectsAnchor`, `testDetectsAlias`, `testDetectsMergeKey`, `YamlEdgeCasesTest` |
-| V2.2.1 input validation | 1 | `SchemaValidator` checks required keys and types when the configuration is sealed; `int:`, `float:` and `bool:` reject what does not convert; strict interpolation, the default, fails on an undefined variable (CFG_2830) | declare a schema; leave interpolation strict | `testSchemaValidationAtSealTime`, `testNumericCastsRejectWhatIsNotANumber`, `testBoolCastThrowsOnInvalidValue`, `testStrictModeIsTheDefault`, `testStrictModeThrowsOnUndefinedVariable` |
-| V11.2.3, V11.3.2 approved cipher, 128-bit security | 1–2 | `ENC(...)` is AES-256-GCM with a 256-bit key (raw or hex); keys of another length are refused | — | `EncryptedValueProcessorTest::testEncryptDecryptRoundTrip`, `testInvalidKeyLengthThrows`, `testRoundTripWithHexKey` |
-| V11.3.3 authenticated encryption | 2 | the GCM tag is checked on every decryption; a wrong key or a tampered value fails (CFG_2841), never with a wrong plaintext | — | `testTamperedCiphertextThrows`, `testWrongKeyCannotDecrypt` |
-| V11.5.1 CSPRNG | 2 | each encryption takes a fresh 96-bit nonce from `random_bytes()` | generate the key with a CSPRNG | `testSamePlaintextProducesDifferentCiphertext` |
+| V1.5.2 safe deserialization | 2 | YAML, TOML, INI and JSON are parsed, never evaluated; YAML tags such as `!!php/object`, anchors, aliases and merge keys are rejected (CFG_2822) | treat PHP configuration files as code: they are executed | `YamlEdgeCasesTest::detectsTypeTag`, `YamlEdgeCasesTest::detectsAnchor`, `YamlEdgeCasesTest::detectsAlias`, `YamlEdgeCasesTest::detectsMergeKey`, `YamlEdgeCasesTest` |
+| V2.2.1 input validation | 1 | `SchemaValidator` checks required keys and types when the configuration is sealed; `int:`, `float:` and `bool:` reject what does not convert; strict interpolation, the default, fails on an undefined variable (CFG_2830) | declare a schema; leave interpolation strict | `ConfigurationPipelineTest::schemaValidationAtSealTime`, `TypeCastProcessorTest::numericCastsRejectWhatIsNotANumber`, `TypeCastProcessorTest::boolCastThrowsOnInvalidValue`, `TypeCastProcessorTest::fileReadFailureIsNotAnEmptyString`, `EnvironmentProcessorTest::strictModeIsTheDefault`, `EnvironmentProcessorTest::strictModeThrowsOnUndefinedVariable` |
+| V11.3.2, V11.2.3 approved cipher, 128-bit security | 1–2 | `ENC(...)` is AES-256-GCM with a 256-bit key (raw or hex); keys of another length are refused | — | `EncryptedValueProcessorTest::encryptDecryptRoundTrip`, `EncryptedValueProcessorTest::invalidKeyLengthThrows`, `EncryptedValueProcessorTest::roundTripWithHexKey` |
+| V11.3.3 authenticated encryption | 2 | the GCM tag is checked on every decryption; a wrong key or a tampered value fails (CFG_2841), never with a wrong plaintext | — | `EncryptedValueProcessorTest::tamperedCiphertextThrows`, `EncryptedValueProcessorTest::wrongKeyCannotDecrypt` |
+| V11.5.1 CSPRNG | 2 | each encryption takes a fresh 96-bit nonce from `random_bytes()` | generate the key with a CSPRNG | `EncryptedValueProcessorTest::samePlaintextProducesDifferentCiphertext` |
 | V13.3.1 secrets management | 2 | values can be committed as `ENC(...)` and decrypt only when the configuration is sealed | keep the key in the environment or a secrets manager, never in a configuration file | `EcosystemIntegrationTest` |
 | V14.2.2 sensitive data in caches | 2 | `CacheBridge` stores the merged tree before the processors run, so `ENC(...)` stays encrypted and `${VAR}` unresolved in the cache | protect the cache as the files, which may hold plaintext | `CacheBridge` (see its docblock), `CacheBridgeTest` |
-| V15.3.5 strict types | 2 | typed reads (`getInt()`, `getBool()`, …) reject values of another type instead of coercing them | read through the typed accessors | `testGetIntThrowsForNonNumeric`, `testGetBoolThrowsForInvalidString`, `testGetBoolRejectsAFloat`, `testGetStringThrowsForArray` |
-| V16.4.1 log injection | 2 | the exception base escapes control and bidirectional characters in identifiers, so a crafted key cannot forge a log line | — | `ExceptionTest::testIdentifiersAreQuotedWithControlCharactersNeutralised` |
-| V16.5.1 generic error messages | 2 | messages name files, keys, lines, variables and types, never values, payloads or keys; keys and plaintexts are `#[\SensitiveParameter]`, so traces show a placeholder | do not log `all()` or `get()` results that may hold credentials | `SecretsStayOutOfMessagesTest`, `testKeysAndValuesStayOutOfStackTraces` |
-| V16.5.3 fail securely | 2 | a broken file during a reload keeps the last configuration that built and reports `ConfigReloadFailed`; an overlay loads only for its environment | configure a PSR-14 dispatcher or call `checkAndReload()`, so a failed reload is seen | `ReloadableConfigurationTest::testABrokenFileKeepsTheLastGoodConfigurationForReads`, `testOverlaysDoNotLoadWithoutAnEnvironment`, `testOverlaysOfAnotherEnvironmentDoNotLoad` |
+| V15.3.5 strict types | 2 | typed reads (`getInt()`, `getBool()`, …) reject values of another type instead of coercing them | read through the typed accessors | `ConfigurationTest::getIntThrowsForNonNumeric`, `ConfigurationTest::getBoolThrowsForInvalidString`, `ConfigurationTest::getBoolRejectsAFloat`, `ConfigurationTest::getStringThrowsForArray` |
+| V16.4.1 log injection | 2 | the exception base escapes control and bidirectional characters in identifiers, so a crafted key cannot forge a log line | — | `ExceptionTest::identifiersAreQuotedWithControlCharactersNeutralised` |
+| V16.5.1 generic error messages | 2 | messages name files, keys, lines, variables and types, never values, payloads or keys; keys and plaintexts are `#[\SensitiveParameter]`, so traces show a placeholder | do not log `all()` or `get()` results that may hold credentials | `SecretsStayOutOfMessagesTest`, `SecretsStayOutOfMessagesTest::keysAndValuesStayOutOfStackTraces` |
+| V16.5.3 fail securely | 2 | a failed file read is rejected rather than converted to an empty value; a broken file during a reload keeps the last configuration that built and reports `ConfigReloadFailed`; an overlay loads only for its environment | configure a PSR-14 dispatcher or call `checkAndReload()`, so a failed reload is seen | `TypeCastProcessorTest::fileReadFailureIsNotAnEmptyString`, `ReloadableConfigurationTest::aBrokenFileKeepsTheLastGoodConfigurationForReads`, `ConfigurationBuilderTest::overlaysDoNotLoadWithoutAnEnvironment`, `ConfigurationBuilderTest::overlaysOfAnotherEnvironmentDoNotLoad` |
 
 No secrets are committed: `kcode secret:scan` and its self-test run in CI.
 
@@ -105,7 +106,7 @@ No secrets are committed: `kcode secret:scan` and its self-test run in CI.
 - The toolchain is pinned in `devkit.php`; CI installs kcode with a verified
   checksum, pins every action by its full commit SHA and runs the
   dependency review on pull requests.
-- Release tags are created by the maintainer (Spec V4.3.3 §32).
+- Release tags are signed by the maintainer after the applicable gates pass (§32.2).
 
 ## Hardening checklist for applications
 

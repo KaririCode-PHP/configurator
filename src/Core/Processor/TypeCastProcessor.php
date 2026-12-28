@@ -173,6 +173,8 @@ final class TypeCastProcessor implements ValueProcessor
 
         $content = file_get_contents($value);
 
-        return $content !== false ? trim($content) : '';
+        return $content !== false
+            ? trim($content)
+            : throw TypeCastFailedException::fileUnreadable();
     }
 }
