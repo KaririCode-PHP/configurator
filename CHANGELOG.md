@@ -38,7 +38,9 @@ follows [Semantic Versioning](https://semver.org/).
   `{...}`, on a key or on a nested item, and a tag with one `!`, such as
   `!secret db`, anywhere (CFG_2822; they became text). If a file has such a value
   as text, put it in quotes. Values such as `*.log` and `*/5 * * * *` are still
-  text.
+  text. The check doubles the time to load a collection in `[...]` or `{...}`
+  that spans many lines: 400 lines took 0.2 to 1.5 seconds. Write a long list
+  with one `- ` per line instead.
 - Hot reload reads a changed PHP file again when OPcache is on. Before, a worker
   with `opcache.enable_cli=1` reported a reload and kept the old values. Where
   `opcache.restrict_api` refuses the call to OPcache, the reload goes on without
@@ -53,9 +55,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends. The
-  exceptions of this package keep their classes, families, codes and messages. Only code that builds
-  one of the seven concrete exceptions of `kariricode/exception` itself has to change: see its
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends.
+  Exception 3.0 changes no class, family, code or message of the exceptions of this package. Only code that
+  uses `InvalidCodeBlockException`, `InvalidErrorCodeTableException` or `InvalidFailureException` of
+  `kariricode/exception` may have to change: 3.0 replaces the last two by six classes, and every one is
+  built by a named constructor. See its
   [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - The docblock of every public type has an example that runs.
 - The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality

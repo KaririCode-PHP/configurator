@@ -1,6 +1,6 @@
 # QD-V4103-COMPLIANCE: kariricode/configurator
 
-**Status: INCOMPLETE — not admitted.** Release candidate 7.1.0, review on
+**Status: INCOMPLETE — not admitted.** Release candidate 7.0.2 (released as 7.1.0), review on
 2026-12-27. Measured revision: `a5320086c30f1c2614315348ade4f5e70fec1ee7`
 ([PR #24](https://github.com/KaririCode-PHP/configurator/pull/24),
 [CI 52111002399](https://github.com/KaririCode-PHP/configurator/actions/runs/52111002399)).
@@ -100,7 +100,7 @@ remaining coverage evidence and rerun the full owner-governed G6 for the
 new documentation-bound revision. No release or signed
 tag should proceed until the applicable gates are satisfied.
 
-## 7.1.0 successor review
+## 7.0.2 successor review
 
 The direct predecessor of this follow-up was
 [`baa804493523a16acd3c02c08395f874fc54e1e7`](https://github.com/KaririCode-PHP/configurator/commit/baa804493523a16acd3c02c08395f874fc54e1e7)

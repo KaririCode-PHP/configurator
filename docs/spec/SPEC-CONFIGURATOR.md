@@ -1,4 +1,4 @@
-# SPEC-CONFIGURATOR: KaririCode\Configurator 7.0
+# SPEC-CONFIGURATOR: KaririCode\Configurator 7.1
 
 ## 1. Overview
 
@@ -389,7 +389,7 @@ kariricode/contract ^2.11
 kariricode/dotenv 4.5+
 └── Integration\DotenvEnvironmentResolver      ← implements EnvironmentResolver
 
-kariricode/configurator 7.0
+kariricode/configurator 7.1
 └── every implementation and parameter is typed on the contracts above
 ```
 
