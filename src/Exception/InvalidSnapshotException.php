@@ -14,6 +14,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Thread-safety: immutable after construction.
  * Side effects: none.
  * Example: `throw InvalidSnapshotException::circularReference();`
+ *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\InvalidSnapshotException::circularReference();
+ * } catch (\KaririCode\Configurator\Exception\InvalidSnapshotException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
  * References: SPEC-CONFIGURATOR §5, ADR-014.
  *
  * @api

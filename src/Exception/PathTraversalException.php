@@ -26,6 +26,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: a loader confined to /app/config given '../secrets.php' throws
  * outsideBaseDirectory('../secrets.php').
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\PathTraversalException::outsideBaseDirectory('../settings.php');
+ * } catch (\KaririCode\Configurator\Exception\PathTraversalException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4.
  *
  * @api

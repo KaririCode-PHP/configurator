@@ -12,6 +12,7 @@ use KaririCode\Configurator\Core\Validator\SchemaValidator;
 use KaririCode\Configurator\Exception\InvalidSnapshotException;
 use KaririCode\Contract\Configuration\ValueProcessor;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -49,6 +50,7 @@ final class SealedStateBehaviorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function failedSealPreservesUnpublishedState(): void
     {
         $validator = $this->createMock(ConfigValidator::class);
@@ -134,6 +136,7 @@ final class SealedStateBehaviorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function arrayCyclesFailBeforeProcessorsAndDoNotSeal(): void
     {
         $cycle = [];
@@ -157,6 +160,7 @@ final class SealedStateBehaviorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function mixedObjectAndArrayCyclesAreRejected(): void
     {
         $record = new \stdClass();
@@ -168,18 +172,20 @@ final class SealedStateBehaviorTest extends TestCase
     }
 
     #[Test]
-    public function depthLimitIsEnforcedOnBothSidesOfTheBoundary(): void
+    public function aTreeAtTheDepthLimitIsSealed(): void
     {
-        $value = ['value' => true];
-        for ($i = 1; $i < 64; ++$i) {
-            $value = ['next' => $value];
-        }
+        $value = self::treeOfDepth(64);
 
         self::assertSame($value, new Configuration()->merge($value)->seal()->all());
+    }
 
+    #[Test]
+    #[Group('fail-closed')]
+    public function aTreePastTheDepthLimitIsRefused(): void
+    {
         $this->expectException(InvalidSnapshotException::class);
         $this->expectExceptionMessage('maximum container depth');
-        new Configuration()->merge(['next' => $value])->seal();
+        new Configuration()->merge(self::treeOfDepth(65))->seal();
     }
 
     /** @return iterable<string, array{\Closure(): mixed}> */
@@ -196,6 +202,7 @@ final class SealedStateBehaviorTest extends TestCase
     /** @param \Closure(): mixed $value */
     #[Test]
     #[DataProvider('valuesWithoutADefinedCopy')]
+    #[Group('fail-closed')]
     public function unsupportedRuntimeValuesDoNotBecomePublishedValues(\Closure $value): void
     {
         $this->expectException(InvalidSnapshotException::class);
@@ -227,6 +234,7 @@ final class SealedStateBehaviorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function unsupportedProcessorOutputLeavesRawConfigurationUnchanged(): void
     {
         $processor = $this->createMock(ValueProcessor::class);
@@ -261,6 +269,18 @@ final class SealedStateBehaviorTest extends TestCase
         self::assertNotSame($date, $published);
         self::assertNotSame($published, $configuration->get('date'));
     }
+
+    /** @return array<array-key, mixed> */
+    private static function treeOfDepth(int $containers): array
+    {
+        $tree = ['value' => true];
+        for ($depth = 1; $depth < $containers; ++$depth) {
+            $tree = ['next' => $tree];
+        }
+
+        return $tree;
+    }
+
     /** @param array<array-key, mixed> $array */
     private static function childRecord(array $array): \stdClass
     {
@@ -273,6 +293,7 @@ final class SealedStateBehaviorTest extends TestCase
         return $child;
     }
     #[Test]
+    #[Group('fail-closed')]
     public function sharedAcyclicTreeCannotExhaustSnapshotResources(): void
     {
         $tree = ['leaf' => true];
@@ -390,11 +411,16 @@ final class SealedStateBehaviorTest extends TestCase
     }
 
     #[Test]
-    public function snapshotNodeBudgetHasExactBoundary(): void
+    public function aTreeAtTheNodeBudgetIsSealed(): void
     {
         $configuration = new Configuration()->merge(array_fill(0, 100_000, true))->seal();
         self::assertSame(100_000, $configuration->count);
+    }
 
+    #[Test]
+    #[Group('fail-closed')]
+    public function aTreePastTheNodeBudgetIsRefused(): void
+    {
         $this->expectException(InvalidSnapshotException::class);
         $this->expectExceptionMessage('maximum node budget');
         new Configuration()->merge(array_fill(0, 100_001, true))->seal();

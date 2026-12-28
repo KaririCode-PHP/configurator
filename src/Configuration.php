@@ -55,6 +55,11 @@ use KaririCode\Configurator\Exception\InvalidSnapshotException;
  *     $config->load('/app/config/app.yaml')->merge(['app' => ['debug' => false]])->seal();
  *     $port = $config->getInt('server.port', 8080);
  *
+ * ```php
+ * $config = (new \KaririCode\Configurator\Configuration())->merge(['http' => ['port' => 8080]])->seal();
+ * assert($config->getInt('http.port') === 8080);
+ * ```
+ *
  * References: ADR-001, ADR-003, ADR-005; SPEC-CONFIGURATOR §5, §8. ARFA
  * 1.3 P1: an immutable value once sealed.
  *
@@ -142,7 +147,7 @@ final class Configuration implements Configurator
      *
      * @throws ImmutableViolationException When the configuration is sealed (CFG_2801)
      */
-    public function merge(array $data): self
+    public function merge(#[\SensitiveParameter] array $data): self
     {
         $this->guardMutable();
 
@@ -165,6 +170,7 @@ final class Configuration implements Configurator
      * A failed snapshot or validation leaves the raw configuration unpublished.
      *
      * @throws InvalidSnapshotException When the tree contains unsupported values, cycles or excessive nesting
+     * @throws ConfigurationException When a value processor cannot convert a value (UndefinedVariableException, TypeCastFailedException…) or the validator refuses the result (SchemaViolationsException)
      */
     public function seal(): self
     {
@@ -331,9 +337,8 @@ final class Configuration implements Configurator
     /**
      * Registers a custom loader for a specific file extension.
      *
-     * Calling this after seal() is allowed — loaders can be added
-     * for future use even on sealed configurations that are cloned
-     * and reloaded.
+     * A sealed configuration takes the loader but never uses it: it loads
+     * no more files, and neither does a clone, which stays sealed.
      */
     public function registerLoader(Loader $loader, string ...$extensions): self
     {
@@ -393,7 +398,7 @@ final class Configuration implements Configurator
      * @param array<array-key, mixed> $incoming
      * @return array<array-key, mixed>
      */
-    private function mergeCandidate(array $incoming): array
+    private function mergeCandidate(#[\SensitiveParameter] array $incoming): array
     {
         // RecursiveMerge is final and never writes to its arguments, so the default path needs no snapshot.
         if ($this->mergeStrategy instanceof RecursiveMerge) {

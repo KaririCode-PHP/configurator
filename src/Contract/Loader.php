@@ -28,6 +28,11 @@ use KaririCode\Configurator\Exception\InvalidReturnTypeException;
  *
  *     $config->registerLoader(new NeonLoader(), 'neon');
  *
+ * ```php
+ * function supportsJson(\KaririCode\Configurator\Contract\Loader $loader): bool { return $loader->supports('json'); }
+ * assert(supportsJson(new \KaririCode\Configurator\Core\Loader\JsonLoader()));
+ * ```
+ *
  * References: ADR-002, ADR-008, ADR-011. ARFA 1.3 P4: one format per
  * implementation.
  *

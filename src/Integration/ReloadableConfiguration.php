@@ -22,7 +22,8 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  * swapping it in, so a read sees the old or the new one, never a mix. A
  * rebuild that fails keeps the last good configuration and dispatches
  * ConfigReloadFailed: a read never fails because a file is broken, while
- * checkAndReload() and forceReload() rethrow (ADR-012).
+ * checkAndReload() and forceReload() rethrow (ADR-012). A changed PHP file
+ * is compiled again when OPcache is on and opcache.restrict_api allows it.
  *
  * Preconditions: the builder builds a sealed configuration every time;
  * the watched files are the ones the builder reads.
@@ -30,13 +31,20 @@ use Psr\EventDispatcher\EventDispatcherInterface;
  * Thread-safety: one instance per worker; a reload swaps the inner
  * configuration between two reads.
  *
- * Side effects: a read may stat the watched files, rebuild the
- * configuration and dispatch ConfigReloaded or ConfigReloadFailed.
+ * Side effects: a read may stat the watched files, drop the changed ones
+ * from OPcache, rebuild the configuration and dispatch ConfigReloaded or
+ * ConfigReloadFailed.
  *
  * Example:
  *
  *     $config = new ReloadableConfiguration($files, $builder, checkIntervalSec: 2.0, dispatcher: $dispatcher);
  *     $timeout = $config->getInt('http.timeout'); // reloads first when a file changed
+ *
+ * ```php
+ * $builder = \KaririCode\Configurator\ConfigurationBuilder::create();
+ * $config = new \KaririCode\Configurator\Integration\ReloadableConfiguration([], $builder, checkIntervalSec: 0.0);
+ * assert($config->getInt('http.port', 8080) === 8080);
+ * ```
  *
  * References: ADR-006, ADR-012. ARFA 1.3 P3: adaptive configuration for
  * long-running workers; P5: ConfigReloaded and ConfigReloadFailed.
@@ -66,8 +74,8 @@ final class ReloadableConfiguration implements Configurator
         private readonly float $checkIntervalSec = 5.0,
         private readonly ?EventDispatcherInterface $dispatcher = null,
     ) {
+        $this->fileMtimes = $this->currentMtimes();
         $this->inner = $this->builder->build();
-        $this->captureFileMtimes();
     }
 
     // ── Hot Reload ───────────────────────────────────────────────────────
@@ -199,8 +207,9 @@ final class ReloadableConfiguration implements Configurator
     /**
      * Builds the new configuration completely before swapping it in, so a
      * read sees the old or the new one, never a mix. The file times are
-     * recorded either way: a broken file is not rebuilt again until it
-     * changes.
+     * recorded before the build and kept either way: a broken file is not
+     * rebuilt again until it changes, and an edit made during the build
+     * counts as a change at the next check.
      *
      * @param list<string> $changedFiles
      *
@@ -209,42 +218,58 @@ final class ReloadableConfiguration implements Configurator
     private function reload(array $changedFiles): void
     {
         $startTime = hrtime(true);
+        $this->fileMtimes = $this->currentMtimes();
 
         try {
+            $this->forgetCompiled($changedFiles);
             $configuration = $this->builder->build();
         } catch (\Throwable $exception) {
-            $this->captureFileMtimes();
             $this->dispatcher?->dispatch(new ConfigReloadFailed($changedFiles, $exception));
 
             throw $exception;
         }
 
         $this->inner = $configuration;
-        $this->captureFileMtimes();
 
         $this->dispatcher?->dispatch(
             new ConfigReloaded($changedFiles, (hrtime(true) - $startTime) / 1_000_000),
         );
     }
 
+    /**
+     * Makes OPcache compile the changed files again: a worker that has it on
+     * (opcache.enable_cli) would run the version it compiled first. Files that
+     * OPcache does not hold are not affected. PHP warns when
+     * opcache.restrict_api refuses the call; the warning is ignored, because
+     * the application's error handler could turn it into a failed reload.
+     *
+     * @param list<string> $files
+     */
+    private function forgetCompiled(array $files): void
+    {
+        if (!function_exists('opcache_invalidate')) {
+            return;
+        }
+
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            foreach ($files as $file) {
+                opcache_invalidate($file, true);
+            }
+        } finally {
+            restore_error_handler();
+        }
+    }
+
     /** @return list<string> Files whose mtime changed */
     private function detectChanges(): array
     {
         $changed = [];
+        $current = $this->currentMtimes();
 
         foreach ($this->watchFiles as $file) {
-            if (!is_file($file)) {
-                continue;
-            }
-
-            clearstatcache(true, $file);
-            $currentMtime = filemtime($file);
-
-            if ($currentMtime === false) {
-                continue;
-            }
-
-            if ($currentMtime !== ($this->fileMtimes[$file] ?? null)) {
+            if (isset($current[$file]) && $current[$file] !== ($this->fileMtimes[$file] ?? null)) {
                 $changed[] = $file;
             }
         }
@@ -252,19 +277,20 @@ final class ReloadableConfiguration implements Configurator
         return $changed;
     }
 
-    private function captureFileMtimes(): void
+    /** @return array<string, int> The time of each watched file that exists */
+    private function currentMtimes(): array
     {
-        $this->fileMtimes = [];
+        $mtimes = [];
 
         foreach ($this->watchFiles as $file) {
-            if (is_file($file)) {
-                clearstatcache(true, $file);
-                $mtime = filemtime($file);
+            clearstatcache(true, $file);
+            $mtime = is_file($file) ? filemtime($file) : false;
 
-                if ($mtime !== false) {
-                    $this->fileMtimes[$file] = $mtime;
-                }
+            if ($mtime !== false) {
+                $mtimes[$file] = $mtime;
             }
         }
+
+        return $mtimes;
     }
 }

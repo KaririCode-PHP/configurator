@@ -34,6 +34,12 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  *     $processor = new EncryptedValueProcessor($_SERVER['CONFIG_KEY']);
  *     $password = $processor->process(EncryptedValueProcessor::encrypt('s3cr3t', $_SERVER['CONFIG_KEY']));
  *
+ * ```php
+ * $demoKey = bin2hex(random_bytes(32));
+ * $processor = new \KaririCode\Configurator\Core\Processor\EncryptedValueProcessor($demoKey);
+ * assert($processor->process($processor::encrypt('example value', $demoKey)) === 'example value');
+ * ```
+ *
  * References: NIST SP 800-38D (GCM), ADR-005, ADR-011; OWASP ASVS 5.0
  * V11 (cryptography), V13 (configuration secrets).
  *
@@ -94,7 +100,7 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
     }
 
     #[\Override]
-    public function process(mixed $value): mixed
+    public function process(#[\SensitiveParameter] mixed $value): mixed
     {
         if (!is_string($value)) {
             return $value;

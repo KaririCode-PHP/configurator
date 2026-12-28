@@ -7,6 +7,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 use KaririCode\Configurator\Exception\ParseErrorException;
 use KaririCode\Configurator\Exception\FileNotFoundException;
 use KaririCode\Configurator\Core\Loader\IniLoader;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -109,6 +110,66 @@ final class IniLoaderTest extends TestCase
         $result = $this->load("a.b.c.d = deep\n");
 
         self::assertSame('deep', self::at($result, 'a', 'b', 'c', 'd'));
+    }
+
+    // ── References ───────────────────────────────────────────────────────
+
+    /** @return iterable<string, array{string, array<array-key, mixed>}> */
+    public static function references(): iterable
+    {
+        yield 'without quotes' => ['a = ${KC_NOPE}', ['a' => '${KC_NOPE}']];
+        yield 'in double quotes' => ['a = "x ${KC_NOPE} y"', ['a' => 'x ${KC_NOPE} y']];
+        yield 'in single quotes' => ["a = '\${KC_NOPE}'", ['a' => '${KC_NOPE}']];
+        yield 'with a default' => ['a = ${KC_NOPE:5432}', ['a' => '${KC_NOPE:5432}']];
+        yield 'with a shell default' => ['a = ${KC_NOPE:-5432}', ['a' => '${KC_NOPE:-5432}']];
+        yield 'with nested defaults' => ['a = ${KC_A:${KC_B:x}}/${KC_C}', ['a' => '${KC_A:${KC_B:x}}/${KC_C}']];
+        yield 'the name of a php.ini setting' => ['a = ${memory_limit}', ['a' => '${memory_limit}']];
+        yield 'with characters INI gives a meaning' => ["a = \${KC_A:it's;a|b=(c)}\nb = 1", ['a' => '${KC_A:it\'s;a|b=(c)}', 'b' => 1]];
+        yield 'between text and a comment' => ['a = pre${KC_A}post ; ${KC_B}', ['a' => 'pre${KC_A}post']];
+        yield 'in a section, a dotted key and a list' => [
+            "[db]\nmain.host = \${KC_A}\nlist[] = \${KC_B}\nlist[] = 2",
+            ['db' => ['main' => ['host' => '${KC_A}'], 'list' => ['${KC_B}', 2]]],
+        ];
+        yield 'in single quotes inside double quotes' => ["a = \"host='\${KC_A}'\"", ['a' => "host='\${KC_A}'"]];
+        yield 'on the second line of a quoted value' => ["a = \"x\ny = \${KC_A} (z)\"\nb = 2", ['a' => "x\ny = \${KC_A} (z)", 'b' => 2]];
+        yield 'after an escaped backslash' => ['a = "C:\\\\${KC_A}"', ['a' => 'C:\\${KC_A}']];
+        yield 'after an escaped dollar' => ['a = "\\${KC_A}"', ['a' => '${KC_A}']];
+        yield 'after a backslash without quotes' => ['a = C:\\${KC_A}', ['a' => 'C:\\${KC_A}']];
+        yield 'after a carriage return' => ["b = 1\ra = \${KC_A}", ['b' => 1, 'a' => '${KC_A}']];
+        yield 'after a dollar and a quote' => ['a = p$"${KC_A}', ['a' => 'p$"${KC_A}']];
+        yield 'where a stray quote makes PHP read a key' => ["a = ''\${KC_A}'=b", ['a' => '', "'\${KC_A}'" => 'b']];
+        yield 'on an indented line' => ["  a = \${KC_A}", ['a' => '${KC_A}']];
+    }
+
+    /** @param array<array-key, mixed> $expected */
+    #[DataProvider('references')]
+    #[Test]
+    public function aReferenceReachesTheProcessorsAsItIsWritten(string $ini, array $expected): void
+    {
+        self::assertSame($expected, $this->load($ini));
+    }
+
+    #[Test]
+    public function phpStillReplacesReferencesInSectionNamesKeysAndExpressions(): void
+    {
+        putenv('KC_INI_TEST=5');
+
+        try {
+            self::assertSame(
+                ['5' => ['a' => ['5' => 'x'], 'b' => 7]],
+                $this->load("[\${KC_INI_TEST}]\na[\${KC_INI_TEST}] = x\nb = \${KC_INI_TEST} | 2"),
+            );
+        } finally {
+            putenv('KC_INI_TEST');
+        }
+    }
+
+    #[Test]
+    public function aReferenceThatIsNotClosedIsASyntaxError(): void
+    {
+        $this->expectException(ParseErrorException::class);
+
+        $this->load("a = \${KC_NOPE\nb = 1}");
     }
 
     // ── Errors ───────────────────────────────────────────────────────────

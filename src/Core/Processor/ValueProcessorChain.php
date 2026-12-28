@@ -25,6 +25,11 @@ use KaririCode\Contract\Configuration\ValueProcessor;
  *     $chain = new ValueProcessorChain()->add(new EnvironmentProcessor())->add(new TypeCastProcessor());
  *     $data = $chain->processArray(['port' => '${PORT:int:8080}']);
  *
+ * ```php
+ * $chain = (new \KaririCode\Configurator\Core\Processor\ValueProcessorChain())->add(new \KaririCode\Configurator\Core\Processor\TypeCastProcessor());
+ * assert($chain->processArray(['port' => 'int:8080']) === ['port' => 8080]);
+ * ```
+ *
  * References: ADR-005; GoF Chain of Responsibility. ARFA 1.3 P2:
  * composed transformations.
  *
@@ -71,7 +76,7 @@ final class ValueProcessorChain
      *
      * @return array<array-key, mixed>
      */
-    public function processArray(array $data): array
+    public function processArray(#[\SensitiveParameter] array $data): array
     {
         return $this->walk($data);
     }
@@ -88,11 +93,16 @@ final class ValueProcessorChain
      *
      * @return array<array-key, mixed>
      */
-    private function walk(array $data): array
+    private function walk(#[\SensitiveParameter] array $data): array
     {
-        return array_map(
-            fn(mixed $value): mixed => is_array($value) ? $this->walk($value) : $this->processValue($value),
-            $data,
-        );
+        $processed = [];
+
+        // A loop, not array_map(): PHP records the arguments of its own functions in a stack trace, values included.
+        /** @var mixed $value configuration leaves are untyped; Psalm reports MixedAssignment for any mixed value, even one narrowed next (E-077). */
+        foreach ($data as $key => $value) {
+            $processed += [$key => is_array($value) ? $this->walk($value) : $this->processValue($value)];
+        }
+
+        return $processed;
     }
 }

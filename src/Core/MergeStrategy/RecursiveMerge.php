@@ -26,6 +26,11 @@ use KaririCode\Configurator\Contract\MergeStrategy;
  *     $merged = new RecursiveMerge()->merge(['db' => ['host' => 'a', 'port' => 5432]], ['db' => ['host' => 'b']]);
  *     // ['db' => ['host' => 'b', 'port' => 5432]]
  *
+ * ```php
+ * $merger = new \KaririCode\Configurator\Core\MergeStrategy\RecursiveMerge();
+ * assert($merger->merge(['http' => ['host' => 'localhost']], ['http' => ['port' => 8080]]) == [ 'http' => ['port' => 8080, 'host' => 'localhost']]);
+ * ```
+ *
  * References: ADR-001. ARFA 1.3 P2: a pure combination of two trees.
  *
  * @since 4.2.0

@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Validator;
 
 use KaririCode\Configurator\Exception\SchemaViolationsException;
 use KaririCode\Configurator\Core\Validator\SchemaValidator;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +30,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function failsOnMissingRequiredKey(): void
     {
         $validator = new SchemaValidator([
@@ -60,6 +62,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function failsOnTypeMismatch(): void
     {
         $validator = new SchemaValidator([
@@ -96,6 +99,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function collectsMultipleViolations(): void
     {
         $validator = new SchemaValidator([
@@ -142,6 +146,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function aNullableTypeIsCheckedWithoutItsMarker(): void
     {
         try {
@@ -153,6 +158,7 @@ final class SchemaValidatorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function everyViolationIsReportedAfterAnAbsentOptionalKey(): void
     {
         try {
@@ -207,5 +213,32 @@ final class SchemaValidatorTest extends TestCase
         }
 
         $validator->validate(['a' => 'x', 'b' => 'y', 'c' => 1]);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aCompositeAccumulatesTypedFailuresAndContinuesValidation(): void
+    {
+        $required = self::createStub(\KaririCode\Configurator\Contract\ConfigValidator::class);
+        $requiredFailure = \KaririCode\Configurator\Exception\RequiredMissingException::atPath('host');
+        $required->method('validate')->willThrowException($requiredFailure);
+        $typed = self::createStub(\KaririCode\Configurator\Contract\ConfigValidator::class);
+        $typeFailure = \KaririCode\Configurator\Exception\TypeConstraintException::atPath('port', 'int', 'string');
+        $typed->method('validate')->willThrowException($typeFailure);
+        $validator = new \KaririCode\Configurator\Core\Validator\CompositeValidator(
+            $required,
+            $typed,
+            new SchemaValidator(['credentials' => 'array']),
+        );
+
+        try {
+            $validator->validate([]);
+            self::fail('the composite must reject all three violations');
+        } catch (SchemaViolationsException $exception) {
+            self::assertSame(
+                [...$requiredFailure->violations, ...$typeFailure->violations, "Missing required key: 'credentials'."],
+                $exception->violations,
+            );
+        }
     }
 }

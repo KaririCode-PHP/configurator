@@ -24,6 +24,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `withFile('/app/config/app.xml')` throws noLoaderFor('xml') when
  * the configuration is built.
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\UnsupportedFormatException::noLoaderFor('xml');
+ * } catch (\KaririCode\Configurator\Exception\UnsupportedFormatException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4.
  *
  * @api

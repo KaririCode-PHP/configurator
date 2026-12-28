@@ -25,6 +25,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: a PHP file that returns `'production'` throws
  * notAnArray('/app/config/app.php', 'string').
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\InvalidReturnTypeException::notAnArray('/app/config/app.php', 'string');
+ * } catch (\KaririCode\Configurator\Exception\InvalidReturnTypeException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4, E-047.
  *
  * @api

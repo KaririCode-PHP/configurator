@@ -29,6 +29,11 @@ use KaririCode\Configurator\Contract\ConfigValidator;
  *     $validator = new CompositeValidator(new SchemaValidator($providerSchema), new TlsPolicyValidator());
  *     $validator->validate($data); // one exception with the violations of both
  *
+ * ```php
+ * $validator = new \KaririCode\Configurator\Core\Validator\CompositeValidator(new \KaririCode\Configurator\Core\Validator\SchemaValidator(['port' => 'int']));
+ * $validator->validate(['port' => 8080]);
+ * ```
+ *
  * References: SPEC-CONFIGURATOR §4, §7, ADR-011. ARFA 1.3 P5: every
  * violation reported in one pass.
  *
@@ -47,7 +52,7 @@ final readonly class CompositeValidator implements ConfigValidator
     }
 
     #[\Override]
-    public function validate(array $data): void
+    public function validate(#[\SensitiveParameter] array $data): void
     {
         $reports = [];
 

@@ -12,7 +12,8 @@ use KaririCode\Configurator\Contract\Loader;
 /**
  * Loads PHP files that return an array, the fastest format once OPcache
  * holds the compiled file, and the only one that may compute values
- * (getenv(), conditionals, closures).
+ * (getenv(), conditionals). The values are plain data: a closure in the
+ * array is refused when the configuration is sealed (CFG_2802).
  *
  * The path is resolved to its real path (symlinks and `..` followed) and
  * the file runs in a static closure, so it cannot reach the loader.
@@ -29,6 +30,18 @@ use KaririCode\Configurator\Contract\Loader;
  * Example:
  *
  *     $data = new PhpLoader()->load('/app/config/app.php');
+ *
+ * ```php
+ * $file = tempnam(sys_get_temp_dir(), 'kc-config-');
+ * assert(is_string($file));
+ * try {
+ *     file_put_contents($file, '<?php return ["port" => 8080];');
+ *     assert((new \KaririCode\Configurator\Core\Loader\PhpLoader())->load($file) === ['port' => 8080]);
+ *     assert((new \KaririCode\Configurator\Core\Loader\PhpLoader())->supports('php'));
+ * } finally {
+ *     unlink($file);
+ * }
+ * ```
  *
  * References: ADR-011; OWASP ASVS 5.0 V15 (the configuration is code the
  * deployment trusts). ARFA 1.3 P4: one format per loader.

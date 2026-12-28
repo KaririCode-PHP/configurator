@@ -18,6 +18,11 @@ namespace KaririCode\Configurator\Event;
  *
  *     $listeners->listen(ConfigSealed::class, static fn(ConfigSealed $event) => $sections = $event->keys);
  *
+ * ```php
+ * $event = new \KaririCode\Configurator\Event\ConfigSealed(['http']);
+ * assert($event->keys === ['http']);
+ * ```
+ *
  * References: ADR-003; PSR-14. ARFA 1.3 P5: observable lifecycle.
  *
  * @since 4.2.0

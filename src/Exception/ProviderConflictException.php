@@ -28,6 +28,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `throw ProviderConflictException::namespaceTaken('cache.redis',
  * 'cache');`
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\ProviderConflictException::namespaceTaken('cache', 'filesystem');
+ * } catch (\KaririCode\Configurator\Exception\ProviderConflictException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; SPEC-CONFIGURATOR §7.
  *
  * @api

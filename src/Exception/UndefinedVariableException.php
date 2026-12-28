@@ -27,6 +27,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `${DB_HOST}` without DB_HOST in the environment throws
  * withoutDefault('DB_HOST').
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\UndefinedVariableException::withoutDefault('PORT');
+ * } catch (\KaririCode\Configurator\Exception\UndefinedVariableException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4.
  *
  * @api

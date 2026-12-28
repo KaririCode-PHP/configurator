@@ -6,6 +6,7 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Processor;
 
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Processor\EncryptedValueProcessor;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -113,6 +114,7 @@ final class EncryptedValueProcessorTest extends TestCase
     // ── Error cases ──────────────────────────────────────────────────────
 
     #[Test]
+    #[Group('fail-closed')]
     public function invalidKeyLengthThrows(): void
     {
         $this->expectException(\KaririCode\Configurator\Exception\InvalidEncryptionKeyException::class);
@@ -133,6 +135,7 @@ final class EncryptedValueProcessorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function tamperedCiphertextThrows(): void
     {
         $processor = new EncryptedValueProcessor($this->rawKey);
@@ -147,6 +150,7 @@ final class EncryptedValueProcessorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function wrongKeyCannotDecrypt(): void
     {
         $processor = new EncryptedValueProcessor(random_bytes(32));

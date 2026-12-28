@@ -24,6 +24,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: `$processor->encrypt($value)` throws refusedByOpenSsl() when
  * openssl_encrypt() returns false.
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\EncryptionFailedException::refusedByOpenSsl();
+ * } catch (\KaririCode\Configurator\Exception\EncryptionFailedException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; Specification 4.8.1 §8.4.
  *
  * @api

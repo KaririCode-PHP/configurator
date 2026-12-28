@@ -30,6 +30,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  * Example: a TOML file with `[server` throws
  * unparseable('/app/config/app.toml', malformedTableHeader()).
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\ParseErrorException::malformedTableHeader();
+ * } catch (\KaririCode\Configurator\Exception\ParseErrorException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-013, ADR-014; YAML 1.2.2; TOML 1.0.0;
  * Specification 4.8.1 §8.4, E-047.
  *

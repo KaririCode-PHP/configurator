@@ -6,6 +6,9 @@ namespace KaririCode\Configurator\Tests\Unit\Core\Processor;
 
 use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
+use KaririCode\Configurator\Exception\TypeCastFailedException;
+use KaririCode\Configurator\Tests\Unit\Core\Processor\Fixture\FailingFileReadStream;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -79,6 +82,7 @@ final class TypeCastProcessorTest extends TestCase
     /** Spec V4.3.3 §8.3: a cast that does not apply fails instead of becoming 0. */
     #[\PHPUnit\Framework\Attributes\DataProvider('invalidNumbers')]
     #[Test]
+    #[Group('fail-closed')]
     public function numericCastsRejectWhatIsNotANumber(string $value): void
     {
         $this->expectException(ConfigurationException::class);
@@ -127,6 +131,49 @@ final class TypeCastProcessorTest extends TestCase
     }
 
     #[Test]
+    public function anEmptyReadableFileRemainsAnEmptyString(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'kc-empty-');
+        self::assertIsString($path);
+
+        try {
+            self::assertSame('', $this->processor->process('file:' . $path));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function fileReadFailureIsNotAnEmptyString(): void
+    {
+        $scheme = 'kc-configurator-read-failure';
+        $path = $scheme . '://file';
+        self::assertTrue(stream_wrapper_register($scheme, FailingFileReadStream::class));
+        $warnings = 0;
+        set_error_handler(static function () use (&$warnings): bool {
+            ++$warnings;
+
+            return true;
+        }, E_WARNING);
+
+        try {
+            // The fixture can be statted as a readable file but refuses the read.
+            self::assertTrue(is_file($path));
+            self::assertTrue(is_readable($path));
+            $this->expectException(TypeCastFailedException::class);
+            $this->expectExceptionCode(2831);
+            $this->expectExceptionMessage("Type cast to 'file' failed: the file is not readable.");
+            $this->processor->process('file:' . $path);
+        } finally {
+            restore_error_handler();
+            stream_wrapper_unregister($scheme);
+            self::assertSame(1, $warnings);
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
     public function fileRejectsADirectoryAndAMissingPath(): void
     {
         foreach ([sys_get_temp_dir(), sys_get_temp_dir() . '/kariricode-missing-' . bin2hex(random_bytes(4))] as $path) {
@@ -171,6 +218,7 @@ final class TypeCastProcessorTest extends TestCase
     }
 
     #[Test]
+    #[Group('fail-closed')]
     public function boolCastThrowsOnInvalidValue(): void
     {
         $this->expectException(ConfigurationException::class);
@@ -248,6 +296,18 @@ final class TypeCastProcessorTest extends TestCase
     }
 
     // ── Custom caster ────────────────────────────────────────────────────
+
+    #[Test]
+    public function overridesFileCasterOnlyOnTheRegisteredInstance(): void
+    {
+        $path = sys_get_temp_dir() . '/kariricode-missing-' . bin2hex(random_bytes(4));
+        $this->processor->registerCaster('file', static fn(string $v): string => 'custom:' . $v);
+
+        self::assertSame('custom:' . $path, $this->processor->process('file:' . $path));
+        $this->expectException(ConfigurationException::class);
+        $this->expectExceptionCode(2831);
+        new TypeCastProcessor()->process('file:' . $path);
+    }
 
     #[Test]
     public function customCasterRegistration(): void

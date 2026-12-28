@@ -26,6 +26,15 @@ use KaririCode\Exception\ConfigurationException as ConfigurationBase;
  *
  * Example: a YAML file with `base: &defaults` throws anchor(1).
  *
+ * ```php
+ * try {
+ *     throw \KaririCode\Configurator\Exception\UnsupportedYamlFeatureException::anchor(3);
+ * } catch (\KaririCode\Configurator\Exception\UnsupportedYamlFeatureException $error) {
+ *     assert($error instanceof \KaririCode\Configurator\Exception\ConfigurationException);
+ *     assert($error->getMessage() !== '');
+ * }
+ * ```
+ *
  * References: ADR-011, ADR-014; YAML 1.2.2; Specification 4.8.1 §8.4.
  *
  * @api
@@ -75,7 +84,7 @@ final class UnsupportedYamlFeatureException extends ConfigurationBase implements
     public static function typeTag(int $line): self
     {
         $failure = new self(
-            message: "Unsupported YAML feature at line {$line}: YAML type tags (!!type) are not supported. " . self::YAML_ADVICE,
+            message: "Unsupported YAML feature at line {$line}: YAML type tags (!!type, !name) are not supported. " . self::YAML_ADVICE,
         );
         $failure->lineNumber = $line;
 

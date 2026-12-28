@@ -35,7 +35,7 @@
     "require": {
         "php": "^8.4",
         "kariricode/contract": "^2.11",
-        "kariricode/exception": "^2.0.3"
+        "kariricode/exception": "^3.0"
     },
     "require-dev": {
         "psr/container": "^2.0",
@@ -80,7 +80,8 @@
             "@composer audit --locked",
             "@composer audit --locked --working-dir=.kcode",
             "kcode secret:scan",
-            "kcode secret:scan --self-test"
+            "kcode secret:scan --self-test",
+            "kcode test --group=fail-closed"
         ],
         "sbom": "kcode sbom sbom.cdx.json",
         "cs-check": "kcode cs:fix --check",
@@ -110,7 +111,7 @@
                 "version": "5.0",
                 "level": 2
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
             "error-code-range": "CFG 2800–2899"
         },
         "branch-alias": {
