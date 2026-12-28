@@ -84,7 +84,7 @@ CFG_2822 (they were 1102 and 1007). Messages describe the broken line,
 by the key it declares or the kind of line, instead of repeating it, so
 a value on a broken line does not reach a log.
 
-## Amendment (7.0.2)
+## Amendment (7.1.0)
 
 The parser still read some YAML as something else: an integer beyond 64
 bits became the largest one, and an anchor, an alias or a tag inside a

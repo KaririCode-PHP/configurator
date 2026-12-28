@@ -127,7 +127,7 @@ Another format is one class that implements `Loader`. Details:
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3 or ^3.0
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 
 ## Installation
 
@@ -453,8 +453,8 @@ composer perf-cachegrind  # the instructions of a build and of the reads, where 
 - [SPEC-CONFIGURATOR: KaririCode\Configurator 7.0](docs/spec/SPEC-CONFIGURATOR.md)
 - [Architecture decision records](docs/adr) (15)
 - [Snapshot isolation: local benchmark](docs/ARFA-SNAPSHOT-BENCHMARK.md)
-- [QD-V4110-COMPLIANCE: kariricode/configurator 7.0.2](docs/quality/QD-V4110-COMPLIANCE.md)
-- [QD-V4103-COMPLIANCE: an earlier candidate of 7.0.2](docs/quality/QD-V4103-COMPLIANCE.md)
+- [QD-V4110-COMPLIANCE: kariricode/configurator 7.1.0](docs/quality/QD-V4110-COMPLIANCE.md)
+- [QD-V4103-COMPLIANCE: an earlier candidate of 7.1.0](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/configurator](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/configurator](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/configurator 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)

@@ -91,7 +91,7 @@ errors are LoaderException CFG_2820 and unsupported features CFG_2823
 loader captures warnings without throwing from its handler, and messages
 no longer repeat values.
 
-## Amendment (7.0.2)
+## Amendment (7.1.0)
 
 `parse_ini_string()` replaces `${NAME}` itself, from php.ini settings and
 the process, before a value processor runs, so strict interpolation

@@ -460,7 +460,7 @@ final class ArfaConformanceTest extends TestCase
         );
 
         self::assertSame('^2.11', self::at($composer, 'require', 'kariricode/contract'));
-        self::assertSame('^2.0.3 || ^3.0', self::at($composer, 'require', 'kariricode/exception'), 'both majors of kariricode/exception are accepted');
+        self::assertSame('^3.0', self::at($composer, 'require', 'kariricode/exception'), 'the support of kariricode/exception 2.x has ended');
 
         // Spec V4.3.3 §31: PHP, kariricode/contract, kariricode/exception and PSR interfaces only.
         $runtime = array_keys((array) self::at($composer, 'require'));

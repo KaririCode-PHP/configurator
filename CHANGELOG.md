@@ -6,7 +6,7 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [7.0.2] — 2026-12-28
+## [7.1.0] — 2026-12-28
 
 ### Security
 
@@ -53,7 +53,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Accept kariricode/exception 3.x beside 2.x.
+- **`kariricode/exception` ^3.0 is required.** 2.x is no longer accepted, because its support ends. The
+  exceptions of this package keep their classes, families, codes and messages. Only code that builds
+  one of the seven concrete exceptions of `kariricode/exception` itself has to change: see its
+  [upgrade guide](https://github.com/KaririCode-PHP/exception/blob/main/UPGRADE.md#upgrading-from-2x-to-30).
 - The docblock of every public type has an example that runs.
 - The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
   record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
@@ -402,8 +405,8 @@ First release: PHP, JSON and YAML loaders (YAML through symfony/yaml), a
 tree-map storage, overwrite and strict merge strategies, and an automatic
 validator, for PHP 8.3.
 
-[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.2...HEAD
-[7.0.2]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.1...v7.0.2
+[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.1.0...HEAD
+[7.1.0]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.1...v7.1.0
 [7.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.0...v7.0.1
 [7.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.1...v7.0.0
 [6.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.0...v6.0.1
