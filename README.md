@@ -6,14 +6,24 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
 Configuration from YAML, TOML, INI, JSON and PHP files, with interpolation, typed casts, schema checks and hot reload.
 
-Loads PHP, JSON, YAML, INI and TOML files, merges them with environment overlays, interpolates `${VAR}`, applies type casts and decrypts `ENC(...)` values, validates the result against a schema, and serves it through typed dot-notation reads. Once sealed, a configuration is immutable.
+The settings of an application come from several places: files in different
+formats, one set per environment, variables of the server, secrets, and defaults
+of the packages it uses. This library joins them into one checked, read-only
+configuration, and can stop the boot when something is missing or wrong. Use it to
+give a web application or a command its settings per environment, keep encrypted
+passwords next to ordinary settings, let a package declare its own defaults, or
+change the settings of a running worker without a restart.
+
+It works in any PHP 8.4 project, without a framework or a running service. The
+YAML and TOML parsers are built in.
 
 ## Contents
 
+- [Overview](#overview)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -35,22 +45,89 @@ Loads PHP, JSON, YAML, INI and TOML files, merges them with environment overlays
 - [Changelog](#changelog)
 - [License](#license)
 
+## Overview
+
+A builder takes your sources in a fixed order of priority, merges them, replaces
+variables, converts and decrypts values, checks the result against a schema and
+seals it. After that your code reads settings by path, such as `database.host`,
+with the type it expects, and nothing can change them.
+
+| You want to | Use | See |
+|---|---|---|
+| keep production settings apart from development ones | environment overlays such as `app.production.php` | [Usage](#usage) |
+| fail at boot when `DB_HOST` is not set | strict interpolation | [Environment interpolation](#environment-interpolation) |
+| read variables from a `.env` file or a vault | an environment resolver | [Dotenv](#dotenv), [Resolvers](#resolvers) |
+| commit a password in encrypted form | `ENC(...)` values | [Encrypted values](#encrypted-values) |
+| read a secret mounted as a file | the `file:` prefix | [Value processors](#value-processors) |
+| see every wrong or missing setting in one report | a schema | [Providers and schema](#providers-and-schema) |
+| ship a package with its own default settings | a config provider | [Providers and schema](#providers-and-schema) |
+| change settings in a long-running worker | hot reload | [Hot reload](#hot-reload) |
+
+**Boundaries.** The application decides which files are trusted, holds the
+encryption key and chooses the environment name. The library reads settings; it
+does not write them back or store secrets for you. Reading `.env` files is the
+work of [`kariricode/dotenv`](https://github.com/KaririCode-PHP/dotenv).
+
 ## Features
 
-- Five formats, with built-in YAML and TOML parsers (no symfony/yaml, no TOML library) that fail loudly on what they do not support.
-- Typed reads: `getString()`, `getInt()`, `getFloat()`, `getBool()`, `getArray()`; `get()` and `has()` never throw.
-- Environment overlays (`app.production.php` over `app.php`), recursive merge by default.
-- A value processor chain run at seal time: `${VAR:default}` interpolation (strict by default), type prefixes (`int:`, `bool:`, `json:`, `file:`…) and AES-256-GCM `ENC(...)` values.
-- Schema validation that reports every violation at once; config providers that declare their defaults and schema.
-- Hot reload for long-running workers that keeps the last good configuration when a file breaks.
-- PSR-11, PSR-14 and PSR-16 bridges; Dotenv integration through the contract's `EnvironmentResolver`.
-- Coded exceptions (`CFG_2800`–`CFG_2861`) whose messages never carry configuration values.
+**Sources**
+
+| Format | Read by | Choose it for |
+|---|---|---|
+| PHP | `require`, so the file is trusted code | values that are computed |
+| YAML, a subset of 1.2 | built-in parser | nested settings people edit |
+| TOML, a subset of 1.0 | built-in parser | strict typed settings |
+| INI | PHP's own parser | flat sections |
+| JSON | PHP's own parser | files that tools generate |
+
+Another format is one class that implements `Loader`. Details:
+[Parsers](#parsers).
+
+- **Order and overlays.** Package defaults, directories, the files of the chosen
+  environment, single files, then values set in code. [Usage](#usage)
+- **Merging.** Key by key by default, with lists replaced whole; or a whole
+  top-level section at a time; or your own `MergeStrategy`.
+  [ADR-001](docs/adr/ADR-001-recursive-merge-default.md)
+
+**Values**
+
+- **Variables.** `${VAR}` with nested defaults, from the process, a `.env` store, a
+  map for tests or several sources in order.
+  [Environment interpolation](#environment-interpolation)
+- **Conversion.** Prefixes turn text into integers, booleans, JSON, lists or the
+  content of a file, and you can add your own. [Value processors](#value-processors)
+- **Encryption.** AES-256-GCM values, decrypted when the configuration is sealed.
+  [Encrypted values](#encrypted-values)
+
+**Checks and reads**
+
+- **Schema.** Types and required keys, with all violations in one failure; a
+  validator of your own can run beside it.
+  [Providers and schema](#providers-and-schema)
+- **Typed reads.** String, integer, float, boolean and array, by path and with a
+  default. A value that cannot be read as that type fails, with the path in the
+  message. [Usage](#usage)
+- **Immutable result.** A sealed configuration holds plain data and refuses
+  changes. [ADR-003](docs/adr/ADR-003-seal-pattern-immutability.md)
+- **Failures without secrets.** Each failure is a class with a code, and no message
+  repeats a value. [Errors](#errors)
+
+**In a running application**
+
+- **Hot reload.** A worker rebuilds its settings when a watched file changes, and
+  keeps the last good ones when the new file is broken.
+  [Hot reload](#hot-reload)
+- **Package defaults.** A component declares its settings and their types in a
+  `ConfigProvider`. [Providers and schema](#providers-and-schema)
+- **Integrations.** PSR-14 events, a PSR-16 cache for parsed files, a factory for a
+  PSR-11 container and a step for `kariricode/processor-pipeline`, all optional.
+  [Bridges](#bridges)
 
 ## Requirements
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3 or ^3.0
 
 ## Installation
 
@@ -67,7 +144,7 @@ composer require kariricode/configurator
 
 ## Usage
 
-After installing the package, save this example as `configuration.php` in the Composer project root and run `php -d zend.assertions=1 -d assert.exception=1 configuration.php`. No directory or external service is required; the assertions demonstrate typed reads from a sealed configuration.
+After installing the package, save this example as `configuration.php` in the Composer project root and run `php -d zend.assertions=1 -d assert.exception=1 configuration.php`. It needs no file and no service. The assertions check the typed reads.
 
 ```php
 <?php
@@ -89,6 +166,8 @@ $config = ConfigurationBuilder::create()
 assert($config->getString('database.host') === 'localhost');
 assert($config->getBool('app.debug') === false);
 assert($config->getInt('server.port') === 8080);
+
+echo $config->getInt('server.port'), PHP_EOL; // 8080
 ```
 
 For file-based configuration, add `->withDirectory(__DIR__ . '/config')`, `->withEnvironment('production')` and, when interpolating environment variables, `->withEnvInterpolation()` before `->build()`. A directory loads its base files, sorted by name, then the overlays of the selected environment:
@@ -150,7 +229,7 @@ The store's values win; variables it does not define come from the process (`$_E
 
 | Resolver | Source |
 |---|---|
-| `SystemEnvironmentResolver` | `$_ENV`, then `$_SERVER`, then `getenv()` (the default) |
+| `SystemEnvironmentResolver` | `$_ENV`, then `$_SERVER`, then `getenv()` (the default); `HTTP_*` names have a rule of their own ([Limits](#limits)) |
 | `InMemoryEnvironmentResolver` | a map, for tests and tools |
 | `CompositeEnvironmentResolver` | several resolvers in priority order |
 | `DotenvEnvironmentResolver` | a loaded `.env` store (kariricode/dotenv) |
@@ -190,7 +269,7 @@ $config = ConfigurationBuilder::create()
 ```
 
 ```text
-"${HTTP_PORT}" → EnvironmentProcessor → "int:8080" → TypeCastProcessor → 8080
+"${APP_PORT}" → EnvironmentProcessor → "int:8080" → TypeCastProcessor → 8080
 ```
 
 | Prefix | Result |
@@ -270,11 +349,11 @@ $config->getString('app.name'); // checks the files at most once per interval
 
 All parsers fail loudly: malformed files raise `ParseErrorException` (`CFG_2820`) with the file, and unsupported features `UnsupportedYamlFeatureException` (`CFG_2822`) or `UnsupportedTomlFeatureException` (`CFG_2823`).
 
-**YAML** (subset of 1.2): block and flow collections, lists of objects, sequences at the parent key's indentation, multi-line flow collections; plain, single- and double-quoted scalars with the escape set; block scalars `|` and `>` with chomping and indentation indicators; integers in four radixes, `.inf`, `.nan`. Unsupported: anchors, aliases, merge keys, type tags, tab indentation, quoted scalars spanning lines, a flow collection as the whole document.
+**YAML** (subset of 1.2): block and flow collections, lists of objects, sequences at the parent key's indentation, multi-line flow collections; plain, single- and double-quoted scalars with the escape set; block scalars `|` and `>` with chomping and indentation indicators; overflow-checked integers in four radixes, `.inf`, `.nan`. Unsupported: anchors, aliases, merge keys, tags, tab indentation, quoted scalars spanning lines, a flow collection as the whole document.
 
 **TOML** (subset of 1.0): bare, quoted and dotted keys, tables, strings, overflow-checked integers, floats, booleans, arrays, single-line inline tables; invalid documents are rejected with the line. Unsupported: arrays of tables, multi-line strings, dates.
 
-**INI**: PHP's `parse_ini_string()` with sections and typed values; dotted keys nest.
+**INI**: PHP's `parse_ini_string()` with sections and typed values; dotted keys nest. A `${NAME}` in a value reaches the interpolation, with or without quotes.
 
 Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/spec/SPEC-CONFIGURATOR.md).
 
@@ -282,17 +361,27 @@ Details and the differential tests against PyYAML and tomllib: [SPEC §9](docs/s
 
 | Bridge | Requires | Purpose |
 |---|---|---|
-| `CacheBridge` | PSR-16 | caches the merged tree before processing, so no decrypted value reaches the cache |
+| `CacheBridge` | PSR-16 | caches the merged files as written; it runs no value processor, so `${VAR}` and `ENC(...)` stay unresolved ([Limits](#limits)) |
 | `EventDispatcherBridge` | PSR-14 | `ConfigLoaded`, `ConfigLoadError`, `ConfigSealed` |
 | `ReloadableConfiguration` | optional PSR-14 | hot reload, `ConfigReloaded`, `ConfigReloadFailed` |
-| `ContainerBridge` | — | a factory closure for any container |
+| `ContainerBridge` | — | a factory closure for any container: one directory and an environment |
 | `ConfigurationProcessor` | `Processor` (kariricode/contract) | configuration as a pipeline step |
+
+Interpolation, casts and decryption run where you add them: in
+`ConfigurationBuilder`, and so in `ReloadableConfiguration`. For a container that
+needs them, register a closure that calls the builder.
 
 ## Limits
 
-- The YAML loader is a subset: anchors and aliases are not supported, and an unsupported feature fails with CFG_2822 instead of being guessed ([ADR-002](docs/adr/ADR-002-zero-dependency-yaml-parser.md)).
-- A literal `${` in a value must be escaped, or it is read as interpolation ([ADR-004](docs/adr/ADR-004-env-interpolation.md)).
-- Hot reload polls file modification times (every 5 s by default) instead of inotify, so a change is seen at the next poll, not at once ([ADR-006](docs/adr/ADR-006-hot-reload-decorator.md)).
+- The YAML loader is a subset: anchors (`&name`), aliases (`*name`), merge keys and tags (`!!type`, `!name`) are not supported and fail with CFG_2822, and an integer beyond 64 bits fails with CFG_2820 ([ADR-002](docs/adr/ADR-002-zero-dependency-yaml-parser.md)). Quote such a value to read it as text.
+- In an INI file, PHP itself still replaces a `${NAME}` in a section name, in the brackets of a key or in an expression such as `${FLAGS} | 4`, with an empty string when it is undefined, and the unquoted name of a constant such as `PHP_VERSION`, except one that touches a reference (`${NAME}PHP_VERSION`), which stays text. Put a value with an apostrophe in double quotes: PHP ignores the rest of the file after one that nothing closes ([SPEC §9.3](docs/spec/SPEC-CONFIGURATOR.md)).
+- With interpolation on, `${NAME}` in a value is always read as a variable: there is no escape for a literal one. Put such text in an environment variable, whose content is not read again ([ADR-004](docs/adr/ADR-004-env-interpolation.md)).
+- A typed read of a missing path returns its default, which is `''`, `0`, `0.0`, `false` or `[]` when you give none, and a directory that does not exist loads nothing. Declare a schema for the keys the application cannot run without ([SPEC §4](docs/spec/SPEC-CONFIGURATOR.md)). A required key that is present with a null value, such as `password:` in YAML, passes the schema.
+- `TypeCastProcessor` also converts a value that came from an environment variable, and `file:` reads any file the process can read. Add it only when the variables come from a trusted source ([ADR-005](docs/adr/ADR-005-value-processor-chain.md)).
+- PHP gives request headers names that start with `HTTP_`, so `SystemEnvironmentResolver` reads such a name only from the process or from what a `.env` loader wrote in `$_ENV`, never from a header or from `$_SERVER`. Avoid these names all the same: a value that only a loader wrote counts as undefined when a header of the same name holds the same text, or any text where `filter.default` is not `unsafe_raw`, and under plain CGI the headers are the process environment.
+- `CacheBridge`, `EventDispatcherBridge`, `ContainerBridge` and `ConfigurationProcessor` run no value processors. The cache keeps the content of the files, plaintext secrets included, and shows an edit only after the TTL or `invalidate()` ([SPEC §12](docs/spec/SPEC-CONFIGURATOR.md)).
+- Hot reload sees only the files you list: not a new file in the directory, a deleted one or a changed environment variable. Without a dispatcher, a reload that fails during a read is silent ([ADR-012](docs/adr/ADR-012-hot-reload-keeps-the-last-good-configuration.md)).
+- Hot reload polls file modification times (every 5 s by default) instead of inotify, so a change is seen at the next poll, not at once ([ADR-006](docs/adr/ADR-006-hot-reload-decorator.md)). Where `opcache.restrict_api` keeps the application from calling OPcache, a changed PHP file can keep its old values until OPcache checks the file itself; a CLI worker needs `opcache.revalidate_freq=0` or a restart for that.
 - A reload that fails keeps the previous configuration and dispatches `ConfigReloadFailed`; the broken files are not rebuilt again until they change ([ADR-012](docs/adr/ADR-012-hot-reload-keeps-the-last-good-configuration.md)).
 - A sealed configuration holds plain data: scalars, arrays, enum cases, `stdClass` records and `DateTimeImmutable`. Another object, a resource, a cycle, more than 64 nested containers or more than 100,000 values fails with CFG_2802 at `seal()` ([ADR-015](docs/adr/ADR-015-sealed-snapshots-hold-plain-data.md)).
 
@@ -328,11 +417,13 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The [7.0.2 quality record (QD-V4103)](docs/quality/QD-V4103-COMPLIANCE.md) identifies measured CI and independent security revisions, the file-read correction, and the existing declaration. The [4.8.1 quality record (QD-V480)](docs/quality/QD-V480-COMPLIANCE.md) is historical; earlier records remain in [docs/quality](docs/quality). Admission requires current revision-bound evidence, not the declaration alone.
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
+
+The records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | CFG 2800–2899 |
@@ -342,24 +433,28 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 55 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 4 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 55 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 4 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-The quality gates of KaririCode Specification 4.8.1 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`) 1.14.0, which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
+The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the versions that `devkit.php` pins and runs them with the configs at the root of this repository ([ADR-009](docs/adr/ADR-009-toolchain-through-kcode.md)). Install once the `kcode` release that [ci.yml](.github/workflows/ci.yml) pins by version and SHA-256, then:
 
 ```bash
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the three suites, mutation
-composer security    # validate, audit of both locks, secret scan
+composer security    # validate, audit of both locks, secret scan, fail-closed tests
 composer perf-cachegrind  # the instructions of a build and of the reads, where Valgrind is installed (ADR-013)
 ```
 
+[CONTRIBUTING.md](CONTRIBUTING.md) describes the setup and each gate.
+
 ## Documentation
 
-- [SPEC-CONFIGURATOR: KaririCode\Configurator 4.2](docs/spec/SPEC-CONFIGURATOR.md)
+- [SPEC-CONFIGURATOR: KaririCode\Configurator 7.0](docs/spec/SPEC-CONFIGURATOR.md)
 - [Architecture decision records](docs/adr) (15)
-- [QD-V4103-COMPLIANCE: 7.0.2 quality record](docs/quality/QD-V4103-COMPLIANCE.md)
+- [Snapshot isolation: local benchmark](docs/ARFA-SNAPSHOT-BENCHMARK.md)
+- [QD-V4110-COMPLIANCE: kariricode/configurator 7.0.2](docs/quality/QD-V4110-COMPLIANCE.md)
+- [QD-V4103-COMPLIANCE: an earlier candidate of 7.0.2](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/configurator](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/configurator](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/configurator 4.2.0](docs/quality/QD-V433-COMPLIANCE.md)

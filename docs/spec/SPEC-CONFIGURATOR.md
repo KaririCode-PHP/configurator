@@ -1,4 +1,4 @@
-# SPEC-CONFIGURATOR: KaririCode\Configurator 4.2
+# SPEC-CONFIGURATOR: KaririCode\Configurator 7.0
 
 ## 1. Overview
 
@@ -11,7 +11,7 @@ runtime dependency beyond kariricode/contract and kariricode/exception.
 The shared contracts live in kariricode/contract (ADR-007); Dotenv
 integrates through its EnvironmentResolver (ADR-010); every exception
 carries a code from block 2800–2899 (ADR-011). Conformance: ARFA 1.3
-level 1, KaririCode Specification V4.3.3, OWASP ASVS 5.0 level 2.
+level 1, KaririCode Specification 4.11.0, OWASP ASVS 5.0 level 2.
 
 ## 2. Contracts
 
@@ -108,7 +108,7 @@ exist in the configuration data.
 
 ## 5. Lifecycle
 
-```
+```text
 Construction → load()* → merge()* → seal() → get()*
               ├─ mutable phase ──┤  ├─ immutable ─┤
 
@@ -150,7 +150,7 @@ process: `B.php` loads before `a.php`.
 
 Processors apply at seal() time, before validation. Order matters.
 
-```
+```text
 ${DB_HOST:localhost} → EnvironmentProcessor → "db.prod.example.com"
 int:8080             → TypeCastProcessor    → 8080 (int)
 ENC(base64...)       → EncryptedValueProcessor → "plaintext_secret"
@@ -227,7 +227,7 @@ application brings.
 Algorithm: iteratively descend nested array using each segment.
 Complexity: O(d) where d = dot-depth of the path.
 
-```
+```text
 'database.connections.default.host'
  → $data['database']['connections']['default']['host']
 ```
@@ -263,7 +263,8 @@ Supported:
 - Comments, UTF-8 BOM, `---` / `...` markers, CRLF line endings.
 - Scalars: null (`~`, `null`), booleans (`true/false/yes/no/on/off`,
   case-insensitive), integers in four radixes (`42`, `0xff`, `0o17`,
-  `0b1010`; a leading zero is decimal per YAML 1.2), floats including
+  `0b1010`; a leading zero is decimal per YAML 1.2) checked for 64-bit
+  overflow (ParseErrorException, CFG_2820), floats including
   `.inf`, `-.inf`, `.nan`.
 
 Behaviour change in 4.2: `|` and `>` blocks end with one line break (clip
@@ -271,8 +272,10 @@ chomping, as YAML 1.2 specifies and PyYAML does). Earlier versions
 dropped it; `|-` / `>-` give the previous result.
 
 Unsupported (UnsupportedYamlFeatureException, CFG_2822): anchors and aliases, merge
-keys (checked before aliases), type tags (`!!str`), tab indentation,
-quoted scalars spanning several lines.
+keys (checked before aliases), tags (`!!str`, `!name`), tab indentation,
+quoted scalars spanning several lines. They are refused where a key, a
+value, an item or a node of a flow collection starts; a `&`, `*` or `!`
+that no name follows (`*.log`, `*/5 * * * *`) is read as text.
 
 Known limitation: a blank line inside a multi-line *plain* scalar folds
 into a space; YAML would turn it into a line break.
@@ -308,7 +311,11 @@ tomllib on 33 documents (17 identical parses, 16 required rejections).
 
 Delegates to `parse_ini_string()` with sections and `INI_SCANNER_TYPED`
 (booleans, null, integers and floats are typed). Dotted keys and dotted
-section names expand into nested arrays. Parse warnings become
+section names expand into nested arrays. A `${NAME}` in a value is kept as
+it is written, without quotes or with either kind, so EnvironmentProcessor
+resolves it (§6.1); without that processor it stays text, as in the other
+formats. PHP still replaces one in a section name, in the brackets of a key
+and in an expression (`${A} | 4`). Parse warnings become
 ParseErrorException (CFG_2820) through a scoped error handler (no `@`).
 
 ## 10. Hot Reload
@@ -317,8 +324,12 @@ ParseErrorException (CFG_2820) through a scoped error handler (no `@`).
 filemtime() polling, at most once per interval (default 5 s), from
 checkAndReload() or from any read. The new configuration is built
 completely before the swap, so readers see the old or the new one.
+The file times are recorded before the rebuild, so an edit made during it
+counts as a change at the next check, and the changed files are dropped
+from OPcache, so a PHP file is compiled again. Where
+`opcache.restrict_api` refuses that call, the reload goes on without it.
 A successful rebuild dispatches ConfigReloaded; a failed one keeps the
-last good configuration, records the file times (the same broken files
+last good configuration and those file times (the same broken files
 are not rebuilt until they change) and dispatches ConfigReloadFailed.
 Reads never fail because of a reload; checkAndReload() and
 forceReload() rethrow the failure (ADR-012).
@@ -369,7 +380,7 @@ withEnvInterpolation() takes a resolver without the fallback.
 
 ### 12.3 Contract Ownership (ADR-007)
 
-```
+```text
 kariricode/contract ^2.11
 ├── Environment\EnvironmentResolver
 ├── Configuration\ValueProcessor
@@ -378,7 +389,7 @@ kariricode/contract ^2.11
 kariricode/dotenv 4.5+
 └── Integration\DotenvEnvironmentResolver      ← implements EnvironmentResolver
 
-kariricode/configurator 4.2
+kariricode/configurator 7.0
 └── every implementation and parameter is typed on the contracts above
 ```
 

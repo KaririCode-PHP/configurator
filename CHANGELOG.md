@@ -4,30 +4,66 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package
 follows [Semantic Versioning](https://semver.org/).
 
-## [7.0.2] — Unreleased
+## [Unreleased]
+
+## [7.0.2] — 2026-12-28
 
 ### Security
 
-- Record the maintainer-approved risk-based vulnerability remediation targets (ASVS 5.0 V15.1.1).
-
-- Execute the existing fault-injection and rejection controls as the explicit
-  `fail-closed` security group in the Composer security gate.
+- `SystemEnvironmentResolver` reads a name that starts with `HTTP_` only from the
+  process, or from what a `.env` loader wrote in `$_ENV`, never from the request.
+  Update if your configuration uses such a name. If your code wrote one only in
+  `$_SERVER`, write it in `$_ENV` or rename it.
+- When a cast, an interpolation, a decryption, a schema check or a snapshot fails,
+  the arguments in the stack trace show a placeholder instead of the values of
+  the configuration. Before, with `zend.exception_ignore_args=0`, they held the
+  value and its neighbours. The trace of a file that cannot be parsed can still
+  hold its text.
+- `SECURITY.md` says that an environment variable holding `file:/path` makes
+  `TypeCastProcessor` read that file, and what the application must do.
+- `SECURITY.md` gives the time limits for fixing a vulnerability, by severity.
 
 ### Fixed
 
-- Reject a failed `file:` read with the existing CFG_2831 exception instead
-  of returning an empty string; successfully read empty files are unchanged.
+- A `${NAME}` in a value of an INI file reaches the interpolation. Before, PHP's
+  own parser replaced it first when it had double quotes or none: an undefined
+  variable became an empty string in strict mode too, `${NAME:default}` lost its
+  default, and the resolver of `withDotenv()` or `withEnvInterpolation()` was not
+  asked. Without interpolation, as in `CacheBridge`, `${NAME}` now stays text, as
+  in the other formats: if you counted on PHP to replace it, call
+  `withEnvInterpolation()`.
+- YAML that was read as something else fails, as the documentation says: an
+  integer beyond 64 bits (CFG_2820; it became the largest or smallest integer),
+  and an anchor `&name`, an alias `*name`, a merge key or a tag inside `[...]` and
+  `{...}`, on a key or on a nested item, and a tag with one `!`, such as
+  `!secret db`, anywhere (CFG_2822; they became text). If a file has such a value
+  as text, put it in quotes. Values such as `*.log` and `*/5 * * * *` are still
+  text.
+- Hot reload reads a changed PHP file again when OPcache is on. Before, a worker
+  with `opcache.enable_cli=1` reported a reload and kept the old values. Where
+  `opcache.restrict_api` refuses the call to OPcache, the reload goes on without
+  it.
+- An edit made while hot reload rebuilds the configuration is loaded at the next
+  check. Before, it was missed until the file changed once more.
+- `withDirectory()` loads a directory whose path has a `[` or a `?`, such as
+  `app[1]`. Before, it loaded nothing and did not fail.
+- A `file:` value whose file cannot be read fails with `TypeCastFailedException`
+  (CFG_2831). Before, a read that failed after the file was found gave an empty
+  string. An empty file still gives an empty string.
 
 ### Changed
 
-- Adopt the signed, admitted DevKit 1.14.0 with first-party E-099
-  cognitive complexity checks and unchanged analysis scope and ceilings.
-  Remove the abandoned engineering dependency.
-- Extract the existing file caster and a conformance-test predicate to
-  satisfy E-099, keeping cast results, error behavior, and instance-local
-  override registration unchanged.
-- Add runnable examples for public types and guard composite validation
-  against losing a typed failure while aggregating violations.
+- Accept kariricode/exception 3.x beside 2.x.
+- The docblock of every public type has an example that runs.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101). *Limits* says that `${NAME}` has
+  no escape and which integrations run no value processors.
 
 ## [7.0.1] — 2026-12-23
 
@@ -366,7 +402,8 @@ First release: PHP, JSON and YAML loaders (YAML through symfony/yaml), a
 tree-map storage, overwrite and strict merge strategies, and an automatic
 validator, for PHP 8.3.
 
-[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.1...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.2...HEAD
+[7.0.2]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.1...v7.0.2
 [7.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.0...v7.0.1
 [7.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.1...v7.0.0
 [6.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.0...v6.0.1

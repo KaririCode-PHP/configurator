@@ -84,6 +84,15 @@ CFG_2822 (they were 1102 and 1007). Messages describe the broken line,
 by the key it declares or the kind of line, instead of repeating it, so
 a value on a broken line does not reach a log.
 
+## Amendment (7.0.2)
+
+The parser still read some YAML as something else: an integer beyond 64
+bits became the largest one, and an anchor, an alias or a tag inside a
+flow collection, on a key or on a nested item became text, and so did a
+tag with one `!` anywhere. They fail now. Where no name follows the `&`,
+`*` or `!`, as in `*.log` or a cron line, the value stays text, as in
+earlier versions, although other YAML parsers refuse it.
+
 ## References
 
 - YAML 1.2.2; PyYAML (differential reference).
