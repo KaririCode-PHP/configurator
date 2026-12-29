@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [7.1.1] — 2026-12-29
+
 ### Changed
 
 - The package declares KaririCode Specification 4.11.1. Its erratum concerns `kariricode/contract`
@@ -432,7 +434,8 @@ First release: PHP, JSON and YAML loaders (YAML through symfony/yaml), a
 tree-map storage, overwrite and strict merge strategies, and an automatic
 validator, for PHP 8.3.
 
-[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.1.0...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.1.1...HEAD
+[7.1.1]: https://github.com/KaririCode-PHP/configurator/compare/v7.1.0...v7.1.1
 [7.1.0]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.1...v7.1.0
 [7.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.0...v7.0.1
 [7.0.0]: https://github.com/KaririCode-PHP/configurator/compare/v6.0.1...v7.0.0

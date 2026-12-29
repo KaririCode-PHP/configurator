@@ -417,7 +417,7 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.11.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The quality record of 7.1.0, the last release, is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4111-COMPLIANCE](docs/quality/QD-V4111-COMPLIANCE.md).
 
 The records of earlier versions stay in [docs/quality](docs/quality).
 
@@ -462,6 +462,7 @@ composer perf-cachegrind  # the instructions of a build and of the reads, where 
 - [SPEC-CONFIGURATOR: KaririCode\Configurator 7.1](docs/spec/SPEC-CONFIGURATOR.md)
 - [Architecture decision records](docs/adr) (15)
 - [Snapshot isolation: local benchmark](docs/ARFA-SNAPSHOT-BENCHMARK.md)
+- [QD-V4111-COMPLIANCE: kariricode/configurator 7.1.1](docs/quality/QD-V4111-COMPLIANCE.md)
 - [QD-V4110-COMPLIANCE: kariricode/configurator 7.1.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V4103-COMPLIANCE: an earlier candidate of 7.1.0](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/configurator](docs/quality/QD-V480-COMPLIANCE.md)
