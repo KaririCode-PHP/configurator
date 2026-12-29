@@ -13,11 +13,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- After 127 texts in one process, `EncryptedValueProcessor::encrypt()` returned values that nobody
-  can open again, when PHP runs with `opcache.jit=tracing` and is older than 8.4.29 or 8.5.14. The
-  JIT is off by default. PHP lost the authentication tag (php-src GH-25359). If such a process has
-  encrypted values, open each of them once. Delete every value that does not open, and encrypt its
-  text again.
+- `EncryptedValueProcessor::encrypt()` could return values that do not open (CFG_2841), when PHP
+  runs with the tracing JIT and is older than 8.4.29 or 8.5.14. PHP lost the authentication tag
+  once it had compiled the method (php-src GH-25359). The JIT is off by default; `opcache.jit` set
+  to `tracing`, `on` or a number such as `1255` turns the tracing JIT on. Releases 4.2.0 to 7.1.0
+  are affected. A small number of texts does not mean that you are safe: when measured, it began
+  after 28 to 130 texts in one process, and then in every process that shares the OPcache, as the
+  workers of a PHP-FPM pool do. If values were encrypted with such a PHP, open each of them once.
+  Delete every value that does not open, and encrypt its text again.
 
 ### Documentation
 
@@ -69,8 +72,8 @@ follows [Semantic Versioning](https://semver.org/).
   check. Before, it was missed until the file changed once more.
 - `withDirectory()` loads a directory whose path has a `[` or a `?`, such as
   `app[1]`. Before, it loaded nothing and did not fail.
-- A `file:` value whose file cannot be read fails with `TypeCastFailedException`
-  (CFG_2831). Before, a read that failed after the file was found gave an empty
+- A `file:` value whose file cannot be opened fails with `TypeCastFailedException`
+  (CFG_2831). Before, a file that was found but could not be opened gave an empty
   string. An empty file still gives an empty string.
 
 ### Changed
