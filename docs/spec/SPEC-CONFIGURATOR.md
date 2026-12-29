@@ -11,7 +11,7 @@ runtime dependency beyond kariricode/contract and kariricode/exception.
 The shared contracts live in kariricode/contract (ADR-007); Dotenv
 integrates through its EnvironmentResolver (ADR-010); every exception
 carries a code from block 2800–2899 (ADR-011). Conformance: ARFA 1.3
-level 1, KaririCode Specification 4.11.0, OWASP ASVS 5.0 level 2.
+level 1, KaririCode Specification 4.11.1, OWASP ASVS 5.0 level 2.
 
 ## 2. Contracts
 
