@@ -100,6 +100,19 @@ a value before the parse and writes them back after it. INI_SCANNER_RAW
 was not used for this: it would also change how quotes, constants and
 expressions are read.
 
+## Amendment — 7.1.0 (2026-12-28): an exception to the promise
+
+In strict mode, an undefined `${NAME}` without a default was an empty
+string in 7.0.1, and since 7.1.0 it fails the build
+(`UndefinedVariableException`, CFG_2830). Without interpolation, PHP
+replaced `${NAME}`, and now it stays text. KaririCode Specification 4.11.0
+§32.3 does not allow a minor version to narrow what it accepts. It is
+therefore an exception of this package, to correct a wrong result, and the
+README names it under *Compatibility*. It does not wait for 8.0, because
+until then an application could start without a setting that strict mode
+asks for. `${NAME:}` keeps the empty string. `withEnvInterpolation()` reads
+`${NAME}` from the environment, though not from php.ini settings.
+
 ## References
 
 - TOML 1.0.0; Python tomllib (differential reference).

@@ -95,8 +95,8 @@ No secrets are committed: `kcode secret:scan` and its self-test run in CI.
   `kariricode/exception`, which builds on the contract alone; ext-openssl,
   bundled with PHP, is suggested for `ENC(...)` values. The parsers are
   part of the package (ADR-002, ADR-008).
-- `composer.lock` is committed, resolved from Packagist with a clean
-  Composer home, with no path repository.
+- `composer.lock` and `devkit.lock` are committed, resolved from Packagist
+  with a clean Composer home, with no path repository.
 - `composer security` validates the manifest and the lock, audits the
   runtime lock and the toolchain lock (`.kcode/composer.lock`) for
   advisories, and scans the tree for secrets with `kcode secret:scan`,

@@ -93,6 +93,16 @@ tag with one `!` anywhere. They fail now. Where no name follows the `&`,
 `*` or `!`, as in `*.log` or a cron line, the value stays text, as in
 earlier versions, although other YAML parsers refuse it.
 
+## Amendment — 7.1.0 (2026-12-28): an exception to the promise
+
+What the parser read as something else loaded in 7.0.1, and fails since
+7.1.0 (CFG_2820, CFG_2822). KaririCode Specification 4.11.0 §32.3 does not
+allow a minor version to narrow what it accepts. It is therefore an
+exception of this package, to correct a wrong result, and the README names
+it under *Compatibility*. It does not wait for 8.0, because until then an
+application could start with a value that its file does not hold. A value
+that is meant as text goes in quotes.
+
 ## References
 
 - YAML 1.2.2; PyYAML (differential reference).

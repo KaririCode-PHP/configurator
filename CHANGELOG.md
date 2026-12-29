@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- The README, under *Compatibility*, ADR-002, ADR-004, ADR-005 and ADR-008 name what
+  7.1.0 refuses and 7.0.1 accepted, in the environment, in YAML, in INI files and in
+  `file:` values, as exceptions to the compatibility promise.
+- SECURITY.md names `devkit.lock`, the committed lock of the toolchain.
+
 ## [7.1.0] — 2026-12-28
 
 ### Security

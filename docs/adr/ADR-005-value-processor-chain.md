@@ -57,3 +57,16 @@ Built in: EnvironmentProcessor (`${VAR:default}`), TypeCastProcessor
 
 - ADR-004, ADR-011 (`ProcessorException`, CFG_2830–CFG_2842).
 - SPEC-CONFIGURATOR §6; NIST SP 800-38D.
+
+## Amendment — 7.1.0 (2026-12-28)
+
+A `file:` value fails with `TypeCastFailedException` (CFG_2831) when its
+file cannot be read. In 7.0.1 this held only when the check before the
+read found it: a read that failed after that check gave an empty string.
+
+KaririCode Specification 4.11.0 §32.3 does not allow a minor version to
+narrow what it accepts. It is therefore an exception of this package, to
+correct a wrong result, and the README names it under *Compatibility*. It
+does not wait for 8.0, because until then an application could start with
+a value that its file does not hold. An empty file still gives an empty
+string.
