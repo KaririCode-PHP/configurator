@@ -166,7 +166,8 @@ final readonly class EncryptedValueProcessor implements ValueProcessor
         $nonce = random_bytes(self::NONCE_LENGTH);
         $tag = '';
 
-        $ciphertext = openssl_encrypt(
+        // The backslash is needed: without it, the tracing JIT of PHP before 8.4.29 and 8.5.14 loses $tag (php-src GH-25359).
+        $ciphertext = \openssl_encrypt(
             data: $plaintext,
             cipher_algo: self::CIPHER,
             passphrase: $resolvedKey,
