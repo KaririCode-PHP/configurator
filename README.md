@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
+[![Spec](https://img.shields.io/badge/Spec-4.11.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.1)
 
 Configuration from YAML, TOML, INI, JSON and PHP files, with interpolation, typed casts, schema checks and hot reload.
 
@@ -417,13 +417,13 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4111-COMPLIANCE](docs/quality/QD-V4111-COMPLIANCE.md).
 
 The records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.11.0 |
+| KaririCode Specification | 4.11.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | CFG 2800–2899 |
@@ -433,14 +433,14 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 55 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 4 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 55 public types tagged `@api` are covered: within 7.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 4 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 7.1.0 makes four exceptions. The first is for security, and the others correct wrong results:
 
 - `SystemEnvironmentResolver` no longer reads a name that starts with `HTTP_` from the request or from `$_SERVER`. Unless the process or `$_ENV` has it, such a variable is undefined, which fails the build in strict mode (`UndefinedVariableException`, 2830): rename it, or write it in `$_ENV` ([Limits](#limits), [ADR-004](docs/adr/ADR-004-env-interpolation.md)).
 - YAML that 7.0.1 read as something else fails. An integer beyond 64 bits (`ParseErrorException`, 2820) became the largest or the smallest integer. An anchor, an alias or a merge key that 7.0.1 did not see, inside `[...]` or `{...}`, on a key or on a nested item, and a tag with one `!` anywhere (`UnsupportedYamlFeatureException`, 2822) became text. Put such a value in quotes to read it as text ([ADR-002](docs/adr/ADR-002-zero-dependency-yaml-parser.md)).
 - In an INI file, `${NAME}` reaches the interpolation, as in the other formats; in 7.0.1 PHP replaced it first. In strict mode, an undefined variable without a default fails the build (`UndefinedVariableException`, 2830) and is no longer an empty string: write `${NAME:}` to keep that. Without interpolation `${NAME}` stays text: call `withEnvInterpolation()` if you counted on PHP to replace it ([ADR-008](docs/adr/ADR-008-ini-and-toml-loaders.md)).
-- A `file:` value fails (`TypeCastFailedException`, 2831) also when the file is there and its read fails. 7.0.1 gave an empty string ([ADR-005](docs/adr/ADR-005-value-processor-chain.md)).
+- A `file:` value fails (`TypeCastFailedException`, 2831) also when the file is there but cannot be opened. 7.0.1 gave an empty string. When the read fails after the file was opened, the value is still what was read until then, such as an empty string ([ADR-005](docs/adr/ADR-005-value-processor-chain.md)).
 
 They did not wait for 8.0, because a setting belongs to the application and not to a request, and because an application could start with a value that its files do not hold.
 
@@ -462,6 +462,7 @@ composer perf-cachegrind  # the instructions of a build and of the reads, where 
 - [SPEC-CONFIGURATOR: KaririCode\Configurator 7.1](docs/spec/SPEC-CONFIGURATOR.md)
 - [Architecture decision records](docs/adr) (15)
 - [Snapshot isolation: local benchmark](docs/ARFA-SNAPSHOT-BENCHMARK.md)
+- [QD-V4111-COMPLIANCE: kariricode/configurator 7.1.1](docs/quality/QD-V4111-COMPLIANCE.md)
 - [QD-V4110-COMPLIANCE: kariricode/configurator 7.1.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V4103-COMPLIANCE: an earlier candidate of 7.1.0](docs/quality/QD-V4103-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/configurator](docs/quality/QD-V480-COMPLIANCE.md)

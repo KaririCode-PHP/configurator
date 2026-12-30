@@ -61,8 +61,10 @@ Built in: EnvironmentProcessor (`${VAR:default}`), TypeCastProcessor
 ## Amendment — 7.1.0 (2026-12-28)
 
 A `file:` value fails with `TypeCastFailedException` (CFG_2831) when its
-file cannot be read. In 7.0.1 this held only when the check before the
-read found it: a read that failed after that check gave an empty string.
+file cannot be opened. In 7.0.1 this held only when the check before the
+read found it: a file that could not be opened after that check gave an
+empty string. When the read fails after the file was opened, the value is
+still what was read until then, such as an empty string.
 
 KaririCode Specification 4.11.0 §32.3 does not allow a minor version to
 narrow what it accepts. It is therefore an exception of this package, to

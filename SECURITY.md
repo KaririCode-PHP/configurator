@@ -2,7 +2,7 @@
 
 Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target
 level 2 (`extra.kariricode.asvs` in `composer.json`). This component declares
-KaririCode Specification 4.11.0; reviews follow its security and release
+KaririCode Specification 4.11.1; reviews follow its security and release
 requirements (§20–§24, §32).
 
 ## Policy boundaries
