@@ -8,6 +8,7 @@ use KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver;
 use KaririCode\Configurator\Core\Environment\InMemoryEnvironmentResolver;
 use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
 use KaririCode\Contract\Environment\EnvironmentResolver;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
@@ -335,6 +336,36 @@ final class EnvironmentResolverTest extends TestCase
             self::assertSame('1.5', $resolver->get($float));
         } finally {
             unset($_SERVER[$int], $_SERVER[$float]);
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function partsOfARequest(): iterable
+    {
+        foreach (['CONTENT_TYPE', 'QUERY_STRING', 'PATH_INFO', 'PHP_AUTH_USER', 'REQUEST_URI', 'SERVER_NAME'] as $name) {
+            yield $name => [$name];
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('partsOfARequest')]
+    public function aPartOfTheRequestIsNoEnvironmentVariable(string $name): void
+    {
+        $resolver = new SystemEnvironmentResolver();
+        $before = $_SERVER;
+        $_SERVER[$name] = 'from_the_client';
+
+        try {
+            self::assertNull($resolver->get($name));
+            self::assertFalse($resolver->has($name));
+
+            putenv($name . '=from_process');
+
+            self::assertSame('from_process', $resolver->get($name));
+        } finally {
+            putenv($name);
+            $_SERVER = $before;
         }
     }
 }

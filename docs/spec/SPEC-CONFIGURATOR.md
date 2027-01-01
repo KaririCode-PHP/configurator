@@ -44,6 +44,7 @@ level 1, KaririCode Specification 4.11.1, OWASP ASVS 5.0 level 2.
 | IniLoader                       | Service          | final readonly class |
 | TomlLoader                      | Service          | final readonly class |
 | TomlDocument                    | Parser state     | final class          |
+| QuoteMask                       | Scanner state    | final class          |
 | TomlDefinition                  | Enum (internal)  | enum (pure)          |
 | Utf8Encoding                    | Trait (internal) | trait                |
 | RecursiveMerge                  | Service          | final readonly class |

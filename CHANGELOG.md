@@ -6,6 +6,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `SystemEnvironmentResolver` treats the names that PHP gives to the other parts of a
+  request, such as `CONTENT_TYPE`, `QUERY_STRING`, `REMOTE_ADDR`, `SERVER_NAME` and
+  `PHP_AUTH_USER`, like `HTTP_*`: they come from the process or from what a `.env`
+  loader wrote in `$_ENV`, never from the request or from `$_SERVER`.
+
+### Performance
+
+- `YamlLoader` scans each line of a flow collection once. The time grew with the
+  square of the number of lines.
+
 ## [7.1.1] — 2026-12-30
 
 ### Changed

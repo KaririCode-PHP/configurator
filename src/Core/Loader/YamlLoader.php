@@ -64,9 +64,6 @@ final readonly class YamlLoader implements Loader
     /** Block scalar header: style, then chomping/indentation indicators in either order. */
     private const string BLOCK_HEADER = '/^([|>])(?:([+-])([1-9])?|([1-9])([+-])?)?(?:[ \t]+#.*)?\z/';
 
-    /** Byte that replaces quoted spans during position-preserving scans. */
-    private const string MASK = "\x00";
-
     /** @var array<int, string> Radix → sign and digits; YAML 1.2 treats a leading zero as decimal */
     private const array INTEGERS = [
         2 => '/^(-?)0b([01]+)\z/i',
@@ -84,6 +81,8 @@ final readonly class YamlLoader implements Loader
     private const string UNSUPPORTED_NODE = '/\A' . self::UNSUPPORTED . '/';
 
     /** In a flow collection a node starts after "[", "{", "," and ": ", and after the ":" of a quoted (masked) key. */
+    private const string UNFINISHED_FLOW_NODE = '/(?:[\[{,]|\x00?:)[ \t]*+(?:<<[ \t]*+)?\z/';
+
     private const string UNSUPPORTED_FLOW_NODE = '/(?:[\[{,]|:[ \t]|\x00:)' . self::UNSUPPORTED . '/';
 
     /** @var array<string, string> The closing bracket each flow indicator expects */
@@ -201,7 +200,7 @@ final readonly class YamlLoader implements Loader
                 continue;
             }
 
-            if ($this->flowDepth($this->stripInlineComment($node['value'])) > 0) {
+            if ($this->flowDepth($this->maskQuoted($this->stripInlineComment($node['value']))) > 0) {
                 [$line, $index] = $this->consumeFlowCollection(raw: $raw, index: $index, line: $line, valueStart: strlen($line) - strlen($node['value']));
             }
 
@@ -532,8 +531,12 @@ final readonly class YamlLoader implements Loader
         $joined = $this->stripInlineComment($line);
         $count = count($raw);
         $start = $index + 1;
+        $lineMask = new QuoteMask();
+        $valueMask = new QuoteMask();
+        $depth = $this->flowDepth($lineMask->mask($joined));
+        $tail = $valueMask->mask(substr($joined, $valueStart));
 
-        while ($this->flowDepth($joined) > 0) {
+        while ($depth > 0) {
             if (++$index >= $count) {
                 throw ParseErrorException::unterminatedFlowCollection($start);
             }
@@ -541,12 +544,25 @@ final readonly class YamlLoader implements Loader
             $next = trim($raw[$index]);
 
             if ($next !== '' && $next[0] !== '#') {
-                $joined .= ' ' . $this->stripInlineComment($next);
-                $this->detectIn(pattern: self::UNSUPPORTED_FLOW_NODE, text: $this->maskQuoted(substr($joined, $valueStart)), lineNumber: $index + 1);
+                $part = ' ' . $this->stripInlineComment($next);
+                $joined .= $part;
+                $depth += $this->flowDepth($lineMask->mask($part));
+                $tail .= $valueMask->mask($part);
+                $this->detectIn(pattern: self::UNSUPPORTED_FLOW_NODE, text: $tail, lineNumber: $index + 1);
+                $tail = $this->unfinishedNode($tail);
             }
         }
 
         return [$joined, $index];
+    }
+
+    /**
+     * The end of the text that the next line may turn into an unsupported
+     * node: a flow indicator with nothing behind it, or with a merge key.
+     */
+    private function unfinishedNode(string $masked): string
+    {
+        return preg_match(pattern: self::UNFINISHED_FLOW_NODE, subject: $masked, matches: $matches) === 1 ? $matches[0] : '';
     }
 
     /**
@@ -1032,104 +1048,20 @@ final readonly class YamlLoader implements Loader
     }
 
     /**
-     * Replaces every quoted span (delimiters included) with MASK bytes,
-     * preserving positions, so structural scans ignore quoted content.
-     *
-     * A quote opens a scalar only where YAML allows one to start: at the
-     * beginning, after a flow indicator, or after ": ", "- ", "? ". An
-     * apostrophe inside plain text (it's) is literal.
+     * The text with MASK bytes in place of every quoted span, delimiters
+     * included, so structural scans ignore quoted content.
      */
     private function maskQuoted(string $text): string
     {
-        $masked = $text;
-        $length = strlen($text);
-        $canOpen = true;
-
-        for ($i = 0; $i < $length; ++$i) {
-            $char = $text[$i];
-
-            if (($char === '"' || $char === "'") && $canOpen) {
-                $close = $this->closingQuote($text, $i);
-                $last = $close === -1 ? $length - 1 : $close;
-                $masked = substr_replace(string: $masked, replace: str_repeat(self::MASK, $last - $i + 1), offset: $i, length: $last - $i + 1);
-                $i = $last;
-                $canOpen = false;
-
-                continue;
-            }
-
-            if ($char === ' ' || $char === "\t") {
-                continue;
-            }
-
-            $canOpen = $this->quoteMayFollow($char, $text[$i + 1] ?? ' ');
-        }
-
-        return $masked;
-    }
-
-    /**
-     * Whether a quote may open a scalar after $char: after a flow
-     * indicator, or after ":", "-" or "?" that the next byte ($next)
-     * separates from the value.
-     */
-    private function quoteMayFollow(string $char, string $next): bool
-    {
-        return in_array(needle: $char, haystack: ['[', '{', ','], strict: true)
-            || (
-                in_array(needle: $char, haystack: [':', '-', '?'], strict: true)
-                && in_array(needle: $next, haystack: [' ', "\t", '"', "'"], strict: true)
-            );
-    }
-
-    /**
-     * Position of the quote that closes the scalar opened at $open, or -1.
-     * Double quotes honour backslash escapes; single quotes use ''.
-     */
-    private function closingQuote(string $text, int $open): int
-    {
-        $quote = $text[$open];
-        $length = strlen($text);
-
-        for ($i = $open + 1; $i < $length; ++$i) {
-            if ($quote === '"' && $text[$i] === '\\') {
-                ++$i;
-
-                continue;
-            }
-
-            if ($text[$i] !== $quote) {
-                continue;
-            }
-
-            if ($quote === "'" && ($text[$i + 1] ?? '') === "'") {
-                ++$i;
-
-                continue;
-            }
-
-            return $i;
-        }
-
-        return -1;
+        return new QuoteMask()->mask($text);
     }
 
     private function hasUnterminatedQuote(string $line): bool
     {
-        $masked = $this->maskQuoted($line);
-        $length = strlen($line);
+        $mask = new QuoteMask();
+        $mask->mask($line);
 
-        for ($i = 0; $i < $length; ++$i) {
-            $char = $line[$i];
-
-            if (($char === '"' || $char === "'") && $masked[$i] === self::MASK && ($i === 0 || $masked[$i - 1] !== self::MASK)) {
-                if ($this->closingQuote($line, $i) === -1) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return $mask->isOpen();
     }
 
     /**
@@ -1180,7 +1112,7 @@ final readonly class YamlLoader implements Loader
     private function separatesValue(string $masked, int $position): bool
     {
         return in_array(needle: $masked[$position + 1] ?? ' ', haystack: [' ', "\t"], strict: true)
-            || ($position > 0 && $masked[$position - 1] === self::MASK);
+            || ($position > 0 && $masked[$position - 1] === QuoteMask::MASK);
     }
 
     /**
@@ -1204,10 +1136,8 @@ final readonly class YamlLoader implements Loader
     /**
      * Net count of open flow brackets outside quotes.
      */
-    private function flowDepth(string $text): int
+    private function flowDepth(string $masked): int
     {
-        $masked = $this->maskQuoted($text);
-
         return substr_count($masked, '[') + substr_count($masked, '{')
             - substr_count($masked, ']') - substr_count($masked, '}');
     }
