@@ -13,10 +13,11 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  * found.
  *
  * A name that starts with `HTTP_` is also the name PHP gives a request
- * header, so such a name never comes from `$_SERVER`, and never from a
- * header that the web server put in `$_ENV`: a client cannot set it.
- * Under plain CGI (not FastCGI) the headers are the process environment,
- * and there no `HTTP_` name is safe.
+ * header, and names such as `CONTENT_TYPE`, `QUERY_STRING` and
+ * `PHP_AUTH_USER` are other parts of a request. Such a name never comes from
+ * `$_SERVER`, and never from what the web server put in `$_ENV`: a client
+ * cannot set it. Under plain CGI (not FastCGI) the request is the process
+ * environment, and there none of these names is safe.
  *
  * It is the default resolver of `${VAR}` interpolation. Entries that are
  * not scalars (`$_SERVER['argv']`) are not environment values and
@@ -52,10 +53,20 @@ use KaririCode\Contract\Environment\EnvironmentResolver;
  */
 final readonly class SystemEnvironmentResolver implements EnvironmentResolver
 {
+    /** What PHP and RFC 3875 call the parts of a request that are no header */
+    private const array REQUEST_NAMES = [
+        'AUTH_TYPE', 'CONTENT_LENGTH', 'CONTENT_TYPE', 'GATEWAY_INTERFACE', 'HTTPS', 'ORIG_PATH_INFO',
+        'ORIG_PATH_TRANSLATED', 'ORIG_SCRIPT_FILENAME', 'ORIG_SCRIPT_NAME', 'PATH_INFO', 'PATH_TRANSLATED',
+        'PHP_AUTH_DIGEST', 'PHP_AUTH_PW', 'PHP_AUTH_USER', 'PHP_SELF', 'QUERY_STRING', 'REMOTE_ADDR',
+        'REMOTE_HOST', 'REMOTE_IDENT', 'REMOTE_PORT', 'REMOTE_USER', 'REQUEST_METHOD', 'REQUEST_SCHEME',
+        'REQUEST_TIME', 'REQUEST_TIME_FLOAT', 'REQUEST_URI', 'SCRIPT_FILENAME', 'SCRIPT_NAME', 'SERVER_NAME',
+        'SERVER_PORT', 'SERVER_PROTOCOL', 'SERVER_SOFTWARE',
+    ];
+
     #[\Override]
     public function get(string $name): ?string
     {
-        if (str_starts_with($name, 'HTTP_')) {
+        if (str_starts_with($name, 'HTTP_') || in_array(needle: $name, haystack: self::REQUEST_NAMES, strict: true)) {
             return $this->outsideTheRequest($name);
         }
 
@@ -73,7 +84,7 @@ final readonly class SystemEnvironmentResolver implements EnvironmentResolver
     }
 
     /**
-     * The value of an HTTP_* name that no request header supplied. PHP-FPM
+     * The value of a name of the request that the request did not supply. PHP-FPM
      * copies the headers into $_ENV when variables_order has an "E"; only the
      * local form of getenv() reads the process alone. getenv() without a name
      * lists the headers under the names $_ENV uses ("." as "_"), but whole:

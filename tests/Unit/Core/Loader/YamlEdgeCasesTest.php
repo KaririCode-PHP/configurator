@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Configurator\Tests\Unit\Core\Loader;
 
-use KaririCode\Configurator\Exception\ParseErrorException;
-use KaririCode\Configurator\Exception\ConfigurationException;
 use KaririCode\Configurator\Core\Loader\YamlLoader;
+use KaririCode\Configurator\Exception\ConfigurationException;
+use KaririCode\Configurator\Exception\ParseErrorException;
+use KaririCode\Configurator\Exception\UnsupportedYamlFeatureException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -591,5 +592,33 @@ final class YamlEdgeCasesTest extends TestCase
         $files = glob($pattern);
 
         return $files === false ? [] : $files;
+    }
+
+    #[Test]
+    public function aLongFlowCollectionIsReadLineByLine(): void
+    {
+        $lines = 3_000;
+        $yaml = "items: [\n" . implode("\n", array_map(static fn(int $id): string => "  {id: {$id}, name: \"n, {$id}\"},", range(1, $lines))) . "\n]\n";
+        $this->writeFixture('long.yaml', $yaml);
+        $started = hrtime(true);
+
+        $items = new YamlLoader()->load($this->fixtureDir . '/long.yaml')['items'] ?? null;
+
+        // Scanning the joined text again for each line took minutes
+        self::assertLessThan(10.0, (hrtime(true) - $started) / 1e9);
+        self::assertIsArray($items);
+        self::assertCount($lines, $items);
+        self::assertSame(['id' => $lines, 'name' => "n, {$lines}"], $items[$lines - 1]);
+    }
+
+    #[Test]
+    public function aMergeKeySplitOverTwoLinesOfAFlowCollectionIsRefused(): void
+    {
+        $this->writeFixture('merge.yaml', "a: {b: 1, <<\n  : c}");
+
+        $this->expectException(UnsupportedYamlFeatureException::class);
+        $this->expectExceptionMessage('line 2');
+
+        new YamlLoader()->load($this->fixtureDir . '/merge.yaml');
     }
 }

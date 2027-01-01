@@ -116,8 +116,8 @@ No secrets are committed: `kcode secret:scan` and its self-test run in CI.
 - Leave interpolation strict in production.
 - Use `TypeCastProcessor` with `EnvironmentProcessor` only when you trust every
   variable: one that holds `file:/path` makes the process read that file.
-- Do not give a variable a name that starts with `HTTP_`: PHP uses these names
-  for request headers.
+- Do not give a variable a name that starts with `HTTP_`, or one such as
+  `CONTENT_TYPE` and `QUERY_STRING`: PHP uses these names for the request.
 - Treat PHP configuration files as code: review them, and restrict who may
   write the configuration directory.
 - Configure a PSR-14 dispatcher for `ReloadableConfiguration`, or call
