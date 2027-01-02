@@ -254,7 +254,8 @@ Supported:
   continuation keys), bare `-` items, nested sequences (`- - x`), and
   sequences written at the parent key's indentation.
 - Flow collections (`[a, b]`, `{k: v}`) on one or several lines, trailing
-  comma, JSON-style keys (`{"k":"v"}`).
+  comma, JSON-style keys (`{"k":"v"}`), and pairs without braces in a
+  sequence (`[k: v]` is `[{k: v}]`).
 - Plain, single-quoted (`''`) and double-quoted scalars with the YAML
   escape set, including `\xHH`, `\uHHHH`, `\UHHHHHHHH`; multi-line plain
   scalars fold with spaces.
@@ -272,14 +273,24 @@ Behaviour change in 4.2: `|` and `>` blocks end with one line break (clip
 chomping, as YAML 1.2 specifies and PyYAML does). Earlier versions
 dropped it; `|-` / `>-` give the previous result.
 
+Rejected with ParseErrorException (CFG_2820): a key that comes twice in
+one mapping, in the same notation or in another (`a` and `"a"`).
+
 Unsupported (UnsupportedYamlFeatureException, CFG_2822): anchors and aliases, merge
 keys (checked before aliases), tags (`!!str`, `!name`), tab indentation,
-quoted scalars spanning several lines. They are refused where a key, a
-value, an item or a node of a flow collection starts; a `&`, `*` or `!`
-that no name follows (`*.log`, `*/5 * * * *`) is read as text.
+quoted scalars spanning several lines, and content behind a `---` or a
+`...` that follows other content (a file holds one document). Anchors,
+aliases and tags are refused where a key, a value, an item or a node of a
+flow collection starts; a `&`, `*` or `!` that no name follows (`*.log`,
+`*/5 * * * *`) is read as text.
 
-Known limitation: a blank line inside a multi-line *plain* scalar folds
-into a space; YAML would turn it into a line break.
+Known limitations:
+- A blank line inside a multi-line *plain* scalar folds into a space;
+  YAML would turn it into a line break.
+- A number with a plus sign, or with an exponent and no dot, is text
+  (`+12`, `1e3`), although the core schema of YAML 1.2 reads a number: a
+  telephone number would lose its plus, and a hash such as `12e4567`
+  would become infinite. The typed reads convert such a text.
 
 Verification: differential test of the PHP loader against PyYAML 6.0.3
 on 42 documents (37 identical parses, 5 required rejections), plus
@@ -418,7 +429,7 @@ are the vocabulary for user implementations of the extension contracts
 | CFG_2813 | PathTraversalException::outsideBaseDirectory() | *custom* loaders that confine paths |
 | CFG_2820 | ParseErrorException::unparseable(), jsonUnparseable(), iniUnparseable(), atLine(), and one per syntax rule | JSON, YAML, TOML and INI loaders |
 | CFG_2821 | InvalidReturnTypeException::notAnArray() | PHP and JSON loaders |
-| CFG_2822 | UnsupportedYamlFeatureException::anchor(), mergeKey(), alias(), typeTag(), tabIndentation(), multiLineQuotedScalar() | YamlLoader |
+| CFG_2822 | UnsupportedYamlFeatureException::anchor(), mergeKey(), alias(), typeTag(), tabIndentation(), multiLineQuotedScalar(), severalDocuments() | YamlLoader |
 | CFG_2823 | UnsupportedTomlFeatureException::arrayOfTables(), multiLineString(), dateTime() | TomlLoader |
 | CFG_2830 | UndefinedVariableException::withoutDefault() | EnvironmentProcessor (strict mode) |
 | CFG_2831 | TypeCastFailedException::notAnInteger(), notAFloat(), notABoolean(), notJson(), notBase64(), fileUnreadable() | TypeCastProcessor |

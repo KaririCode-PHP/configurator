@@ -161,6 +161,38 @@ final class TomlLoaderTest extends TestCase
     }
 
     #[Test]
+    public function bracketsAndQuotesInTheStringsOfAMultiLineArrayAreText(): void
+    {
+        $result = $this->load(<<<'TOML'
+            items = [
+              "a]", # ] is "text" here
+              '[b', "c\"]",
+              [1,
+               2],
+            ]
+            next = 1
+            TOML);
+
+        self::assertSame(['items' => ['a]', '[b', 'c"]', [1, 2]], 'next' => 1], $result);
+    }
+
+    #[Test]
+    public function aLongArrayIsReadLineByLine(): void
+    {
+        $lines = 10_000;
+        $toml = "items = [\n" . implode("\n", array_map(static fn(int $id): string => "  \"n, {$id}\",", range(1, $lines))) . "\n]\n";
+        $started = hrtime(true);
+
+        $items = $this->load($toml)['items'] ?? null;
+
+        // Scanning the joined text again for each line took about a minute
+        self::assertLessThan(10.0, (hrtime(true) - $started) / 1e9);
+        self::assertIsArray($items);
+        self::assertCount($lines, $items);
+        self::assertSame("n, {$lines}", $items[$lines - 1]);
+    }
+
+    #[Test]
     public function inlineTable(): void
     {
         $result = $this->load("point = { x = 1, y = 2 }\n");
@@ -259,6 +291,7 @@ final class TomlLoaderTest extends TestCase
         yield 'inline table trailing comma' => ["pt = { x = 1, }\n"];
         yield 'missing array comma' => ["a = [1 2]\n"];
         yield 'unterminated string' => ["s = \"abc\n"];
+        yield 'unterminated string in a multi-line array' => ["a = [\n  \"b,\n  \"c\",\n]\n"];
         yield 'integer overflow' => ["x = 9223372036854775808\n"];
     }
 
