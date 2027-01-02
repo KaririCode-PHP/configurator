@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [7.2.0] — 2027-01-02
+
 ### Changed
 
 - `SystemEnvironmentResolver` treats the names that PHP gives to the other parts of a
@@ -465,7 +467,8 @@ First release: PHP, JSON and YAML loaders (YAML through symfony/yaml), a
 tree-map storage, overwrite and strict merge strategies, and an automatic
 validator, for PHP 8.3.
 
-[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.1.1...HEAD
+[Unreleased]: https://github.com/KaririCode-PHP/configurator/compare/v7.2.0...HEAD
+[7.2.0]: https://github.com/KaririCode-PHP/configurator/compare/v7.1.1...v7.2.0
 [7.1.1]: https://github.com/KaririCode-PHP/configurator/compare/v7.1.0...v7.1.1
 [7.1.0]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.1...v7.1.0
 [7.0.1]: https://github.com/KaririCode-PHP/configurator/compare/v7.0.0...v7.0.1
