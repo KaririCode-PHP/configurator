@@ -12,11 +12,30 @@ follows [Semantic Versioning](https://semver.org/).
   request, such as `CONTENT_TYPE`, `QUERY_STRING`, `REMOTE_ADDR`, `SERVER_NAME` and
   `PHP_AUTH_USER`, like `HTTP_*`: they come from the process or from what a `.env`
   loader wrote in `$_ENV`, never from the request or from `$_SERVER`.
+- A YAML file that holds a key twice in one mapping fails (`ParseErrorException`, 2820).
+  The last value took the place of the first without a word, so a second `security:` block
+  could undo the first. Put the two blocks together.
+- A YAML file that holds several documents fails (`UnsupportedYamlFeatureException`, 2822).
+  They were merged into one. Put each in a file of its own.
+
+### Fixed
+
+- `YamlLoader` reads a pair without braces in a flow sequence, such as `[home: /]`, as
+  `[{home: /}]`, as YAML does. It was the text `home: /`: write `["home: /"]` if you want
+  the text.
 
 ### Performance
 
 - `YamlLoader` scans each line of a flow collection once. The time grew with the
   square of the number of lines.
+- `TomlLoader` scans each line of an array once. The time grew with the square of the
+  number of lines: an array of 2,000 lines took 2.7 seconds, and takes 21 milliseconds.
+
+### Documentation
+
+- The README and the specification name two limits: YAML numbers with a plus sign, or with
+  an exponent and no dot (`+12`, `1e3`), are text, and of two equal keys in a JSON or an INI
+  file PHP keeps the last.
 
 ## [7.1.1] — 2026-12-30
 

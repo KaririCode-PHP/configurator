@@ -349,7 +349,7 @@ $config->getString('app.name'); // checks the files at most once per interval
 
 All parsers fail loudly: malformed files raise `ParseErrorException` (`CFG_2820`) with the file, and unsupported features `UnsupportedYamlFeatureException` (`CFG_2822`) or `UnsupportedTomlFeatureException` (`CFG_2823`).
 
-**YAML** (subset of 1.2): block and flow collections, lists of objects, sequences at the parent key's indentation, multi-line flow collections; plain, single- and double-quoted scalars with the escape set; block scalars `|` and `>` with chomping and indentation indicators; overflow-checked integers in four radixes, `.inf`, `.nan`. Unsupported: anchors, aliases, merge keys, tags, tab indentation, quoted scalars spanning lines, a flow collection as the whole document.
+**YAML** (subset of 1.2): block and flow collections, lists of objects, sequences at the parent key's indentation, multi-line flow collections, pairs without braces (`[home: /]`); plain, single- and double-quoted scalars with the escape set; block scalars `|` and `>` with chomping and indentation indicators; overflow-checked integers in four radixes, `.inf`, `.nan`; a repeated key is rejected. Unsupported: anchors, aliases, merge keys, tags, tab indentation, quoted scalars spanning lines, several documents in one file, a flow collection as the whole document.
 
 **TOML** (subset of 1.0): bare, quoted and dotted keys, tables, strings, overflow-checked integers, floats, booleans, arrays, single-line inline tables; invalid documents are rejected with the line. Unsupported: arrays of tables, multi-line strings, dates.
 
@@ -374,6 +374,8 @@ needs them, register a closure that calls the builder.
 ## Limits
 
 - The YAML loader is a subset: anchors (`&name`), aliases (`*name`), merge keys and tags (`!!type`, `!name`) are not supported and fail with CFG_2822, and an integer beyond 64 bits fails with CFG_2820 ([ADR-002](docs/adr/ADR-002-zero-dependency-yaml-parser.md)). Quote such a value to read it as text.
+- A YAML number with a plus sign, or with an exponent and no dot, is text: `+12`, `1e3`. A typed read converts it; write `12` and `1.0e3` to have the number in the tree ([SPEC §9.1](docs/spec/SPEC-CONFIGURATOR.md)).
+- Of two equal keys in a JSON file, or in one section of an INI file, PHP keeps the last without a word, and so does a second INI section with the same name. YAML and TOML files fail.
 - In an INI file, PHP itself still replaces a `${NAME}` in a section name, in the brackets of a key or in an expression such as `${FLAGS} | 4`, with an empty string when it is undefined, and the unquoted name of a constant such as `PHP_VERSION`, except one that touches a reference (`${NAME}PHP_VERSION`), which stays text. Put a value with an apostrophe in double quotes: PHP ignores the rest of the file after one that nothing closes ([SPEC §9.3](docs/spec/SPEC-CONFIGURATOR.md)).
 - With interpolation on, `${NAME}` in a value is always read as a variable: there is no escape for a literal one. Put such text in an environment variable, whose content is not read again ([ADR-004](docs/adr/ADR-004-env-interpolation.md)).
 - A typed read of a missing path returns its default, which is `''`, `0`, `0.0`, `false` or `[]` when you give none, and a directory that does not exist loads nothing. Declare a schema for the keys the application cannot run without ([SPEC §4](docs/spec/SPEC-CONFIGURATOR.md)). A required key that is present with a null value, such as `password:` in YAML, passes the schema.
@@ -400,7 +402,7 @@ Every exception implements `KaririCode\Configurator\Exception\ConfigurationExcep
 | `CFG_2813` | `PathTraversalException::outsideBaseDirectory()` | *custom* loaders that confine paths |
 | `CFG_2820` | `ParseErrorException::unparseable()`, `jsonUnparseable()`, `iniUnparseable()`, `atLine()`, and one per syntax rule (`unterminatedArray()`, `badIndentation()`…) | JSON, YAML, TOML and INI loaders |
 | `CFG_2821` | `InvalidReturnTypeException::notAnArray()` | PHP and JSON loaders |
-| `CFG_2822` | `UnsupportedYamlFeatureException::anchor()`, `mergeKey()`, `alias()`, `typeTag()`, `tabIndentation()`, `multiLineQuotedScalar()` | YamlLoader |
+| `CFG_2822` | `UnsupportedYamlFeatureException::anchor()`, `mergeKey()`, `alias()`, `typeTag()`, `tabIndentation()`, `multiLineQuotedScalar()`, `severalDocuments()` | YamlLoader |
 | `CFG_2823` | `UnsupportedTomlFeatureException::arrayOfTables()`, `multiLineString()`, `dateTime()` | TomlLoader |
 | `CFG_2830` | `UndefinedVariableException::withoutDefault()` | EnvironmentProcessor, strict mode |
 | `CFG_2831` | `TypeCastFailedException::notAnInteger()`, `notAFloat()`, `notABoolean()`, `notJson()`, `notBase64()`, `fileUnreadable()` | TypeCastProcessor |
@@ -443,6 +445,11 @@ The 55 public types tagged `@api` are covered: within 7.x, a release does not re
 - A `file:` value fails (`TypeCastFailedException`, 2831) also when the file is there but cannot be opened. 7.0.1 gave an empty string. When the read fails after the file was opened, the value is still what was read until then, such as an empty string ([ADR-005](docs/adr/ADR-005-value-processor-chain.md)).
 
 They did not wait for 8.0, because a setting belongs to the application and not to a request, and because an application could start with a value that its files do not hold.
+
+7.2.0 makes two more, for the same reasons:
+
+- `SystemEnvironmentResolver` treats the other names of a request, such as `CONTENT_TYPE`, `QUERY_STRING`, `REMOTE_ADDR`, `SERVER_NAME` and `PHP_AUTH_USER`, like those that start with `HTTP_` ([ADR-004](docs/adr/ADR-004-env-interpolation.md)).
+- A YAML file with a key twice in one mapping (`ParseErrorException`, 2820) or with several documents (`UnsupportedYamlFeatureException`, 2822) fails. 7.1.1 kept the last of the two values, and merged the documents. In a flow sequence, `[home: /]` is a mapping with one key and no longer the text `home: /` ([ADR-002](docs/adr/ADR-002-zero-dependency-yaml-parser.md)).
 
 ## Development
 

@@ -101,6 +101,16 @@ final class UnsupportedYamlFeatureException extends ConfigurationBase implements
         return $failure;
     }
 
+    public static function severalDocuments(int $line): self
+    {
+        $failure = new self(
+            message: "Unsupported YAML feature at line {$line}: a file holds one document — put the content behind the marker (--- or ...) in a file of its own.",
+        );
+        $failure->lineNumber = $line;
+
+        return $failure;
+    }
+
     public static function multiLineQuotedScalar(int $line): self
     {
         $failure = new self(

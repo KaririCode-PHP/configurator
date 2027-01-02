@@ -184,13 +184,17 @@ final readonly class TomlLoader implements Loader
         }
 
         $count = count($lines);
+        $depth = $this->bracketDepth($value);
 
-        while ($this->bracketDepth($value) > 0) {
+        // Each line counts for itself: no string goes over the end of one
+        while ($depth > 0) {
             if (++$index >= $count) {
                 throw ParseErrorException::unterminatedArray();
             }
 
-            $value .= "\n" . trim($this->stripComment($lines[$index]));
+            $line = trim($this->stripComment($lines[$index]));
+            $depth += $this->bracketDepth($line);
+            $value .= "\n" . $line;
         }
 
         return [$value, $index];
@@ -539,18 +543,21 @@ final readonly class TomlLoader implements Loader
      */
     private function maskStrings(string $text): string
     {
-        $masked = $text;
+        $masked = '';
         $length = strlen($text);
+        $position = 0;
 
-        for ($i = 0; $i < $length; ++$i) {
-            if ($text[$i] !== '"' && $text[$i] !== "'") {
-                continue;
+        while ($position < $length) {
+            $plain = strcspn(string: $text, characters: '"\'', offset: $position);
+            $masked .= substr(string: $text, offset: $position, length: $plain);
+            $position += $plain;
+
+            if ($position < $length) {
+                $close = $this->closingQuote($text, $position);
+                $end = $close === -1 ? $length : $close + 1;
+                $masked .= str_repeat(self::MASK, $end - $position);
+                $position = $end;
             }
-
-            $close = $this->closingQuote($text, $i);
-            $last = $close === -1 ? $length - 1 : $close;
-            $masked = substr_replace(string: $masked, replace: str_repeat(self::MASK, $last - $i + 1), offset: $i, length: $last - $i + 1);
-            $i = $last;
         }
 
         return $masked;

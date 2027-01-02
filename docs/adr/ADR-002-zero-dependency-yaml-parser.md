@@ -103,6 +103,23 @@ it under *Compatibility*. It does not wait for 8.0, because until then an
 application could start with a value that its file does not hold. A value
 that is meant as text goes in quotes.
 
+## Amendment — 7.2.0 (2027-01-01): one document, and each key once
+
+The parser kept the last of two equal keys, and read the content behind a
+`---` as part of the document before it. A second `security:` block could
+turn off what the first one turned on, and nothing said so. YAML 1.2
+requires the keys of a mapping to be unique, and the TOML loader refuses a
+repeated one already. Both fail now: a repeated key with CFG_2820, a second
+document with CFG_2822, because a configuration is one tree. Markers around
+a single document stay accepted.
+
+It is an exception to the promise of KaririCode Specification §32.3 for the
+reason given for 7.1.0, and the README names it under *Compatibility*.
+
+In a flow sequence, `[home: /]` is a pair, as in YAML 1.2. `+12` and `1e3`
+stay text: a change of their type would reach applications that hold
+telephone numbers and hashes, and the typed reads convert them.
+
 ## References
 
 - YAML 1.2.2; PyYAML (differential reference).

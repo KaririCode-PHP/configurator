@@ -24,9 +24,11 @@ use KaririCode\Configurator\Contract\Loader;
  * comments go, so their content is never mistaken for structure; the
  * structural phase builds mappings and sequences from indentation and
  * rejects any line it cannot place (CFG_2820). Anchors, aliases, merge
- * keys, tags, tab indentation and quoted scalars across lines fail with
- * CFG_2822, and an integer beyond 64 bits with CFG_2820, instead of being
- * misread (ADR-002). A "&", "*" or "!" that no name follows is text.
+ * keys, tags, tab indentation, quoted scalars across lines and a second
+ * document fail with CFG_2822, and a repeated key or an integer beyond 64
+ * bits with CFG_2820, instead of being misread (ADR-002). A "&", "*" or
+ * "!" that no name follows is text, and so is a number with a plus sign,
+ * or with an exponent and no dot.
  *
  * Preconditions: the file is UTF-8 text.
  *
@@ -178,6 +180,8 @@ final readonly class YamlLoader implements Loader
             array_pop($raw);
         }
 
+        $this->assertOneDocument($raw);
+
         $lines = [];
         $count = count($raw);
 
@@ -215,6 +219,34 @@ final readonly class YamlLoader implements Loader
     }
 
     /**
+     * Content behind a marker that follows content is another document. Read
+     * as one, it would change what the first says.
+     *
+     * @param list<string> $raw
+     *
+     * @throws UnsupportedYamlFeatureException
+     */
+    private function assertOneDocument(array $raw): void
+    {
+        $isInDocument = false;
+        $documents = 0;
+
+        foreach ($raw as $index => $line) {
+            $line = rtrim($line);
+
+            if ($this->isMarker($line)) {
+                $isInDocument = false;
+            } elseif (!$isInDocument && !$this->isIgnorable($line)) {
+                if (++$documents > 1) {
+                    throw UnsupportedYamlFeatureException::severalDocuments($index + 1);
+                }
+
+                $isInDocument = true;
+            }
+        }
+    }
+
+    /**
      * Blank lines, full-line comments, directives (%YAML) and document
      * markers (--- and ...) carry no configuration.
      */
@@ -225,7 +257,13 @@ final readonly class YamlLoader implements Loader
         return $stripped === ''
             || $stripped[0] === '#'
             || $line[0] === '%'
-            || in_array(needle: $line, haystack: ['---', '...'], strict: true);
+            || $this->isMarker($line);
+    }
+
+    /** Whether the line begins a document (---) or ends one (...). */
+    private function isMarker(string $line): bool
+    {
+        return $line === '---' || $line === '...';
     }
 
     /**
@@ -610,7 +648,7 @@ final readonly class YamlLoader implements Loader
      *
      * @return array<array-key, mixed>
      *
-     * @throws ParseErrorException When a line is not a key at this level
+     * @throws ParseErrorException When a line is not a key at this level, or repeats one
      */
     private function parseMapping(array $lines, int $start, int $end, int $indent): array
     {
@@ -626,7 +664,7 @@ final readonly class YamlLoader implements Loader
                 throw ParseErrorException::expectedMappingEntry($indent);
             }
 
-            $key = $this->parseKey(substr(string: $stripped, offset: 0, length: $colon));
+            $key = $this->newKey(substr(string: $stripped, offset: 0, length: $colon), $result);
             $value = $this->stripInlineComment(trim(substr($stripped, $colon + 1)));
             ++$index;
 
@@ -865,6 +903,21 @@ final readonly class YamlLoader implements Loader
         return $this->unquote($key);
     }
 
+    /**
+     * The name of a key that $mapping does not have yet: the value of a
+     * second one would take the place of the first.
+     *
+     * @param array<array-key, mixed> $mapping
+     *
+     * @throws ParseErrorException
+     */
+    private function newKey(string $key, array $mapping): string
+    {
+        $name = $this->parseKey($key);
+
+        return array_key_exists($name, $mapping) ? throw ParseErrorException::duplicateKey($name) : $name;
+    }
+
     private function unquote(string $value): string
     {
         $value = trim($value);
@@ -931,6 +984,9 @@ final readonly class YamlLoader implements Loader
     // ── Flow Collections ─────────────────────────────────────────────────
 
     /**
+     * Items, one of which may be a pair without braces (YAML 1.2, section
+     * 7.4.2): [home: /] is [{home: /}].
+     *
      * @return list<string|int|float|bool|array<array-key, mixed>|null>
      */
     private function parseFlowSequence(string $value): array
@@ -938,13 +994,15 @@ final readonly class YamlLoader implements Loader
         $this->assertFlowClosesAtEnd($value);
 
         return array_map(
-            fn(string $item): string|int|float|bool|array|null => $this->parseInlineValue($item),
+            fn(string $item): string|int|float|bool|array|null => $this->findKeyColon($item) === false ? $this->parseInlineValue($item) : $this->parseFlowMapping('{' . $item . '}'),
             $this->splitFlowItems(substr(string: $value, offset: 1, length: -1)),
         );
     }
 
     /**
      * @return array<array-key, mixed>
+     *
+     * @throws ParseErrorException When a key comes twice
      */
     private function parseFlowMapping(string $value): array
     {
@@ -955,12 +1013,12 @@ final readonly class YamlLoader implements Loader
             $colon = $this->findKeyColon($item);
 
             if ($colon === false) {
-                $result[$this->parseKey($item)] = null;
+                $result[$this->newKey($item, $result)] = null;
 
                 continue;
             }
 
-            $result[$this->parseKey(substr(string: $item, offset: 0, length: $colon))] = $this->parseInlineValue(trim(substr($item, $colon + 1)));
+            $result[$this->newKey(substr(string: $item, offset: 0, length: $colon), $result)] = $this->parseInlineValue(trim(substr($item, $colon + 1)));
         }
 
         return $result;

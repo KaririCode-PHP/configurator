@@ -69,6 +69,10 @@ final class YamlCorpusTest extends TestCase
             "a: x0b101\nb: abc123\nc: v1.5\nd: 0x\ne: 1_000\nf: 0b2\ng: 7up\n",
             ['a' => 'x0b101', 'b' => 'abc123', 'c' => 'v1.5', 'd' => '0x', 'e' => '1_000', 'f' => '0b2', 'g' => '7up'],
         ];
+        yield 'numbers with a plus sign, or an exponent without a dot, are text' => [
+            "a: +5511999990000\nb: +1.5\nc: 12e4567\nd: 1e3\n",
+            ['a' => '+5511999990000', 'b' => '+1.5', 'c' => '12e4567', 'd' => '1e3'],
+        ];
         yield 'booleans and nulls' => [
             "a: True\nb: NO\nc: on\nd: Off\ne: yes\nf: null\ng: Null\nh: ~\ni:\n",
             ['a' => true, 'b' => false, 'c' => true, 'd' => false, 'e' => true, 'f' => null, 'g' => null, 'h' => null, 'i' => null],
@@ -117,6 +121,15 @@ final class YamlCorpusTest extends TestCase
         yield 'flow collections without spaces, JSON-style keys and a key without a value first' => [
             "x: [a,b]\ny: {\"k\":1}\nz: {c, d: 1}\n",
             ['x' => ['a', 'b'], 'y' => ['k' => 1], 'z' => ['c' => null, 'd' => 1]],
+        ];
+        yield 'pairs without braces in a flow sequence' => [
+            "a: [home: /, 'k': [x], \"j\":1, b: , c:d, http://h]\n",
+            ['a' => [['home' => '/'], ['k' => ['x']], ['j' => 1], ['b' => null], 'c:d', 'http://h']],
+        ];
+        yield 'the same key at several levels' => ["a: {a: 1}\nb:\n  - a: 2\n  - a: 3\n", ['a' => ['a' => 1], 'b' => [['a' => 2], ['a' => 3]]]];
+        yield 'markers and comments around one document' => [
+            "# head\n%YAML 1.2\n---\na: |\n  ---\n  ...\nb: 1\n...\n# tail\n\n---\n",
+            ['a' => "---\n...\n", 'b' => 1],
         ];
         yield 'quote characters and radix prefixes inside plain scalars' => [
             "a: x\"\nb: y'\nc: x0o7\nd: x0x1F\n",
@@ -219,6 +232,15 @@ final class YamlCorpusTest extends TestCase
         yield 'key inside a plain scalar' => ["a: first\n  b: c\n", 2820, 'a key or a sequence item cannot continue a multi-line plain scalar'];
         yield 'key where an item belongs' => ["x:\n  - a\n  b: 1\n", 2820, "expected a sequence item '- ' at indentation 2"];
         yield 'item where a key belongs' => ["a: 1\n- b\n", 2820, "expected 'key: value' at indentation 0."];
+        yield 'repeated key' => ["a: 1\nb: 2\na: 3\n", 2820, 'duplicate key "a"'];
+        yield 'repeated key whose first value is null' => ["a:\nb: 2\na: 3\n", 2820, 'duplicate key "a"'];
+        yield 'repeated key in two notations' => ["1: a\n\"1\": b\n", 2820, 'duplicate key "1"'];
+        yield 'repeated key in an item' => ["x:\n  - b: 1\n    b: 2\n", 2820, 'duplicate key "b"'];
+        yield 'repeated key in a flow mapping' => ["x: {b: 1, 'b': 2}\n", 2820, 'duplicate key "b"'];
+        yield 'repeated key without a value in a flow mapping' => ["x: {b: 1, b}\n", 2820, 'duplicate key "b"'];
+        yield 'second document' => ["a: 1\n---\nb: 2\n", 2822, 'at line 3: a file holds one document'];
+        yield 'content after the end of the document' => ["a: 1\n...\nb: 2\n", 2822, 'at line 3: a file holds one document'];
+        yield 'second document after comments' => ["--- \na: 1\n--- \n\n# note\nb: 2\n", 2822, 'at line 6: a file holds one document'];
     }
 
     #[DataProvider('failures')]

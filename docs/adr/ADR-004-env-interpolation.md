@@ -81,3 +81,11 @@ therefore an exception of this package, and the README names it under
 *Compatibility*. It does not wait for 8.0, because a setting belongs to
 the application and not to a request. An application that uses such a name
 renames the variable, or writes it in `$_ENV`.
+
+## Amendment — 7.2.0 (2027-01-01)
+
+PHP gives fixed names to the other parts of a request, such as
+`CONTENT_TYPE`, `QUERY_STRING`, `REMOTE_ADDR`, `SERVER_NAME` and
+`PHP_AUTH_USER`. `SystemEnvironmentResolver` treats them like the names
+that start with `HTTP_`, for the same reasons and as the same exception to
+the promise.
