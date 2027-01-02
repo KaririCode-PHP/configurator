@@ -15,7 +15,7 @@ level 1, KaririCode Specification 4.11.1, OWASP ASVS 5.0 level 2.
 
 ## 2. Contracts
 
-### 2.1 Ecosystem Contracts (kariricode/contract ^2.11)
+### 2.1 Ecosystem Contracts (kariricode/contract ^3.0)
 
 | Interface           | Namespace              | Responsibility                         |
 |---------------------|------------------------|----------------------------------------|
@@ -393,7 +393,7 @@ withEnvInterpolation() takes a resolver without the fallback.
 ### 12.3 Contract Ownership (ADR-007)
 
 ```text
-kariricode/contract ^2.11
+kariricode/contract ^3.0
 ├── Environment\EnvironmentResolver
 ├── Configuration\ValueProcessor
 └── Configuration\ConfigProvider
