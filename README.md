@@ -126,7 +126,7 @@ Another format is one class that implements `Loader`. Details:
 ## Requirements
 
 - PHP ^8.4
-- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^3.0
 - [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 
 ## Installation

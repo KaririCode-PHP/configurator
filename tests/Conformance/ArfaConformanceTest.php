@@ -459,7 +459,7 @@ final class ArfaConformanceTest extends TestCase
             'Spec V4.3.3 E-044 and gate G4',
         );
 
-        self::assertSame('^2.11', self::at($composer, 'require', 'kariricode/contract'));
+        self::assertSame('^3.0', self::at($composer, 'require', 'kariricode/contract'));
         self::assertSame('^3.0', self::at($composer, 'require', 'kariricode/exception'), 'the support of kariricode/exception 2.x has ended');
 
         // Spec V4.3.3 §31: PHP, kariricode/contract, kariricode/exception and PSR interfaces only.
